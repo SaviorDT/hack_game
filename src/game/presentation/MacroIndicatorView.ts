@@ -221,6 +221,10 @@ export class MacroIndicatorView {
     })
   }
 
+  getContainer(): Phaser.GameObjects.Container | undefined {
+    return this.container
+  }
+
   destroy(): void {
     this.isHolding = false
     this.holdShowTimer?.remove()

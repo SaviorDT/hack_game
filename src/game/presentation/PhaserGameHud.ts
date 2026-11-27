@@ -275,6 +275,10 @@ export class PhaserGameHud {
     this.hideTutorialBanners()
   }
 
+  getRoot(): Phaser.GameObjects.Container {
+    return this.root
+  }
+
   destroy(): void {
     this.stagedTutorialPrompts.reset()
     this.clearTypingTimer()

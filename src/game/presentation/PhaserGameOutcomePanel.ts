@@ -120,6 +120,10 @@ export class PhaserGameOutcomePanel {
     }
   }
 
+  getPanels(): readonly Phaser.GameObjects.Container[] {
+    return [this.gameOverPanel, this.congratulationsPanel]
+  }
+
   destroy(): void {
     this.gameOverPanel.destroy(true)
     this.congratulationsPanel.destroy(true)

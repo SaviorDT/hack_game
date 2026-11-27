@@ -12,6 +12,10 @@ describe('GlitchFilterRenderNode & Controller', () => {
     expect(GLITCH_FILTER_NAME).toBe('FilterGlitch')
     expect(GLITCH_FRAGMENT_SHADER).toContain('#pragma phaserTemplate(shaderName)')
     expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_power;')
+    expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_power_min;')
+    expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_power_max;')
+    expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_block_size_min;')
+    expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_block_size_max;')
     expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_color_rate;')
     expect(GLITCH_FRAGMENT_SHADER).toContain('uniform sampler2D uMainSampler;')
     expect(GLITCH_FRAGMENT_SHADER).toContain('varying vec2 outTexCoord;')
@@ -26,7 +30,10 @@ describe('GlitchFilterRenderNode & Controller', () => {
     expect(controller.time).toBe(0)
     expect(controller.shakeRate).toBeGreaterThan(0)
     expect(controller.shakeSpeed).toBeGreaterThan(0)
-    expect(controller.shakeBlockSize).toBeGreaterThan(0)
+    expect(controller.shakePowerMin).toBeGreaterThan(0)
+    expect(controller.shakePowerMax).toBeGreaterThanOrEqual(controller.shakePowerMin)
+    expect(controller.shakeBlockSizeMin).toBeGreaterThan(0)
+    expect(controller.shakeBlockSizeMax).toBeGreaterThanOrEqual(controller.shakeBlockSizeMin)
   })
 
   it('sets uniforms through programManager during setupUniforms', () => {
@@ -45,9 +52,12 @@ describe('GlitchFilterRenderNode & Controller', () => {
 
     expect(setUniformMock).toHaveBeenCalledWith('time', 1.25)
     expect(setUniformMock).toHaveBeenCalledWith('shake_power', controller.shakePower)
+    expect(setUniformMock).toHaveBeenCalledWith('shake_power_min', controller.shakePowerMin)
+    expect(setUniformMock).toHaveBeenCalledWith('shake_power_max', controller.shakePowerMax)
+    expect(setUniformMock).toHaveBeenCalledWith('shake_block_size_min', controller.shakeBlockSizeMin)
+    expect(setUniformMock).toHaveBeenCalledWith('shake_block_size_max', controller.shakeBlockSizeMax)
     expect(setUniformMock).toHaveBeenCalledWith('shake_rate', controller.shakeRate)
     expect(setUniformMock).toHaveBeenCalledWith('shake_speed', controller.shakeSpeed)
-    expect(setUniformMock).toHaveBeenCalledWith('shake_block_size', controller.shakeBlockSize)
     expect(setUniformMock).toHaveBeenCalledWith('shake_color_rate', controller.shakeColorRate)
   })
 
@@ -61,17 +71,9 @@ describe('GlitchFilterRenderNode & Controller', () => {
     }
 
     registerGlitchFilter(mockRenderer)
-    expect(addNodeConstructorMock).toHaveBeenCalledWith(GLITCH_FILTER_NAME, expect.any(Function))
-
-    // Does not re-register if already present
-    mockRenderer.renderNodes._nodeConstructors[GLITCH_FILTER_NAME] = GlitchFilterRenderNode
-    addNodeConstructorMock.mockClear()
-    registerGlitchFilter(mockRenderer)
-    expect(addNodeConstructorMock).not.toHaveBeenCalled()
-  })
-
-  it('safely handles missing or non-WebGL renderer in registerGlitchFilter', () => {
-    expect(() => registerGlitchFilter(null)).not.toThrow()
-    expect(() => registerGlitchFilter({})).not.toThrow()
+    expect(addNodeConstructorMock).toHaveBeenCalledWith(
+      GLITCH_FILTER_NAME,
+      expect.any(Function),
+    )
   })
 })

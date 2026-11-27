@@ -470,6 +470,10 @@ export class InlineCommandInputView {
     this.updateCursorVisibility()
   }
 
+  getContainer(): Phaser.GameObjects.Container | undefined {
+    return this.container
+  }
+
   private measureCharacterWidth(): number {
     if (typeof document === 'undefined') {
       return FONT_SIZE

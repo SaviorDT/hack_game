@@ -4,8 +4,28 @@
  * Human-adjustable parameters for visual tuning.
  */
 
-/** Horizontal pixel displacement strength (0.0 = none, 0.012 = subtle cyber jitter, 0.05 = heavy glitch). */
-export const DEFAULT_GLITCH_SHAKE_POWER = 0.0
+export interface GlitchRange {
+  readonly min: number
+  readonly max: number
+}
+
+/** Profile representing a distinct glitch range configuration active during a time section. */
+export interface GlitchTimeSection {
+  readonly name: string
+  readonly power: GlitchRange
+  readonly blockSize: GlitchRange
+}
+
+/**
+ * Horizontal pixel displacement strength range per row.
+ * Each horizontal slice receives a pseudo-random power within this range.
+ */
+export const DEFAULT_GLITCH_SHAKE_POWER: GlitchRange = {
+  min: 0.0005,
+  max: 0.005,
+}
+export const DEFAULT_GLITCH_SHAKE_POWER_MIN = DEFAULT_GLITCH_SHAKE_POWER.min
+export const DEFAULT_GLITCH_SHAKE_POWER_MAX = DEFAULT_GLITCH_SHAKE_POWER.max
 
 /** Probability of jitter activation per block slice cycle (0.0 to 1.0). */
 export const DEFAULT_GLITCH_SHAKE_RATE = 1.0
@@ -13,11 +33,121 @@ export const DEFAULT_GLITCH_SHAKE_RATE = 1.0
 /** Temporal oscillation speed of the glitch jitter. */
 export const DEFAULT_GLITCH_SHAKE_SPEED = 0.001
 
-/** Vertical granularity of glitch blocks (larger number = thinner horizontal slices). */
-export const DEFAULT_GLITCH_SHAKE_BLOCK_SIZE = 64.0
+/**
+ * Vertical block size (granularity) range per row.
+ * Smaller numbers = taller chunky blocks, larger numbers = thinner horizontal scanlines.
+ */
+export const DEFAULT_GLITCH_SHAKE_BLOCK_SIZE: GlitchRange = {
+  min: 16.0,
+  max: 64.0,
+}
+export const DEFAULT_GLITCH_SHAKE_BLOCK_SIZE_MIN = DEFAULT_GLITCH_SHAKE_BLOCK_SIZE.min
+export const DEFAULT_GLITCH_SHAKE_BLOCK_SIZE_MAX = DEFAULT_GLITCH_SHAKE_BLOCK_SIZE.max
+
+/** Duration in seconds of each time section (how often the active range switches). */
+export const DEFAULT_GLITCH_TIME_SECTION_DURATION_SEC = 0.35
+
+/**
+ * Pre-defined range sections. The shader dynamically switches between these ranges
+ * in each time section, giving distinct rhythmic glitch phases.
+ */
+export const DEFAULT_GLITCH_TIME_SECTIONS: readonly GlitchTimeSection[] = [
+  {
+    name: 'subtle-static',
+    power: { min: 0.0003, max: 0.0015 },
+    blockSize: { min: 32.0, max: 64.0 },
+  },
+  {
+    name: 'chunky-tear',
+    power: { min: 0.002, max: 0.006 },
+    blockSize: { min: 10.0, max: 24.0 },
+  },
+  {
+    name: 'medium-jitter',
+    power: { min: 0.0008, max: 0.0035 },
+    blockSize: { min: 20.0, max: 48.0 },
+  },
+  {
+    name: 'micro-scanline',
+    power: { min: 0.0002, max: 0.001 },
+    blockSize: { min: 48.0, max: 80.0 },
+  },
+]
+
+/**
+ * Selection strategy across time sections:
+ * - 'cycle': Sequentially loops through sections.
+ * - 'random': Deterministically picks a pseudo-random section based on the current time section index.
+ */
+export const DEFAULT_GLITCH_TIME_SECTION_MODE: 'cycle' | 'random' = 'random'
+
+/**
+ * Resolves the active GlitchTimeSection for a given elapsed time in seconds.
+ */
+export function resolveGlitchTimeSection(
+  timeSeconds: number,
+  sections: readonly GlitchTimeSection[] = DEFAULT_GLITCH_TIME_SECTIONS,
+  sectionDurationSec: number = DEFAULT_GLITCH_TIME_SECTION_DURATION_SEC,
+  mode: 'cycle' | 'random' = DEFAULT_GLITCH_TIME_SECTION_MODE,
+): GlitchTimeSection {
+  if (!sections || sections.length === 0) {
+    return {
+      name: 'default',
+      power: DEFAULT_GLITCH_SHAKE_POWER,
+      blockSize: DEFAULT_GLITCH_SHAKE_BLOCK_SIZE,
+    }
+  }
+
+  const duration = Math.max(0.001, sectionDurationSec)
+  const sectionIndex = Math.floor(Math.max(0, timeSeconds) / duration)
+
+  if (mode === 'random') {
+    // Deterministic pseudo-random integer selection based on sectionIndex
+    const hash = Math.abs(Math.sin(sectionIndex * 12.9898 + 78.233) * 43758.5453)
+    const index = Math.floor((hash - Math.floor(hash)) * sections.length)
+    return sections[index]
+  }
+
+  const index = sectionIndex % sections.length
+  return sections[index]
+}
 
 /** Chromatic aberration offset distance for red and blue channel separation. */
-export const DEFAULT_GLITCH_SHAKE_COLOR_RATE = 0.0
+export const DEFAULT_GLITCH_SHAKE_COLOR_RATE = 0.003
+
+const BASELINE_MAX_HORIZONTAL_SHIFT = 0.006
+
+/**
+ * Maximum steady-state horizontal shift distance across time sections (in UV power units).
+ * Scales each section's `power.max` proportionally relative to the 0.006 baseline,
+ * and is multiplied by `DEFAULT_GLITCH_IMPULSE_MULTIPLIER` during start/end impulses.
+ */
+export const DEFAULT_GLITCH_MAX_HORIZONTAL_SHIFT = BASELINE_MAX_HORIZONTAL_SHIFT
+
+/** Resolves the multiplier scaling time-section `power.max` from `DEFAULT_GLITCH_MAX_HORIZONTAL_SHIFT`. */
+export function resolveHorizontalShiftScale(
+  maxHorizontalShift: number = DEFAULT_GLITCH_MAX_HORIZONTAL_SHIFT,
+): number {
+  return Math.max(0, maxHorizontalShift) / BASELINE_MAX_HORIZONTAL_SHIFT
+}
+
+/** Base multiplier applied to chromatic aberration color rate and horizontal shift distance during start/end impulse. */
+export const DEFAULT_GLITCH_IMPULSE_MULTIPLIER = 40
+
+/** Multiplier for chromatic aberration color rate during start/end impulse. */
+export const DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER = DEFAULT_GLITCH_IMPULSE_MULTIPLIER
+
+/** Multiplier for maximum horizontal shift distance during start/end impulse. */
+export const DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER = DEFAULT_GLITCH_IMPULSE_MULTIPLIER
+
+/** Duration in milliseconds of the glitch impulse when entering Command Mode. */
+export const DEFAULT_GLITCH_IMPULSE_START_DURATION_MS = 100
+
+/** Duration in milliseconds of the glitch impulse when exiting Command Mode. */
+export const DEFAULT_GLITCH_IMPULSE_END_DURATION_MS = 100
+
+/** Fallback duration alias for general impulse tweens. */
+export const DEFAULT_GLITCH_IMPULSE_DURATION_MS = DEFAULT_GLITCH_IMPULSE_START_DURATION_MS
 
 /** Duration in milliseconds for the shader shake_power to fade in when entering Command Mode. */
 export const GLITCH_FADE_IN_MS = 100

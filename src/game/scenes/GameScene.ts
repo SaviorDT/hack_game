@@ -20,6 +20,11 @@ import {
 } from '../application/commandSlots.ts'
 import { CommandEditorOverlay } from './CommandEditorOverlay.ts'
 import {
+    createUiCamera,
+    handleTopLevelChildAdded,
+    isolateCameraLayers,
+} from '../presentation/cameraIsolation.ts'
+import {
     enterOpensCommandInput,
     loadCommandTypingMode,
     shiftOpensCommandInput,
@@ -35,6 +40,7 @@ export class GameScene extends Phaser.Scene {
     private hud: PhaserGameHud | undefined
     private commandEditor: CommandEditorOverlay | undefined
     private readonly glitchView = new TimeDilationGlitchView()
+    private uiCamera?: Phaser.Cameras.Scene2D.Camera
 
     private resumeFromSave = false
     private startingRoomId?: string
@@ -92,7 +98,10 @@ export class GameScene extends Phaser.Scene {
         const worldState = this.session.getWorldState()
         this.savedTutorialRoomId = previouslySavedTutorialRoomId ?? this.session.getSavedCurrentRoomId()
         this.lastRoomId = worldState.currentRoomId
-        this.cameras.main.setBackgroundColor('#0b141d')
+        if (this.cameras?.main?.setBackgroundColor) {
+            this.cameras.main.setBackgroundColor('#0b141d')
+        }
+        this.uiCamera = createUiCamera(this)
         this.roomView.mount(this, worldState, false)
         this.hud = new PhaserGameHud(this)
         this.hud.update(
@@ -145,6 +154,11 @@ export class GameScene extends Phaser.Scene {
         this.commandEditor.mount()
         this.macroIndicatorView.mount(this)
         this.glitchView.mount(this)
+        this.configureCameraFilters()
+        this.events.on(
+            Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
+            this.handleObjectAddedToScene,
+        )
         if (this.initialOpenCommandEditor) {
             this.commandEditor.open()
         }
@@ -154,6 +168,14 @@ export class GameScene extends Phaser.Scene {
         this.game.events.on(Phaser.Core.Events.BLUR, this.handleBlur)
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.events.off(
+                Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
+                this.handleObjectAddedToScene,
+            )
+            if (this.uiCamera) {
+                this.cameras?.remove?.(this.uiCamera, true)
+                this.uiCamera = undefined
+            }
             keyboard?.off('keyup', this.handleKeyUp)
             this.game.events.off(Phaser.Core.Events.BLUR, this.handleBlur)
             this.commandEditor?.destroy()
@@ -262,6 +284,10 @@ export class GameScene extends Phaser.Scene {
 
     public getGlitchView(): TimeDilationGlitchView {
         return this.glitchView
+    }
+
+    public getUiCamera(): Phaser.Cameras.Scene2D.Camera | undefined {
+        return this.uiCamera
     }
 
     public openPause(): void {
@@ -449,6 +475,7 @@ export class GameScene extends Phaser.Scene {
             this.commandTypingMode,
             this.getTutorialHudContext(),
         )
+        this.configureCameraFilters()
     }
 
     private getTutorialHudContext(): TutorialHudContext {
@@ -458,6 +485,31 @@ export class GameScene extends Phaser.Scene {
             recordedSlot: this.tutorial3RecordedSlot,
             executedSlot: this.tutorial3ExecutedSlot,
         }
+    }
+
+    private getUiElements(): Phaser.GameObjects.GameObject[] {
+        const elements: Phaser.GameObjects.GameObject[] = []
+        if (this.hud?.getRoot) elements.push(this.hud.getRoot())
+        const inlineContainer = this.inlineCommandInputView?.getContainer?.()
+        if (inlineContainer) elements.push(inlineContainer)
+        const macroContainer = this.macroIndicatorView?.getContainer?.()
+        if (macroContainer) elements.push(macroContainer)
+        if (this.outcomePanel?.getPanels) elements.push(...this.outcomePanel.getPanels())
+        const editorContainer = this.commandEditor?.getContainer?.()
+        if (editorContainer) elements.push(editorContainer)
+        if (this.roomView?.getOverlayElements) {
+            elements.push(...this.roomView.getOverlayElements())
+        }
+        return elements
+    }
+
+    private configureCameraFilters(): void {
+        const topLevelChildren = this.children?.getChildren ? this.children.getChildren() : []
+        isolateCameraLayers(this.cameras?.main, this.uiCamera, topLevelChildren, this.getUiElements())
+    }
+
+    private readonly handleObjectAddedToScene = (child: Phaser.GameObjects.GameObject): void => {
+        handleTopLevelChildAdded(this.cameras?.main, this.uiCamera, child, this.getUiElements())
     }
 
     private openCommandInput(byShift: boolean): void {

@@ -393,6 +393,19 @@ export class PhaserRoomView {
     }
   }
 
+  getOverlayElements(): readonly Phaser.GameObjects.GameObject[] {
+    const elements: Phaser.GameObjects.GameObject[] = []
+    if (this.healthBars) elements.push(this.healthBars)
+    if (this.roomTitle) elements.push(this.roomTitle)
+    for (const label of this.labelById.values()) {
+      elements.push(label)
+    }
+    for (const doorLabel of this.doorLabels) {
+      if (doorLabel) elements.push(doorLabel)
+    }
+    return elements
+  }
+
   destroy(): void {
     for (const sprite of this.spriteById.values()) {
       sprite.destroy()

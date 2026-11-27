@@ -15,9 +15,12 @@ export const GLITCH_FRAGMENT_SHADER = [
   'uniform sampler2D uMainSampler;',
   'uniform float time;',
   'uniform float shake_power;',
+  'uniform float shake_power_min;',
+  'uniform float shake_power_max;',
+  'uniform float shake_block_size_min;',
+  'uniform float shake_block_size_max;',
   'uniform float shake_rate;',
   'uniform float shake_speed;',
-  'uniform float shake_block_size;',
   'uniform float shake_color_rate;',
   'varying vec2 outTexCoord;',
   'float random(float seed) {',
@@ -25,11 +28,17 @@ export const GLITCH_FRAGMENT_SHADER = [
   '}',
   'void main() {',
   '    float enable_shift = float(random(floor(time * shake_speed)) < shake_rate);',
+  '    float coarse_step = floor(outTexCoord.y * shake_block_size_min);',
+  '    float size_seed = coarse_step + floor(time * shake_speed);',
+  '    float row_block_size = floor(mix(shake_block_size_min, shake_block_size_max, random(size_seed)));',
+  '    float row_block_y = floor(outTexCoord.y * row_block_size) / row_block_size;',
+  '    float power_seed = row_block_y * 123.456 + floor(time * shake_speed) * 0.789;',
+  '    float row_power = mix(shake_power_min, shake_power_max, random(power_seed));',
   '    vec2 fixed_uv = outTexCoord;',
-  '    fixed_uv.x += (random((floor(outTexCoord.y * shake_block_size) / shake_block_size) + time) - 0.5) * shake_power * enable_shift;',
+  '    fixed_uv.x += (random(row_block_y + time) - 0.5) * row_power * shake_power * enable_shift;',
   '    vec4 pixel_color = texture2D(uMainSampler, fixed_uv);',
-  '    pixel_color.r = mix(pixel_color.r, texture2D(uMainSampler, fixed_uv + vec2(shake_color_rate, 0.0)).r, enable_shift);',
-  '    pixel_color.b = mix(pixel_color.b, texture2D(uMainSampler, fixed_uv + vec2(-shake_color_rate, 0.0)).b, enable_shift);',
+  '    pixel_color.r = mix(pixel_color.r, texture2D(uMainSampler, fixed_uv + vec2(shake_color_rate, 0.0)).r, enable_shift * shake_power);',
+  '    pixel_color.b = mix(pixel_color.b, texture2D(uMainSampler, fixed_uv + vec2(-shake_color_rate, 0.0)).b, enable_shift * shake_power);',
   '    gl_FragColor = pixel_color;',
   '}',
 ].join('\n')
@@ -39,10 +48,13 @@ export class GlitchFilterController {
   camera: Phaser.Cameras.Scene2D.Camera
   readonly renderNode = GLITCH_FILTER_NAME
   time = 0
-  shakePower = DEFAULT_GLITCH_SHAKE_POWER
+  shakePower = 1.0
+  shakePowerMin = DEFAULT_GLITCH_SHAKE_POWER.min
+  shakePowerMax = DEFAULT_GLITCH_SHAKE_POWER.max
+  shakeBlockSizeMin = DEFAULT_GLITCH_SHAKE_BLOCK_SIZE.min
+  shakeBlockSizeMax = DEFAULT_GLITCH_SHAKE_BLOCK_SIZE.max
   shakeRate = DEFAULT_GLITCH_SHAKE_RATE
   shakeSpeed = DEFAULT_GLITCH_SHAKE_SPEED
-  shakeBlockSize = DEFAULT_GLITCH_SHAKE_BLOCK_SIZE
   shakeColorRate = DEFAULT_GLITCH_SHAKE_COLOR_RATE
   ignoreDestroy = false
 
@@ -72,9 +84,12 @@ export function createGlitchRenderNodeClass(BaseFilterShaderClass: any): any {
       if (!pm) return
       pm.setUniform('time', controller.time)
       pm.setUniform('shake_power', controller.shakePower)
+      pm.setUniform('shake_power_min', controller.shakePowerMin)
+      pm.setUniform('shake_power_max', controller.shakePowerMax)
+      pm.setUniform('shake_block_size_min', controller.shakeBlockSizeMin)
+      pm.setUniform('shake_block_size_max', controller.shakeBlockSizeMax)
       pm.setUniform('shake_rate', controller.shakeRate)
       pm.setUniform('shake_speed', controller.shakeSpeed)
-      pm.setUniform('shake_block_size', controller.shakeBlockSize)
       pm.setUniform('shake_color_rate', controller.shakeColorRate)
     }
   }

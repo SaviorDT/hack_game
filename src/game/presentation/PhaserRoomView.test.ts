@@ -442,4 +442,13 @@ describe('PhaserRoomView', () => {
     expect(computeDaggerAttackTranslation(50, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
     expect(computeDaggerAttackTranslation(150, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
   })
+
+  it('exposes overlay elements including health bars and name labels', () => {
+    const view = new PhaserRoomView()
+    const { mockScene } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const overlayElements = view.getOverlayElements()
+    expect(overlayElements.length).toBeGreaterThan(0)
+  })
 })

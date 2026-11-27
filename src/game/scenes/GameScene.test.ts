@@ -14,6 +14,7 @@ vi.mock('phaser', () => {
       Scenes: {
         Events: {
           SHUTDOWN: 'shutdown',
+          ADDED_TO_SCENE: 'addedtoscene',
         },
       },
       Core: {
@@ -49,6 +50,7 @@ describe('GameScene key handling', () => {
       setPlayerPosition: vi.fn(),
       getValue: vi.fn(() => ''),
       submit: vi.fn(),
+      getContainer: vi.fn(() => undefined),
     }
 
     const mockCommandEditor = {
@@ -724,6 +726,51 @@ describe('GameScene key handling', () => {
 
       scene.update(0, 16)
       expect(setModeSpy).toHaveBeenCalledWith('command')
+    })
+
+    it('exposes uiCamera and isolates camera layers when cameras are configured', () => {
+      const { scene } = setupScene()
+      expect(scene.getUiCamera()).toBeUndefined()
+
+      const mainCamera = {
+        id: 1,
+        ignore: vi.fn((obj: { cameraFilter: number }) => { obj.cameraFilter |= 1 }),
+      }
+      const uiCamera = {
+        id: 2,
+        ignore: vi.fn((obj: { cameraFilter: number }) => { obj.cameraFilter |= 2 }),
+      }
+      const hudRoot = { cameraFilter: 0 }
+      const mockHud = {
+        getRoot: vi.fn(() => hudRoot),
+      }
+      const worldSprite = { cameraFilter: 0 }
+      const nameLabel = { cameraFilter: 0 }
+      const mockRoomView = {
+        getOverlayElements: vi.fn(() => [nameLabel]),
+      }
+
+      Object.assign(scene, {
+        cameras: {
+          main: mainCamera,
+          add: vi.fn(() => uiCamera),
+        },
+        uiCamera,
+        hud: mockHud,
+        roomView: mockRoomView,
+        children: {
+          getChildren: vi.fn(() => [worldSprite, hudRoot, nameLabel]),
+        },
+      })
+
+      expect(scene.getUiCamera()).toBe(uiCamera)
+
+      const configureCameraFilters = (scene as unknown as { configureCameraFilters: () => void }).configureCameraFilters.bind(scene)
+      configureCameraFilters()
+
+      expect(mainCamera.ignore).toHaveBeenCalledWith(hudRoot)
+      expect(mainCamera.ignore).toHaveBeenCalledWith(nameLabel)
+      expect(uiCamera.ignore).toHaveBeenCalledWith(worldSprite)
     })
   })
 })

@@ -1,4 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+import {
+  DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
+  DEFAULT_GLITCH_IMPULSE_END_DURATION_MS,
+  DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
+  DEFAULT_GLITCH_IMPULSE_START_DURATION_MS,
+  DEFAULT_GLITCH_SHAKE_COLOR_RATE,
+  resolveGlitchTimeSection,
+  resolveHorizontalShiftScale,
+} from './glitchShaderConstants.ts'
 import { TimeDilationGlitchView } from './TimeDilationGlitchView.ts'
 
 describe('TimeDilationGlitchView', () => {
@@ -21,8 +30,22 @@ describe('TimeDilationGlitchView', () => {
       },
     }
 
-    const tweensList: { targets: unknown; duration: number; onComplete?: () => void }[] = []
-    const addTweenMock = vi.fn((config: { targets: unknown; duration: number; onComplete?: () => void }) => {
+    const tweensList: {
+      targets: unknown
+      duration: number
+      impulseFactor?: number
+      shakePower?: number
+      onUpdate?: () => void
+      onComplete?: () => void
+    }[] = []
+    const addTweenMock = vi.fn((config: {
+      targets: unknown
+      duration: number
+      impulseFactor?: number
+      shakePower?: number
+      onUpdate?: () => void
+      onComplete?: () => void
+    }) => {
       tweensList.push(config)
       return {
         stop: vi.fn(),
@@ -132,5 +155,91 @@ describe('TimeDilationGlitchView', () => {
     view.destroy()
     expect(removeFilterMock).toHaveBeenCalledWith(filter)
     expect(view.getFilter()).toBeUndefined()
+  })
+
+  it('dynamically updates filter range parameters across time sections on update()', () => {
+    const { mockScene } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene)
+
+    view.setMode('command')
+    const filter = view.getFilter()!
+
+    // Initial update at t=0
+    view.update(16)
+    const initialPowerMin = filter.shakePowerMin
+    const initialBlockSizeMin = filter.shakeBlockSizeMin
+    expect(initialPowerMin).toBeGreaterThan(0)
+    expect(initialBlockSizeMin).toBeGreaterThan(0)
+
+    // Advance across multiple time sections (e.g. 1500ms = 1.5s)
+    view.update(1500)
+    expect(filter.shakePowerMin).toBeGreaterThan(0)
+    expect(filter.shakeBlockSizeMin).toBeGreaterThan(0)
+  })
+
+  it('applies start impulse multiplier to shakeColorRate and shakePowerMax and decays back to baseline', () => {
+    const { mockScene, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene)
+
+    view.setMode('command')
+
+    const baseSection = resolveGlitchTimeSection(0)
+    const shiftScale = resolveHorizontalShiftScale()
+    expect(view.getShakePower()).toBe(1.0)
+    expect(view.getImpulseFactor()).toBe(1.0)
+    expect(view.getShakeBlockSizeMax()).toBeCloseTo(baseSection.blockSize.max)
+    expect(view.getShakePowerMax()).toBeCloseTo(
+      baseSection.power.max * shiftScale * DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
+    )
+    expect(view.getShakeColorRate()).toBeCloseTo(
+      DEFAULT_GLITCH_SHAKE_COLOR_RATE * DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
+    )
+
+    const startTween = tweensList.at(-1)
+    expect(startTween?.duration).toBe(DEFAULT_GLITCH_IMPULSE_START_DURATION_MS)
+
+    // Simulate tween completion
+    ;(view as unknown as { impulseFactor: number }).impulseFactor = 0
+    startTween?.onUpdate?.()
+
+    expect(view.getShakeBlockSizeMax()).toBeCloseTo(baseSection.blockSize.max)
+    expect(view.getShakePowerMax()).toBeCloseTo(baseSection.power.max * shiftScale)
+    expect(view.getShakeColorRate()).toBeCloseTo(DEFAULT_GLITCH_SHAKE_COLOR_RATE)
+  })
+
+  it('applies exit impulse multiplier on setMode("movement") and deactivates on completion', () => {
+    const { mockScene, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene)
+
+    view.setMode('command')
+    // Settle entry impulse
+    ;(view as unknown as { impulseFactor: number }).impulseFactor = 0
+    tweensList.at(-1)?.onUpdate?.()
+
+    view.setMode('movement')
+
+    const baseSection = resolveGlitchTimeSection(0)
+    const shiftScale = resolveHorizontalShiftScale()
+    expect(view.isActive()).toBe(true)
+    expect(view.getImpulseFactor()).toBe(1.0)
+    expect(view.getShakeBlockSizeMax()).toBeCloseTo(baseSection.blockSize.max)
+    expect(view.getShakePowerMax()).toBeCloseTo(
+      baseSection.power.max * shiftScale * DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
+    )
+    expect(view.getShakeColorRate()).toBeCloseTo(
+      DEFAULT_GLITCH_SHAKE_COLOR_RATE * DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
+    )
+
+    const endFadeTween = tweensList.at(-1)
+    const endImpulseTween = tweensList.at(-2)
+    expect(endFadeTween?.duration).toBe(DEFAULT_GLITCH_IMPULSE_END_DURATION_MS)
+    expect(endImpulseTween?.duration).toBe(DEFAULT_GLITCH_IMPULSE_END_DURATION_MS)
+
+    endFadeTween?.onComplete?.()
+    expect(view.isActive()).toBe(false)
+    expect(view.getImpulseFactor()).toBe(0)
   })
 })

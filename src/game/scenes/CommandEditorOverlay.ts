@@ -490,6 +490,10 @@ export class CommandEditorOverlay {
     return this.isPromptOpen
   }
 
+  public getContainer(): Phaser.GameObjects.Container | undefined {
+    return this.container
+  }
+
   public isOpen(): boolean {
     return this.isEditorOpen
   }

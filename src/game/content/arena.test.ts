@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { ARENA_DEFINITION, ARENA_IDS, ARENA_PLATES } from './arena.ts'
 import { BLADES_PER_BOSS, BLADES_PER_WAVE, BLADE_NAME_RULES, BOSS_CONFIG } from './bossConstants.ts'
+import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
@@ -32,6 +33,7 @@ interface Body {
   thrown?: unknown
   bossMode?: string
   wavesFired?: number
+  preAttacking?: boolean
 }
 
 function arenaSession(): GameSession {
@@ -161,8 +163,10 @@ describe('boss volley', () => {
     runFor(session, BOSS_CONFIG.volleyWindUpMs - 100)
     expect(liveBlades(session)).toHaveLength(0)
     expect(boss.bossMode).toBe('volley')
+    expect(boss.preAttacking).toBe(true)
 
     runFor(session, 200)
+    expect(boss.preAttacking).toBe(false)
     const firstWave = liveBlades(session)
     expect(firstWave).toHaveLength(BLADES_PER_WAVE)
     const names = firstWave.map((blade) => blade.metadata.name as string)
@@ -271,11 +275,13 @@ describe('boss retreat and dash', () => {
 
     runFor(session, BOSS_CONFIG.retreatMs - 100)
     expect(boss.bossMode).toBe('retreat')
+    expect(boss.preAttacking).toBe(true)
     expect(boss.x).toBeGreaterThan(1500)
     expect(Math.hypot(boss.vx, boss.vy)).toBeLessThanOrEqual(BOSS_CONFIG.retreatSpeed + 1)
 
     runFor(session, 200)
     expect(boss.bossMode).toBe('dash')
+    expect(boss.preAttacking).toBe(false)
     runFor(session, 700)
     expect(player.alive).toBe(false)
     expect(player.health).toBe(0)
@@ -299,5 +305,23 @@ describe('boss retreat and dash', () => {
 
     runFor(session, BOSS_CONFIG.recoverMs + 200)
     expect(boss.bossMode).toBe('chase')
+  })
+
+  it('sets preAttacking during melee chase wind-up before striking the player', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    const player = body(session, 'player')
+    player.health = player.maxHealth = 100
+    Object.assign(boss, { x: 1000, y: 365 })
+    Object.assign(player, { x: 890, y: 365 })
+
+    runFor(session, SIMULATION_TICK_MS)
+    expect(boss.preAttacking).toBe(true)
+    expect(player.health).toBe(100)
+
+    runFor(session, ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs + 50)
+    expect(boss.preAttacking).toBe(false)
+    expect(player.health).toBeLessThan(100)
   })
 })

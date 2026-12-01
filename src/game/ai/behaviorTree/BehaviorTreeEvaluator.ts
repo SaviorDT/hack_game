@@ -1,11 +1,13 @@
+import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { ROOM_LAYOUT, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
-import type { CharacterState } from '../../domain/CharacterState.ts'
+import type { CharacterCombatState, CharacterState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import { CombatService } from '../../domain/CombatService.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, GUARD_ACCELERATION, steerAway, steerToward } from '../../simulation/Drive.ts'
+import { resetMeleePreAttack, stepMeleePreAttack } from '../../simulation/room/MeleePreAttack.ts'
 import type {
   BehaviorNodeParams,
   BehaviorTreeNodeDef,
@@ -265,21 +267,37 @@ export class BehaviorTreeEvaluator {
 
   private static actionMeleeAttack(_params: BehaviorNodeParams | undefined, context: BehaviorTreeContext): BehaviorTreeStatus {
     const playerObj = context.state.worldObjects.find((candidate) => candidate.id === WORLD_OBJECT_IDS.player)
-    if (!playerObj) return 'FAILURE'
+    const entityState = getMutableWorldObjectState<CharacterCombatState & { speed: number; chasing?: boolean; attacking?: boolean }>(context.entity)
+    if (!playerObj) {
+      resetMeleePreAttack(entityState)
+      return 'FAILURE'
+    }
 
-    const entityState = getMutableWorldObjectState<CharacterState & { attacking?: boolean }>(context.entity)
     const playerState = getMutableWorldObjectState<CharacterState & { moveX?: number; moveY?: number; vx?: number; vy?: number }>(playerObj)
-    if (!entityState.alive || !playerState.alive) return 'FAILURE'
+    if (!entityState.alive || !playerState.alive) {
+      resetMeleePreAttack(entityState)
+      return 'FAILURE'
+    }
 
     const reach = weaponFor(entityState.weaponId).reach
     const gap = collision.gap(boxOf(entityState), boxOf(playerState))
-    if (gap > reach) {
+    if (gap > reach && !entityState.preAttacking) {
       entityState.attacking = false
       return 'FAILURE'
     }
 
-    const attack = combat.attack(context.state, context.entity.id)
-    entityState.attacking = attack.status === 'hit'
+    const stepResult = stepMeleePreAttack(
+      { state: context.state, worldObject: context.entity, tickDurationMs: context.tickDurationMs },
+      combat,
+      entityState,
+      playerState,
+      {
+        reach,
+        gap,
+        windUpMs: resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs),
+        speed: typeof entityState.speed === 'number' ? entityState.speed : 210,
+      },
+    )
 
     if (!playerState.alive) {
       playerState.moveX = 0
@@ -289,16 +307,23 @@ export class BehaviorTreeEvaluator {
       context.state.outcome = 'game-over'
     }
 
-    return attack.status === 'hit' ? 'SUCCESS' : 'FAILURE'
+    if (stepResult === 'winding-up') return 'RUNNING'
+    return stepResult === 'struck' ? 'SUCCESS' : 'FAILURE'
   }
 
   private static actionChargeAttack(nodeId: string, params: BehaviorNodeParams | undefined, context: BehaviorTreeContext): BehaviorTreeStatus {
     const playerObj = context.state.worldObjects.find((candidate) => candidate.id === WORLD_OBJECT_IDS.player)
-    if (!playerObj) return 'FAILURE'
+    const entityState = getMutableWorldObjectState<CharacterCombatState & { speed: number; attacking?: boolean; alerted?: boolean }>(context.entity)
+    if (!playerObj) {
+      entityState.preAttacking = false
+      return 'FAILURE'
+    }
 
-    const entityState = getMutableWorldObjectState<CharacterState & { speed: number; attacking?: boolean; alerted?: boolean }>(context.entity)
     const playerState = getMutableWorldObjectState<CharacterState & { moveX?: number; moveY?: number; vx?: number; vy?: number }>(playerObj)
-    if (!entityState.alive || !playerState.alive) return 'FAILURE'
+    if (!entityState.alive || !playerState.alive) {
+      entityState.preAttacking = false
+      return 'FAILURE'
+    }
 
     const chargeKey = `_charge_${nodeId}`
     interface ChargeState {
@@ -311,14 +336,16 @@ export class BehaviorTreeEvaluator {
     let charge = context.blackboard[chargeKey] as ChargeState | undefined
 
     if (!charge) {
+      const windUpMs = resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.behaviorTreeChargeMs)
       charge = {
-        phase: 'windup',
-        timer: 300, // 300ms windup telegraph
+        phase: windUpMs > 0 ? 'windup' : 'charging',
+        timer: windUpMs > 0 ? windUpMs : 700,
         targetX: playerState.x,
         targetY: playerState.y,
       }
       context.blackboard[chargeKey] = charge
       entityState.alerted = true
+      entityState.preAttacking = charge.phase === 'windup'
       return 'RUNNING'
     }
 
@@ -331,9 +358,14 @@ export class BehaviorTreeEvaluator {
       if (charge.timer <= 0) {
         charge.phase = 'charging'
         charge.timer = 700 // Up to 700ms charge time
+        entityState.preAttacking = false
+      } else {
+        entityState.preAttacking = true
       }
       return 'RUNNING'
     }
+
+    entityState.preAttacking = false
 
     // Charging phase
     charge.timer -= context.tickDurationMs

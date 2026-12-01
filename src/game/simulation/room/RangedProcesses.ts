@@ -1,4 +1,5 @@
 import { ARCHER_CONFIG } from '../../content/archerConstants.ts'
+import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import { colliderTagsOf } from '../../domain/ColliderTag.ts'
 import { ShapeCollisionWorld, boxFromState, type Box } from '../../domain/CollisionWorld.ts'
@@ -14,6 +15,8 @@ interface ArcherState {
   y: number
   alive: boolean
   attackCooldownMs?: number
+  preAttacking?: boolean
+  preAttackRemainingMs?: number
   arrowIds?: string[]
   facing?: 'left' | 'right'
   passive?: boolean
@@ -70,6 +73,8 @@ export class ArcherProcess implements WorldObjectProcess {
     const player = context.state.worldObjects.find((worldObject) => worldObject.id === WORLD_OBJECT_IDS.player)
     const playerState = player ? stateOf<TargetState>(player) : undefined
     if (!archer.alive || archer.passive || !player || player.roomId !== context.worldObject.roomId || !playerState?.alive) {
+      archer.preAttacking = false
+      archer.preAttackRemainingMs = 0
       return
     }
 
@@ -79,6 +84,8 @@ export class ArcherProcess implements WorldObjectProcess {
     archer.attackCooldownMs = Math.max(0, (archer.attackCooldownMs ?? 0) - context.tickDurationMs)
     const distance = Math.hypot(dx, dy)
     if (archer.attackCooldownMs > 0 || distance > ARCHER_CONFIG.rangePx || distance === 0) {
+      archer.preAttacking = false
+      archer.preAttackRemainingMs = 0
       return
     }
 
@@ -86,8 +93,25 @@ export class ArcherProcess implements WorldObjectProcess {
       .map((id) => context.state.worldObjects.find((worldObject) => worldObject.id === id))
       .find((candidate) => candidate && !stateOf<ArrowState>(candidate).alive)
     if (!arrow) {
+      archer.preAttacking = false
+      archer.preAttackRemainingMs = 0
       return
     }
+
+    const windUpMs = resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.archerShotMs)
+    if (windUpMs > 0) {
+      if (!archer.preAttacking) {
+        archer.preAttacking = true
+        archer.preAttackRemainingMs = windUpMs
+        return
+      }
+      archer.preAttackRemainingMs = Math.max(0, (archer.preAttackRemainingMs ?? 0) - context.tickDurationMs)
+      if (archer.preAttackRemainingMs > 0) {
+        return
+      }
+    }
+    archer.preAttacking = false
+    archer.preAttackRemainingMs = 0
 
     // Loose the arrow from just in front of the archer, aimed at where the player is now.
     const dirX = dx / distance

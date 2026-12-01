@@ -10,8 +10,14 @@ import type { WorldState } from './WorldState.ts'
 
 export type AttackResult =
   | { readonly status: 'hit'; readonly targetId: string; readonly damage: number }
+  | { readonly status: 'missed' }
   | { readonly status: 'no-target' }
   | { readonly status: 'cooling-down' }
+
+export interface AttackOptions {
+  /** When true, swinging with no target in reach still triggers attack animation and weapon cooldown. */
+  readonly commitOnMiss?: boolean
+}
 
 function characterState(worldObject: WorldObject): CharacterCombatState {
   return getMutableWorldObjectState<CharacterCombatState>(worldObject)
@@ -28,7 +34,7 @@ export class CombatService {
     this.collision = collision
   }
 
-  attack(state: WorldState, attackerId: string): AttackResult {
+  attack(state: WorldState, attackerId: string, options?: AttackOptions): AttackResult {
     const attacker = state.worldObjects.find((worldObject) => worldObject.id === attackerId)
     if (!attacker) {
       throw new Error(`Unknown attacker "${attackerId}".`)
@@ -55,7 +61,19 @@ export class CombatService {
 
     const target = this.collision.nearestWithin(boxOf(attacker), candidates, weapon.reach)
     if (!target) {
-      return { status: 'no-target' }
+      if (!options?.commitOnMiss) {
+        return { status: 'no-target' }
+      }
+      attackerState.attackCooldownMs = weapon.cooldownMs
+      attackerState.attackSequence = (attackerState.attackSequence ?? 0) + 1
+      const nearest = this.collision.nearestWithin(boxOf(attacker), candidates, Number.POSITIVE_INFINITY)
+      if (nearest) {
+        const nearestState = characterState(nearest.worldObject)
+        if (nearestState.x !== attackerState.x) {
+          attackerState.facing = nearestState.x < attackerState.x ? 'left' : 'right'
+        }
+      }
+      return { status: 'missed' }
     }
 
     const targetState = characterState(target.worldObject)

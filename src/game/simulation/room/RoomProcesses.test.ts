@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialWorldState } from '../../content/roomWorldState.ts'
 import { WORLD_OBJECT_IDS, ROOM_LAYOUT } from '../../content/roomConstants.ts'
-import { TickSimulationEngine } from '../TickSimulationEngine.ts'
+import { TickSimulationEngine, SIMULATION_TICK_MS } from '../TickSimulationEngine.ts'
 import { ROOM_PROCESSES } from './RoomProcesses.ts'
+import { ENEMY_PRE_ATTACK_CONFIG } from '../../content/enemyAttackConstants.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { ShapeCollisionWorld } from '../../domain/CollisionWorld.ts'
 import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../../domain/Damage.ts'
@@ -326,5 +327,103 @@ describe('RoomProcesses braking only below the top speed', () => {
 
     expect(player.x as number).toBeLessThanOrEqual(300 - DAMAGE_KNOCKBACK_DISTANCE * 0.85)
     expect(player.knockbackMs).toBe(0)
+  })
+})
+
+describe('enemy pre-attack wind-up', () => {
+  const DT = SIMULATION_TICK_MS
+
+  function advanceMs(engine: TickSimulationEngine, state: ReturnType<typeof createInitialWorldState>, ms: number) {
+    const ticks = Math.ceil(ms / DT)
+    for (let i = 0; i < ticks; i++) engine.advance(state, DT)
+  }
+
+  it('holds guard in preAttacking before striking, and swings with cooldown if player dodges out of reach', () => {
+    const state = createInitialWorldState()
+    const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
+      state.worldObjects.find((o) => o.id === id)!,
+    )
+    for (const id of ['boulder', 'guard_b', 'guard_c']) get(id).alive = false
+    const player = get(WORLD_OBJECT_IDS.player)
+    const guard = get(WORLD_OBJECT_IDS.guard)
+    player.x = 1200
+    player.y = 365
+    guard.x = 1200 + (player.width as number) / 2 + (guard.width as number) / 2 + 2
+    guard.y = 365
+
+    const engine = new TickSimulationEngine(ROOM_PROCESSES)
+    engine.advance(state, DT)
+    expect(guard.preAttacking).toBe(true)
+    expect(player.health).toBe(100)
+
+    // Still winding up right before guardMeleeMs elapses.
+    const halfWindUp = Math.max(0, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs - 2 * DT)
+    if (halfWindUp > 0) {
+      advanceMs(engine, state, halfWindUp)
+      expect(guard.preAttacking).toBe(true)
+      expect(player.health).toBe(100)
+    }
+
+    // Player dodges far out of reach mid-windup; guard still commits to the swing and goes on cooldown.
+    player.x = 980
+    advanceMs(engine, state, 3 * DT)
+    expect(guard.preAttacking).toBe(false)
+    expect(player.health).toBe(100)
+    expect(guard.attackSequence).toBe(1)
+    expect(guard.attackCooldownMs as number).toBeGreaterThan(0)
+  })
+
+  it('cancels guard preAttacking when knocked back and hits normally when target stays in reach', () => {
+    const state = createInitialWorldState()
+    const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
+      state.worldObjects.find((o) => o.id === id)!,
+    )
+    for (const id of ['boulder', 'guard_b', 'guard_c']) get(id).alive = false
+    const player = get(WORLD_OBJECT_IDS.player)
+    const guard = get(WORLD_OBJECT_IDS.guard)
+    player.x = 1200
+    player.y = 365
+    guard.x = 1200 + (player.width as number) / 2 + (guard.width as number) / 2 + 2
+    guard.y = 365
+
+    const engine = new TickSimulationEngine(ROOM_PROCESSES)
+    engine.advance(state, DT)
+    expect(guard.preAttacking).toBe(true)
+
+    guard.knockbackMs = 100
+    engine.advance(state, DT)
+    expect(guard.preAttacking).toBe(false)
+
+    guard.knockbackMs = 0
+    advanceMs(engine, state, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs + 2 * DT)
+    expect(guard.preAttacking).toBe(false)
+    expect(player.health as number).toBeLessThan(100)
+  })
+
+  it('holds archer in preAttacking before loosing an arrow, and cancels if player leaves range', () => {
+    const state = createInitialWorldState([
+      { id: 'player', role: 'player', x: 900, y: 365, displayWidth: 94, displayHeight: 94, maxHealth: 100, colliderWidth: 50, colliderHeight: 71 },
+      { id: 'arch', role: 'enemy', kind: 'archer', x: 1600, y: 365, displayWidth: 176, displayHeight: 176, maxHealth: 100, speed: 0, mass: 1000 },
+    ])
+    const arch = getMutableWorldObjectState<MutableWorldObjectState>(state.worldObjects.find((o) => o.id === 'arch')!)
+    const player = getMutableWorldObjectState<MutableWorldObjectState>(state.worldObjects.find((o) => o.id === 'player')!)
+    const arrows = state.worldObjects.filter((o) => o.metadata.kind === 'arrow')
+
+    const engine = new TickSimulationEngine(ROOM_PROCESSES)
+    engine.advance(state, DT)
+    expect(arch.preAttacking).toBe(true)
+    expect(arrows.every((a) => (a.state as { alive: boolean }).alive === false)).toBe(true)
+
+    // Move player out of range (> 1300 px) mid-draw -> cancels windup without firing.
+    player.x = 200
+    engine.advance(state, DT)
+    expect(arch.preAttacking).toBe(false)
+    expect(arrows.every((a) => (a.state as { alive: boolean }).alive === false)).toBe(true)
+
+    // Return in range and wait past archerShotMs -> arrow looses and preAttacking clears.
+    player.x = 900
+    advanceMs(engine, state, ENEMY_PRE_ATTACK_CONFIG.archerShotMs + 2 * DT)
+    expect(arch.preAttacking).toBe(false)
+    expect(arrows.some((a) => (a.state as { alive: boolean }).alive === true)).toBe(true)
   })
 })

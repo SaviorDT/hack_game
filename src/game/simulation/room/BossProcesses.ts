@@ -1,4 +1,5 @@
 import { BLADE_NAME_RULES, BLADES_PER_WAVE, BOSS_CONFIG } from '../../content/bossConstants.ts'
+import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import type { CharacterCombatState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
@@ -11,6 +12,7 @@ import type { WorldObject } from '../../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { GUARD_ACCELERATION, accelerateToward, brake, steerToward } from '../Drive.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
+import { resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
 
 const collision = new ShapeCollisionWorld()
 const combat = new CombatService(collision)
@@ -90,6 +92,7 @@ export class BossProcess implements WorldObjectProcess {
     const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
     const player = playerObject ? stateOf<CharacterCombatState>(playerObject) : undefined
     if (!boss.alive || !player?.alive || (boss.knockbackMs ?? 0) > 0) {
+      resetMeleePreAttack(boss)
       return
     }
     boss.facing = player.x < boss.x ? 'left' : 'right'
@@ -111,40 +114,54 @@ export class BossProcess implements WorldObjectProcess {
   private enter(boss: BossState, mode: BossMode): void {
     boss.bossMode = mode
     boss.bossModeElapsedMs = 0
+    resetMeleePreAttack(boss)
   }
 
   private chase(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
-    const roll = this.random()
-    if (roll < BOSS_CONFIG.volleyChancePerTick) {
-      boss.wavesFired = 0
-      boss.volleyRules = pickRules(this.random, BOSS_CONFIG.waves)
-      this.enter(boss, 'volley')
-      return
-    }
-    if (roll < BOSS_CONFIG.volleyChancePerTick + BOSS_CONFIG.retreatChancePerTick) {
-      this.enter(boss, 'retreat')
-      return
+    if (!boss.preAttacking) {
+      const roll = this.random()
+      if (roll < BOSS_CONFIG.volleyChancePerTick) {
+        boss.wavesFired = 0
+        boss.volleyRules = pickRules(this.random, BOSS_CONFIG.waves)
+        this.enter(boss, 'volley')
+        return
+      }
+      if (roll < BOSS_CONFIG.volleyChancePerTick + BOSS_CONFIG.retreatChancePerTick) {
+        this.enter(boss, 'retreat')
+        return
+      }
     }
 
     const reach = weaponFor(boss.weaponId).reach
     const gap = collision.gap(boxFromState(boss), boxFromState(player))
+    const stepResult = stepMeleePreAttack(context, combat, boss, player, {
+      reach,
+      gap,
+      windUpMs: resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs),
+      speed: boss.speed,
+    })
+    if (stepResult !== 'idle') {
+      return
+    }
     if (gap > reach) {
       const stopDistance = Math.hypot(player.x - boss.x, player.y - boss.y) - (gap - reach)
       steerToward(context.worldObject, player, boss.speed, GUARD_ACCELERATION, context.tickDurationMs, stopDistance)
     } else {
       brake(context.worldObject, boss.speed, GUARD_ACCELERATION, context.tickDurationMs)
     }
-    combat.attack(context.state, context.worldObject.id)
-    applyPlayerDefeat(context.state)
   }
 
   private volley(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
     brake(context.worldObject, boss.speed, GUARD_ACCELERATION, context.tickDurationMs)
     const fired = boss.wavesFired
-    const dueAtMs = BOSS_CONFIG.volleyWindUpMs + fired * BOSS_CONFIG.waveIntervalMs
+    const windUpMs = resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.bossVolleyMs)
+    const dueAtMs = windUpMs + fired * BOSS_CONFIG.waveIntervalMs
     if (boss.bossModeElapsedMs < dueAtMs) {
+      boss.preAttacking = fired === 0
       return
     }
+    boss.preAttacking = false
+    boss.attackSequence = (boss.attackSequence ?? 0) + 1
     this.fireWave(context, boss, player, boss.volleyRules[fired] ?? BLADE_NAME_RULES[0])
     boss.wavesFired = fired + 1
     if (boss.wavesFired >= BOSS_CONFIG.waves) {
@@ -190,6 +207,8 @@ export class BossProcess implements WorldObjectProcess {
   }
 
   private retreat(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
+    const retreatMs = resolvePreAttackMs(ENEMY_PRE_ATTACK_CONFIG.bossDashMs)
+    boss.preAttacking = retreatMs > 0
     const away = unitVector(boss.x - player.x, boss.y - player.y)
     accelerateToward(
       context.worldObject,
@@ -199,16 +218,18 @@ export class BossProcess implements WorldObjectProcess {
       context.tickDurationMs,
       BOSS_CONFIG.retreatSpeed,
     )
-    if (boss.bossModeElapsedMs >= BOSS_CONFIG.retreatMs) {
+    if (boss.bossModeElapsedMs >= retreatMs) {
       // The dash goes where the player is now, in a straight line.
       const towards = unitVector(player.x - boss.x, player.y - boss.y)
       boss.dashDirX = towards.x
       boss.dashDirY = towards.y
+      boss.attackSequence = (boss.attackSequence ?? 0) + 1
       this.enter(boss, 'dash')
     }
   }
 
   private dash(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
+    boss.preAttacking = false
     const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
     if (playerObject && collision.gap(boxFromState(boss), boxFromState(player)) <= BOSS_CONFIG.dashTouchGap) {
       applyDamage(playerObject, BOSS_CONFIG.dashDamage, { fromX: boss.x, fromY: boss.y })

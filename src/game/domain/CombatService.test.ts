@@ -210,4 +210,16 @@ describe('attack cooldown', () => {
 
     expect(stateOf(player).attackCooldownMs).toBe(0)
   })
+
+  it('commits a swing with cooldown and attackSequence when commitOnMiss is enabled and the target dodges', () => {
+    const guard = character('guard', 'enemy', 0, { weaponId: 'guard-strike' })
+    const player = character('player', 'player', 100)
+    const state = worldOf(guard, player)
+
+    const result = combat.attack(state, 'guard', { commitOnMiss: true })
+
+    expect(result).toEqual({ status: 'missed' })
+    expect(stateOf(guard).attackCooldownMs).toBe(1000)
+    expect((stateOf(guard) as { attackSequence?: number }).attackSequence).toBe(1)
+  })
 })

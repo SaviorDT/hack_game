@@ -1,4 +1,5 @@
 import guardAttack from '../../assets/game/characters/guard/attack.png'
+import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
 import guardRecover from '../../assets/game/characters/guard/recover.png'
 import {
   CombatFeedback,
@@ -21,6 +22,7 @@ import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
 import type Phaser from 'phaser'
 import guardImageUrl from '../../assets/game/characters/guard/idle-retro.png'
 import archerImageUrl from '../../assets/game/characters/archer/idle.png'
+import archerPreAttack from '../../assets/game/characters/archer/pre-attack.png'
 import arrowImageUrl from '../../assets/game/items/arrow.png'
 import crateImageUrl from '../../assets/game/objects/crate.png'
 import plateImageUrl from '../../assets/game/objects/plate.png'
@@ -67,6 +69,7 @@ import {
 
 export const WORLD_OBJECT_TEXTURE_URLS = {
   'guard-attack': guardAttack,
+  'guard-pre-attack': guardPreAttack,
   'guard-recover': guardRecover,
   'player-step-a': playerStepA,
   'player-step-b': playerStepB,
@@ -78,6 +81,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   [DAGGER_TEXTURE_KEY]: daggerImageUrl,
   [BOULDER_TEXTURE_KEY]: boulderImageUrl,
   archer: archerImageUrl,
+  'archer-pre-attack': archerPreAttack,
   arrow: arrowImageUrl,
   crate: crateImageUrl,
   plate: plateImageUrl,
@@ -120,6 +124,7 @@ interface DisplayState {
   holdOffsetY?: unknown
   weaponAttackDistance?: unknown
   angle?: unknown
+  preAttacking?: unknown
 }
 
 function displayState(worldObject: WorldObject): DisplayState {
@@ -325,22 +330,23 @@ export class PhaserRoomView {
       if ((kind === 'arrow' || kind === 'blade') && typeof sprite.setAngle === 'function') {
         sprite.setAngle(typeof objectState.angle === 'number' ? objectState.angle : 0)
       }
-      if ((role === 'player' || role === 'guard') && kind === undefined) {
+      if (kind === 'archer') {
+        this.setTexturePreservingSize(sprite, objectState.preAttacking === true ? 'archer-pre-attack' : 'archer')
+      } else if (((role === 'player' || role === 'guard') && kind === undefined) || kind === 'boss') {
         const previous = this.lastPositionById.get(worldObject.id)
         const moving = !isDefeatedPlayer && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
         const step = moving ? [0, 1, 0, 2][Math.floor(state.simulationTick / 7) % 4] : 0
         const attackAge = this.combatFeedback.attacks.get(worldObject.id)
+        const isGuardOrBoss = role === 'guard' || kind === 'boss'
         const texture = isDefeatedPlayer
           ? (playerDeathView.textureKey ?? PLAYER_TEXTURE_KEY)
-          : role === 'guard' && attackAge !== undefined
-            ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
-            : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
-            : `${role}-step-${step === 1 ? 'a' : 'b'}`
-        if (typeof sprite.setTexture === 'function' && sprite.texture.key !== texture) {
-          const w = sprite.displayWidth
-          const h = sprite.displayHeight
-          sprite.setTexture(texture).setDisplaySize(w, h)
-        }
+          : isGuardOrBoss && objectState.preAttacking === true
+            ? 'guard-pre-attack'
+            : isGuardOrBoss && attackAge !== undefined
+              ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
+              : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
+              : `${role}-step-${step === 1 ? 'a' : 'b'}`
+        this.setTexturePreservingSize(sprite, texture)
         this.lastPositionById.set(worldObject.id, { x, y })
       }
       // Anchor the horizontal texture at its grip, mirroring the grip with facing.

@@ -207,6 +207,55 @@ describe('PhaserRoomView', () => {
     expect([image.displayWidth, image.displayHeight]).toEqual(size)
   })
 
+  it('shows pre-attack sprites for guard, boss, and archer when preAttacking is true', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState([
+      { id: 'player', role: 'player', x: 250, y: 420, displayWidth: 94, displayHeight: 94, maxHealth: 100 },
+      { id: 'guard_a', role: 'enemy', x: 1000, y: 420, displayWidth: 176, displayHeight: 176, maxHealth: 200 },
+      { id: 'arch', role: 'enemy', kind: 'archer', x: 1300, y: 420, displayWidth: 176, displayHeight: 176, maxHealth: 100 },
+      { id: 'warden', role: 'enemy', kind: 'boss', x: 1500, y: 420, displayWidth: 264, displayHeight: 264, maxHealth: 300 },
+    ])
+    view.mount(mockScene, state)
+
+    const imageFor = (id: string) => {
+      const obj = state.worldObjects.find(o => o.id === id)!
+      return images[state.worldObjects.indexOf(obj)]
+    }
+    const stateFor = (id: string) => state.worldObjects.find(o => o.id === id)!.state as { preAttacking?: boolean; attackSequence?: number }
+
+    const guardImg = imageFor('guard_a')
+    const archImg = imageFor('arch')
+    const bossImg = imageFor('warden')
+    const guardSize = [guardImg.displayWidth, guardImg.displayHeight]
+    const archSize = [archImg.displayWidth, archImg.displayHeight]
+    const bossSize = [bossImg.displayWidth, bossImg.displayHeight]
+
+    stateFor('guard_a').preAttacking = true
+    stateFor('arch').preAttacking = true
+    stateFor('warden').preAttacking = true
+    view.update(state)
+
+    expect(guardImg.texture.key).toBe('guard-pre-attack')
+    expect(archImg.texture.key).toBe('archer-pre-attack')
+    expect(bossImg.texture.key).toBe('guard-pre-attack')
+    expect(bossImg.tint).toBe(0xff8080)
+
+    stateFor('guard_a').preAttacking = false
+    stateFor('guard_a').attackSequence = 1
+    stateFor('arch').preAttacking = false
+    stateFor('warden').preAttacking = false
+    stateFor('warden').attackSequence = 1
+    view.update(state)
+
+    expect(guardImg.texture.key).toBe('guard-attack')
+    expect(archImg.texture.key).toBe('archer')
+    expect(bossImg.texture.key).toBe('guard-attack')
+    expect([guardImg.displayWidth, guardImg.displayHeight]).toEqual(guardSize)
+    expect([archImg.displayWidth, archImg.displayHeight]).toEqual(archSize)
+    expect([bossImg.displayWidth, bossImg.displayHeight]).toEqual(bossSize)
+  })
+
   it('cycles walking poses during movement and restores idle when stationary without resizing', () => {
     const view = new PhaserRoomView()
     const { mockScene, images } = createMockScene()

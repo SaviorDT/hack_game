@@ -5,6 +5,7 @@ export {
   startDaggerAttackAnimation,
   GAME_WEAPON_CONFIG,
 } from '../../content/weaponConstants.ts'
+import { ENEMY_PRE_ATTACK_CONFIG } from '../../content/enemyAttackConstants.ts'
 import {
   ROOM_LAYOUT,
   WORLD_OBJECT_IDS,
@@ -16,18 +17,18 @@ import {
   GAME_WEAPON_CONFIG,
 } from '../../content/weaponConstants.ts'
 import type { PlayerSpeedConfig } from '../../content/room.ts'
-import type { CharacterState } from '../../domain/CharacterState.ts'
+import type { CharacterCombatState, CharacterState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
 import { ArcherProcess, ArrowFlightProcess } from './RangedProcesses.ts'
 import { BladeProcess, BossProcess } from './BossProcesses.ts'
 import { currentRoomOf, isExitOpen, isPlayerAtExit, travelThroughExit } from '../../domain/RoomTravel.ts'
 import { CombatService } from '../../domain/CombatService.ts'
 import { PICKUP_REACH, PickUpService } from '../../domain/PickUpService.ts'
-import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, brake, GUARD_ACCELERATION, steerToward } from '../Drive.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
+import { resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
 
 interface PlayerState extends CharacterState {
   speed: number | PlayerSpeedConfig
@@ -50,7 +51,7 @@ export interface DaggerState extends MutableWorldObjectState {
 
 
 
-interface GuardState extends CharacterState {
+type GuardState = CharacterCombatState & {
   speed: number
   alerted: boolean
   chasing: boolean
@@ -289,15 +290,18 @@ export class GuardResponseProcess implements WorldObjectProcess {
     const guard = stateOf<GuardState>(context)
     const player = objectState<PlayerState>(context, WORLD_OBJECT_IDS.player)
     if (!guard.alive || !player || !player.alive) {
+      resetMeleePreAttack(guard)
       return
     }
     if (((guard as unknown as { knockbackMs?: number }).knockbackMs ?? 0) > 0) {
+      resetMeleePreAttack(guard)
       guard.attacking = false
       return
     }
 
     // A passive guard (a training dummy) stands still and never fights back.
     if ((guard as unknown as { passive?: unknown }).passive === true) {
+      resetMeleePreAttack(guard)
       guard.chasing = false
       guard.attacking = false
       brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
@@ -305,6 +309,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
     }
 
     if (player.x < ROOM_LAYOUT.rightHalfStartX) {
+      resetMeleePreAttack(guard)
       guard.chasing = false
       guard.attacking = false
       brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
@@ -312,20 +317,33 @@ export class GuardResponseProcess implements WorldObjectProcess {
     }
 
     guard.alerted = true
-    guard.chasing = true
 
     const reach = weaponFor(guard.weaponId).reach
     const gap = collision.gap(boxOf(guard), boxOf(player))
-    if (gap > reach) {
-      // Slow down to stop with the target just within reach (centre distance minus the gap still to close).
-      const stopDistance = Math.hypot(player.x - guard.x, player.y - guard.y) - (gap - reach)
-      steerToward(context.worldObject, player, guard.speed, GUARD_ACCELERATION, context.tickDurationMs, stopDistance)
-    } else {
-      brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
+    const stepResult = stepMeleePreAttack(context, combat, guard, player, {
+      reach,
+      gap,
+      windUpMs: ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs,
+      speed: guard.speed,
+    })
+
+    if (stepResult === 'winding-up') {
+      return
     }
 
-    const attack = combat.attack(context.state, context.worldObject.id)
-    guard.attacking = attack.status === 'hit'
+    if (stepResult === 'idle') {
+      guard.attacking = false
+      guard.chasing = true
+      if (gap > reach) {
+        // Slow down to stop with the target just within reach (centre distance minus the gap still to close).
+        const stopDistance = Math.hypot(player.x - guard.x, player.y - guard.y) - (gap - reach)
+        steerToward(context.worldObject, player, guard.speed, GUARD_ACCELERATION, context.tickDurationMs, stopDistance)
+      } else {
+        brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
+      }
+      return
+    }
+
     if (guard.attacking && guard.weaponId === 'dagger') {
       const daggerObj = context.state.worldObjects.find(
         (o) =>
@@ -336,8 +354,6 @@ export class GuardResponseProcess implements WorldObjectProcess {
         startDaggerAttackAnimation(getMutableWorldObjectState<DaggerState>(daggerObj))
       }
     }
-
-    applyPlayerDefeat(context.state)
   }
 }
 

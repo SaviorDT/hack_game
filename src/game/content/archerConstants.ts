@@ -1,7 +1,11 @@
+import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
+
 /** Tuning for archers and their arrows. */
 export const ARCHER_CONFIG = {
   /** Arrows each archer owns; a fired arrow is reused once it has landed. */
   arrowsPerArcher: 3,
+  /** Bow-draw wind-up before loosing an arrow, in game time. */
+  preAttackMs: ENEMY_PRE_ATTACK_CONFIG.archerShotMs,
   /** Time between shots, in game time (so Command Mode slows it too). */
   cooldownMs: 1500,
   /** The archer only shoots at a player within this distance (centre to centre); room entrances stay out of reach. */

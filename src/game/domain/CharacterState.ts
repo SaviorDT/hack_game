@@ -31,6 +31,10 @@ export type CharacterCombatState = CharacterState & {
   lastDamageFromX?: number
   lastDamageFromY?: number
   knockbackMs?: number
+  /** Remaining game-time ms in the current pre-attack wind-up, when > 0. */
+  preAttackRemainingMs?: number
+  /** True while the character is holding a pre-attack wind-up pose. */
+  preAttacking?: boolean
   vx?: number
   vy?: number
 }

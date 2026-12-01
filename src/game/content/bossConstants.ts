@@ -1,3 +1,5 @@
+import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
+
 /** Tuning for the Boss and its Blades. Times are game time, so Command Mode slows them too. */
 export const BOSS_CONFIG = {
   maxHealth: 300,
@@ -5,11 +7,13 @@ export const BOSS_CONFIG = {
   chaseSpeed: 200,
   /** Health a melee hit takes from its target. */
   strikeDamage: 40,
+  /** Melee wind-up while chasing before swinging (ms). */
+  meleeWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs,
   /** Each tick, the chance of starting the Blade volley, and (on top of it) of starting the retreat and dash. */
   volleyChancePerTick: 0.001,
   retreatChancePerTick: 0.001,
   /** Volley: the Boss stands still this long, then fires `waves` waves `waveIntervalMs` apart. */
-  volleyWindUpMs: 1500,
+  volleyWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossVolleyMs,
   waves: 3,
   waveIntervalMs: 500,
   /** One Blade per angle, from `-fanHalfAngleDeg` to `+fanHalfAngleDeg` around the line to the player. */
@@ -24,7 +28,7 @@ export const BOSS_CONFIG = {
   bladeDisplaySize: 56,
   /** Retreat: back away from the player, then dash. */
   retreatSpeed: 80,
-  retreatMs: 1000,
+  retreatMs: ENEMY_PRE_ATTACK_CONFIG.bossDashMs,
   dashSpeed: 800,
   /** How fast the dash reaches its speed, px/s². */
   dashAcceleration: 12000,

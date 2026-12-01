@@ -343,7 +343,7 @@ export function getHelpLines(
       ...COMMAND_LINE_HELP[mode],
       '',
       '-- VIRTUAL COMMANDS --',
-      '  acc <src> <target>   Throw object towards target',
+      '  acc <src> <target>   Accelerate object towards target',
       '  acc <src> $mouse     Throw object towards the mouse cursor',
       '',
       '-- TYPEING TIPS --',

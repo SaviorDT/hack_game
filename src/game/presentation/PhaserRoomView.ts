@@ -32,6 +32,7 @@ import daggerImageUrl from '../../assets/game/items/weapons/dagger-horizontal.pn
 import boulderImageUrl from '../../assets/game/objects/boulder-retro.png'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
+import type { InputMode } from '../application/InputModeController.ts'
 import { WORLD_OBJECT_IDS, ROOM_LAYOUT, ROOM_NAMES } from '../content/roomConstants.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import { isPlatePressed } from '../domain/PressurePlate.ts'
@@ -215,7 +216,12 @@ export class PhaserRoomView {
     return this.combatFeedback.isGameOverReady(state)
   }
 
-  update(state: WorldState, positionOf: (objectId: string) => { x: number; y: number } | undefined = () => undefined, endedDeltaMs = 0): void {
+  update(
+    state: WorldState,
+    positionOf: (objectId: string) => { x: number; y: number } | undefined = () => undefined,
+    endedDeltaMs = 0,
+    inputMode: InputMode = 'movement',
+  ): void {
     this.combatFeedback.update(state, endedDeltaMs)
     const playerDeathView = this.combatFeedback.getPlayerDeathView()
     this.combatParticles?.clear()
@@ -358,7 +364,7 @@ export class PhaserRoomView {
       const visible = inCurrentRoom && alive && (!equipped || holderAlive)
       const spriteVisible = inCurrentRoom && (alive || isDefeatedPlayer) && (!equipped || holderAlive)
       sprite.setVisible(spriteVisible)
-      if (spriteVisible && damageAge !== undefined) {
+      if (spriteVisible && damageAge !== undefined && inputMode !== 'command') {
         const flickerOff = Math.floor(damageAge / DAMAGE_FLICKER_INTERVAL_MS) % 2 === 1
         spriteExt.setAlpha?.(flickerOff ? DAMAGE_FLICKER_ALPHA : 1)
       } else {

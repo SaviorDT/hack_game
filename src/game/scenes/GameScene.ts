@@ -227,7 +227,12 @@ export class GameScene extends Phaser.Scene {
             }
         }
 
-        this.roomView.update(worldState, (objectId) => this.session.getRenderPosition(objectId), delta)
+        this.roomView.update(
+            worldState,
+            (objectId) => this.session.getRenderPosition(objectId),
+            delta,
+            this.session.inputMode,
+        )
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
         this.hud?.update(
             worldState,

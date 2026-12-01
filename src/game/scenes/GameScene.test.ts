@@ -711,10 +711,19 @@ describe('GameScene key handling', () => {
       expect(cancelSpy).toHaveBeenCalled()
     })
 
-    it('notifies glitchView when switching input modes', () => {
+    it('notifies glitchView and roomView of the active input mode', () => {
       const { scene, session, handleKeyDown } = setupScene()
       const glitchView = scene.getGlitchView()
       const setModeSpy = vi.spyOn(glitchView, 'setMode')
+      const roomViewUpdateSpy = vi.spyOn((scene as unknown as { roomView: { update: (...args: unknown[]) => void } }).roomView, 'update')
+
+      scene.update(0, 16)
+      expect(roomViewUpdateSpy).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.any(Function),
+        16,
+        'movement',
+      )
 
       handleKeyDown({
         key: 'Shift',
@@ -727,6 +736,12 @@ describe('GameScene key handling', () => {
 
       scene.update(0, 16)
       expect(setModeSpy).toHaveBeenCalledWith('command')
+      expect(roomViewUpdateSpy).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.any(Function),
+        16,
+        'command',
+      )
     })
 
     it('exposes uiCamera and isolates camera layers when cameras are configured', () => {

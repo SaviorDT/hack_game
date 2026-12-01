@@ -559,6 +559,37 @@ describe('PhaserRoomView', () => {
     expect(guardImage.alpha).toBe(1)
   })
 
+  it('disables damage sprite flicker in command mode while preserving damage tint', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const guard = state.worldObjects.find(o => o.id === 'guard_a')!
+    const guardImage = images[state.worldObjects.indexOf(guard)]
+    const data = guard.state as { damageSequence?: number }
+
+    data.damageSequence = 1
+    view.update(state, undefined, 0, 'movement')
+
+    const intervalTicks = Math.ceil(DAMAGE_FLICKER_INTERVAL_MS / SIMULATION_TICK_MS)
+    state.simulationTick += intervalTicks
+    view.update(state, undefined, 0, 'movement')
+    expect(guardImage.alpha).toBe(DAMAGE_FLICKER_ALPHA)
+
+    view.update(state, undefined, 0, 'command')
+    expect(guardImage.alpha).toBe(1)
+    expect(guardImage.tint).toBe(DAMAGE_TINT)
+
+    state.simulationTick += intervalTicks
+    view.update(state, undefined, 0, 'command')
+    expect(guardImage.alpha).toBe(1)
+
+    state.simulationTick += intervalTicks
+    view.update(state, undefined, 0, 'movement')
+    expect(guardImage.alpha).toBe(DAMAGE_FLICKER_ALPHA)
+  })
+
   it('colors name tags by remaining health and changes only hacker color in hacker,dagger', () => {
     const view = new PhaserRoomView()
     const { mockScene, texts } = createMockScene()

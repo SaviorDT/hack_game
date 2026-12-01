@@ -29,6 +29,7 @@ vi.mock('phaser', () => {
 import { GameScene } from './GameScene.ts'
 import { createRoomSession } from '../content/createRoomSession.ts'
 import { INPUT_BINDINGS } from '../presentation/InputBindings.ts'
+import { PLAYER_DEATH_DURATION_MS } from '../presentation/CombatFeedback.ts'
 
 describe('GameScene key handling', () => {
   const memoryStorage = {
@@ -771,6 +772,42 @@ describe('GameScene key handling', () => {
       expect(mainCamera.ignore).toHaveBeenCalledWith(hudRoot)
       expect(mainCamera.ignore).toHaveBeenCalledWith(nameLabel)
       expect(uiCamera.ignore).toHaveBeenCalledWith(worldSprite)
+    })
+
+    it('blocks gameplay, pause, and command keys during death sequence and activates game-over menu afterward', () => {
+      const { scene, session, handleKeyDown } = setupScene()
+      const worldState = session.getWorldState()
+      const player = worldState.worldObjects.find((o) => o.metadata.role === 'player')!
+      ;(player.state as { alive: boolean }).alive = false
+      worldState.outcome = 'game-over'
+
+      const mockOutcomePanel = {
+        menuActive: false,
+        update: vi.fn((state: { outcome: string }, showGameOver = true) => {
+          mockOutcomePanel.menuActive = state.outcome === 'game-over' && showGameOver
+        }),
+      }
+      Object.assign(scene, { outcomePanel: mockOutcomePanel })
+
+      const openPause = vi.spyOn(scene, 'openPause').mockImplementation(() => {})
+      const enterCommandMode = vi.spyOn(session, 'enterCommandMode')
+      const attack = vi.spyOn(session, 'attack')
+      const keyDown = vi.spyOn(session, 'keyDown')
+
+      scene.update(0, 16)
+      expect(mockOutcomePanel.menuActive).toBe(false)
+
+      for (const key of [' ', 'p', 'Shift', 'Enter', 'j', 'w']) {
+        const result = handleKeyDown({ key, repeat: false, preventDefault: vi.fn() } as unknown as KeyboardEvent)
+        expect(result).toBe(false)
+      }
+      expect(openPause).not.toHaveBeenCalled()
+      expect(enterCommandMode).not.toHaveBeenCalled()
+      expect(attack).not.toHaveBeenCalled()
+      expect(keyDown).not.toHaveBeenCalled()
+
+      scene.update(0, PLAYER_DEATH_DURATION_MS)
+      expect(mockOutcomePanel.menuActive).toBe(true)
     })
   })
 })

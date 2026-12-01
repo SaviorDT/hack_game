@@ -32,7 +32,11 @@ export function knockbackSpeedForDistance(
   return (distancePx * decayPerSec) / (1 - Math.exp(-decayPerSec * durationSec))
 }
 
-function knockbackDirection(state: CharacterCombatState, source: DamageSource): { nx: number; ny: number } {
+/** Unit knockback vector pointing away from the damage source, falling back to facing. */
+export function knockbackDirection(
+  state: Pick<CharacterCombatState, 'x' | 'y' | 'facing'>,
+  source: DamageSource,
+): { nx: number; ny: number } {
   const dx = state.x - source.fromX
   const dy = state.y - source.fromY
   const dist = Math.hypot(dx, dy)

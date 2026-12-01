@@ -228,7 +228,7 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.roomView.update(worldState, (objectId) => this.session.getRenderPosition(objectId), delta)
-        this.outcomePanel?.update(worldState)
+        this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
         this.hud?.update(
             worldState,
             this.session.inputMode,
@@ -336,6 +336,11 @@ export class GameScene extends Phaser.Scene {
             } else if (key === 'enter' && !event.repeat) {
                 this.outcomePanel.confirmSelection()
             }
+            return false
+        }
+
+        if (this.session.getWorldState().outcome !== 'playing') {
+            event.preventDefault()
             return false
         }
 
@@ -540,7 +545,7 @@ export class GameScene extends Phaser.Scene {
             const slotHoldStartedRoomId = this.slotHoldStartedRoomId
             if (!this.slotHoldRecorded) {
                 this.macroIndicatorView.cancelHoldProgress()
-                if (this.session.inputMode === 'movement') {
+                if (this.session.inputMode === 'movement' && this.session.getWorldState().outcome === 'playing') {
                     const slot = Number(key) as CommandSlot
                     const command = this.session.getCommandSlot(slot)
                     if (command) {

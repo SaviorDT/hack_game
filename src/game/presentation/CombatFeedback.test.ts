@@ -7,7 +7,10 @@ import {
   DAMAGE_FLICKER_INTERVAL_MS,
   DAMAGE_RED_DURATION_MS,
   DAMAGE_TINT,
+  PLAYER_DEAD_TEXTURE_KEY,
+  PLAYER_DEATH_DURATION_MS,
 } from './CombatFeedback.ts'
+import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
 import { CombatService } from '../domain/CombatService.ts'
 import { applyDamage } from '../domain/Damage.ts'
 import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
@@ -104,5 +107,43 @@ describe('CombatFeedback', () => {
     state.simulationTick += Math.ceil(DAMAGE_FLASH_DURATION_MS / SIMULATION_TICK_MS)
     feedback.update(state)
     expect(feedback.damage.has('dummy2')).toBe(false)
+  })
+
+  it('knocks back defeated player, switches to dead sprite after knockback, and gates game-over readiness', () => {
+    expect(PLAYER_DEATH_DURATION_MS).toBeGreaterThan(DAMAGE_KNOCKBACK_DURATION_MS)
+    const { state, player, guard, combat, feedback } = setup()
+    player.x = 400
+    player.y = 300
+    guard.x = 420
+    guard.y = 300
+    player.health = 1
+    combat.attack(state, 'guard_a')
+    state.outcome = 'game-over'
+
+    feedback.update(state, 16)
+    expect(feedback.isGameOverReady(state)).toBe(false)
+    expect(feedback.getPlayerDeathView()).toEqual({ x: 400, y: 300, textureKey: undefined })
+
+    feedback.update(state, DAMAGE_KNOCKBACK_DURATION_MS / 2)
+    const midKnockback = feedback.getPlayerDeathView()!
+    expect(midKnockback.x).toBeLessThan(400)
+    expect(midKnockback.x).toBeGreaterThan(400 - DAMAGE_KNOCKBACK_DISTANCE)
+    expect(midKnockback.textureKey).toBeUndefined()
+    expect(feedback.isGameOverReady(state)).toBe(false)
+
+    feedback.update(state, DAMAGE_KNOCKBACK_DURATION_MS / 2)
+    const fallen = feedback.getPlayerDeathView()!
+    expect(fallen.x).toBeCloseTo(400 - DAMAGE_KNOCKBACK_DISTANCE, 1)
+    expect(fallen.textureKey).toBe(PLAYER_DEAD_TEXTURE_KEY)
+    expect(feedback.isGameOverReady(state)).toBe(false)
+
+    feedback.update(state, PLAYER_DEATH_DURATION_MS - DAMAGE_KNOCKBACK_DURATION_MS)
+    expect(feedback.isGameOverReady(state)).toBe(true)
+    expect(feedback.getPlayerDeathView()?.textureKey).toBe(PLAYER_DEAD_TEXTURE_KEY)
+
+    state.outcome = 'playing'
+    player.alive = true
+    feedback.update(state, 16)
+    expect(feedback.getPlayerDeathView()).toBeUndefined()
   })
 })

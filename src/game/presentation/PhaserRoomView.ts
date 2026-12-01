@@ -9,9 +9,12 @@ import {
   DAMAGE_FLICKER_INTERVAL_MS,
   DAMAGE_RED_DURATION_MS,
   DAMAGE_TINT,
+  PLAYER_DEAD_TEXTURE_KEY,
+  PLAYER_DEATH_DURATION_MS,
 } from './CombatFeedback.ts'
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
+import playerDeadImageUrl from '../../assets/game/characters/player/dead.png'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
 import guardStepB from '../../assets/game/characters/guard/step-b.png'
 import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
@@ -41,6 +44,8 @@ export {
   DAMAGE_FLICKER_INTERVAL_MS,
   DAMAGE_RED_DURATION_MS,
   DAMAGE_TINT,
+  PLAYER_DEAD_TEXTURE_KEY,
+  PLAYER_DEATH_DURATION_MS,
 }
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'
@@ -65,6 +70,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   'guard-recover': guardRecover,
   'player-step-a': playerStepA,
   'player-step-b': playerStepB,
+  [PLAYER_DEAD_TEXTURE_KEY]: playerDeadImageUrl,
   'guard-step-a': guardStepA,
   'guard-step-b': guardStepB,
   [PLAYER_TEXTURE_KEY]: playerImageUrl,
@@ -200,8 +206,13 @@ export class PhaserRoomView {
     this.update(state)
   }
 
+  isGameOverReady(state: WorldState): boolean {
+    return this.combatFeedback.isGameOverReady(state)
+  }
+
   update(state: WorldState, positionOf: (objectId: string) => { x: number; y: number } | undefined = () => undefined, endedDeltaMs = 0): void {
     this.combatFeedback.update(state, endedDeltaMs)
+    const playerDeathView = this.combatFeedback.getPlayerDeathView()
     this.combatParticles?.clear()
     for (const burst of this.combatFeedback.bursts) {
       if (burst.roomId !== state.currentRoomId) continue
@@ -243,11 +254,18 @@ export class PhaserRoomView {
       let renderX = x
       let renderY = y
       let shouldFlip = objectState.flipX === true || objectState.facing === 'left'
+      let holderAlive = true
+      const isDefeatedPlayer = worldObject.metadata.role === 'player' && !alive && playerDeathView !== undefined
+      if (isDefeatedPlayer) {
+        renderX = playerDeathView.x
+        renderY = playerDeathView.y
+      }
 
       if (equipped && typeof objectState.equippedBy === 'string') {
         const holderObj = state.worldObjects.find((o) => o.id === objectState.equippedBy)
         if (holderObj) {
           const holderState = displayState(holderObj)
+          holderAlive = holderState.alive !== false
           const holderRendered = positionOf(holderObj.id)
           const holderX = holderRendered?.x ?? (typeof holderState.x === 'number' ? holderState.x : x)
           const holderY = holderRendered?.y ?? (typeof holderState.y === 'number' ? holderState.y : y)
@@ -309,13 +327,15 @@ export class PhaserRoomView {
       }
       if ((role === 'player' || role === 'guard') && kind === undefined) {
         const previous = this.lastPositionById.get(worldObject.id)
-        const moving = previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
+        const moving = !isDefeatedPlayer && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
         const step = moving ? [0, 1, 0, 2][Math.floor(state.simulationTick / 7) % 4] : 0
         const attackAge = this.combatFeedback.attacks.get(worldObject.id)
-        const texture = role === 'guard' && attackAge !== undefined
-          ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
-          : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
-          : `${role}-step-${step === 1 ? 'a' : 'b'}`
+        const texture = isDefeatedPlayer
+          ? (playerDeathView.textureKey ?? PLAYER_TEXTURE_KEY)
+          : role === 'guard' && attackAge !== undefined
+            ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
+            : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
+            : `${role}-step-${step === 1 ? 'a' : 'b'}`
         if (typeof sprite.setTexture === 'function' && sprite.texture.key !== texture) {
           const w = sprite.displayWidth
           const h = sprite.displayHeight
@@ -329,9 +349,10 @@ export class PhaserRoomView {
         sprite.setOrigin(equipped ? (shouldFlip ? 0.75 : 0.25) : 0.5, 0.5)
       }
       sprite.setPosition(renderX, renderY)
-      const visible = inCurrentRoom && alive
-      sprite.setVisible(visible)
-      if (visible && damageAge !== undefined) {
+      const visible = inCurrentRoom && alive && (!equipped || holderAlive)
+      const spriteVisible = inCurrentRoom && (alive || isDefeatedPlayer) && (!equipped || holderAlive)
+      sprite.setVisible(spriteVisible)
+      if (spriteVisible && damageAge !== undefined) {
         const flickerOff = Math.floor(damageAge / DAMAGE_FLICKER_INTERVAL_MS) % 2 === 1
         spriteExt.setAlpha?.(flickerOff ? DAMAGE_FLICKER_ALPHA : 1)
       } else {

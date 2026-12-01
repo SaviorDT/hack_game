@@ -270,7 +270,12 @@ Room 1 initializes with Player Character (upper-left, named `hacker`), Dagger (l
 
 ### Game Over Choices
 
-When `outcome === 'game-over'`, `PhaserGameOutcomePanel` shows the `[RESET]` and `[TITLE]` choices below the message in the terminal-style Pause Menu theme. Selection state lives in `GameOverMenu` (Phaser-free, unit-tested).
+When `outcome === 'game-over'` and the Player Character is defeated (`alive === false`), `CombatFeedback` and `PhaserRoomView` first play the pre-menu death sequence before `PhaserGameOutcomePanel` opens:
+- **Knockback (`DAMAGE_KNOCKBACK_DURATION_MS`, 150 ms)**: The player sprite knocks back away from `(lastDamageFromX, lastDamageFromY)` along `knockbackDirection` (`ShapeCollisionWorld.resolveMovement` against room bounds, walls, and obstacles), keeping `player-idle` visible with red damage tint and blood burst particles while hiding the `hacker` label and any equipped weapon.
+- **Dead pose (`PLAYER_DEATH_HOLD_MS`, 850 ms; `PLAYER_DEATH_DURATION_MS`, 1000 ms total)**: After knockback completes, the player sprite switches to `'player-dead'` (`src/assets/game/characters/player/dead.png`) on the floor and holds before `isGameOverReady` opens the Game Over panel (keeping `'player-dead'` visible behind it).
+- **Input blocking**: While `outcome !== 'playing'` during the death sequence, `GameScene.handleKeyDown` swallows gameplay, pause (`Space`/`P`), and command keys; if the player dies while in Command Mode the scene returns to Movement Mode and clears the draft.
+
+Once ready, `PhaserGameOutcomePanel` shows the `[RESET]` and `[TITLE]` choices below the message in the terminal-style Pause Menu theme. Selection state lives in `GameOverMenu` (Phaser-free, unit-tested).
 
 - **Keyboard**: Left/Right, Up/Down, or WASD moves the selection with wrap-around, and Enter confirms. `[RESET]` reloads the Save Slot state at the room entry point with `resumeFromSave: true`; `[TITLE]` starts the Title Scene directly while leaving the Save Slot untouched. While the menu is active `GameScene.handleKeyDown` swallows all other keys, so letters cannot enter Command Mode; if the player dies while in Command Mode the scene returns to Movement Mode and clears the draft.
 - **Mouse**: hovering selects an option, clicking confirms it.
@@ -359,6 +364,9 @@ docs/           architecture.md, adr/0001..0016
 ```
 
 ### Character Animations & Spritesheets
+
+- **Player Dead Sprite (`src/assets/game/characters/player/dead.png`)**:
+  - 32×32 RGBA pixel-art sprite matching `idle-retro.png`, depicting the defeated player lying flat on the ground (`PLAYER_DEAD_TEXTURE_KEY = 'player-dead'` in `WORLD_OBJECT_TEXTURE_URLS`).
 
 - **Guard Swing Animation (`src/assets/game/characters/guard/swing.png`)**:
   - Horizontal spritesheet strip for Phaser (`frameWidth: 1254, frameHeight: 1254`, 5 frames, 6270×1254).

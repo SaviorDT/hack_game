@@ -8,8 +8,14 @@ import {
   DAMAGE_FLICKER_ALPHA,
   DAMAGE_FLICKER_INTERVAL_MS,
   DAMAGE_TINT,
+  PLAYER_DEAD_TEXTURE_KEY,
+  PLAYER_DEATH_DURATION_MS,
+  PLAYER_TEXTURE_KEY,
   computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
+import { DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
+import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
+import { CombatService } from '../domain/CombatService.ts'
 import { NAME_TAG_FULL_HEALTH_COLOR, NAME_TAG_LOW_HEALTH_COLOR, TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
@@ -537,5 +543,67 @@ describe('PhaserRoomView', () => {
     expect(hackerLabel.color).toBe(nameTagColorForHealth(1, 100))
     expect(nameTagColorForHealth(0, 100)).toBe(NAME_TAG_LOW_HEALTH_COLOR)
     expect(daggerLabel.color).toBe(TEXT_COLOR)
+  })
+
+  it('knocks back defeated player, hides label and held dagger, switches to dead sprite, and resets to idle', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, texts } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const player = state.worldObjects.find(o => o.id === 'player')!
+    const guard = state.worldObjects.find(o => o.id === 'guard_a')!
+    const dagger = state.worldObjects.find(o => o.id === 'dagger')!
+    const playerState = player.state as { x: number; y: number; health: number; alive: boolean }
+    const guardState = guard.state as { x: number; y: number }
+    const daggerState = dagger.state as { equippedBy?: string | null }
+    const playerImage = images[state.worldObjects.indexOf(player)]
+    const daggerImage = images[state.worldObjects.indexOf(dagger)]
+    const hackerLabel = texts[state.worldObjects.indexOf(player)]
+    const daggerLabel = texts[state.worldObjects.indexOf(dagger)]
+
+    playerState.x = 400
+    playerState.y = 300
+    guardState.x = 420
+    guardState.y = 300
+    playerState.health = 1
+    daggerState.equippedBy = 'player'
+    view.update(state)
+
+    new CombatService().attack(state, 'guard_a')
+    applyPlayerDefeat(state)
+    view.update(state, undefined, 16)
+
+    expect(playerImage.visible).toBe(true)
+    expect(playerImage.tint).toBe(DAMAGE_TINT)
+    expect(playerImage.alpha).toBe(1)
+    expect(playerImage.texture.key).toBe(PLAYER_TEXTURE_KEY)
+    expect(hackerLabel.visible).toBe(false)
+    expect(daggerImage.visible).toBe(false)
+    expect(daggerLabel.visible).toBe(false)
+    expect(view.isGameOverReady(state)).toBe(false)
+
+    view.update(state, undefined, DAMAGE_FLICKER_INTERVAL_MS)
+    expect(playerImage.tint).toBe(DAMAGE_TINT)
+    expect(playerImage.alpha).toBe(DAMAGE_FLICKER_ALPHA)
+
+    view.update(state, undefined, DAMAGE_KNOCKBACK_DURATION_MS)
+    expect(playerImage.x).toBeLessThan(400)
+    expect(playerImage.texture.key).toBe(PLAYER_DEAD_TEXTURE_KEY)
+    expect(view.isGameOverReady(state)).toBe(false)
+
+    view.update(state, undefined, PLAYER_DEATH_DURATION_MS)
+    expect(view.isGameOverReady(state)).toBe(true)
+    expect(playerImage.visible).toBe(true)
+    expect(playerImage.tint).toBeUndefined()
+    expect(playerImage.alpha).toBe(1)
+    expect(playerImage.texture.key).toBe(PLAYER_DEAD_TEXTURE_KEY)
+
+    state.outcome = 'playing'
+    playerState.alive = true
+    playerState.health = 100
+    view.update(state)
+    expect(playerImage.texture.key).toBe(PLAYER_TEXTURE_KEY)
+    expect(hackerLabel.visible).toBe(true)
   })
 })

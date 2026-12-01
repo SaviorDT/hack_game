@@ -51,8 +51,8 @@ export class PhaserGameOutcomePanel {
     )
   }
 
-  update(state: WorldState): void {
-    const gameOver = state.outcome === 'game-over'
+  update(state: WorldState, showGameOver = true): void {
+    const gameOver = state.outcome === 'game-over' && showGameOver
     this.gameOverPanel.setVisible(gameOver)
     this.congratulationsPanel.setVisible(state.outcome === 'congratulations')
 

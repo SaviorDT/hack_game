@@ -100,11 +100,12 @@ import { PauseScene, PAUSE_MENU_ITEMS } from './PauseScene.ts'
 import { EXPAND_MS, getHelpLines } from './pauseSceneHelpers.ts'
 import { getTutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 
-function setupScene(currentRoomId = 'tutorial3', hasSavedGame = true) {
+function setupScene(currentRoomId = 'tutorial3', hasSavedGame = true, allowRecordedCommands = false) {
   const scene = new PauseScene()
   const scenePlugin = scene.scene as unknown as { get: ReturnType<typeof vi.fn> }
   scenePlugin.get.mockImplementation((key: string) => key === 'game'
     ? {
+      isRecordedCommandsAllowed: () => allowRecordedCommands,
       session: {
         getWorldState: () => ({ currentRoomId }),
         getCommandSlots: () => ({}),
@@ -120,7 +121,7 @@ function setupScene(currentRoomId = 'tutorial3', hasSavedGame = true) {
 }
 
 describe('PauseScene', () => {
-  it('hides recorded-command UI and Help entries until Tutorial3 is entered', () => {
+  it('hides recorded-command UI and Help entries in-game by default, while keeping code when enabled', () => {
     const { scene: tutorial1 } = setupScene('tutorial1')
     const tutorial1Help = getHelpLines('hold-shift', (tutorial1 as any).tutorialUnlocks)
     expect(tutorial1Help).not.toContain('-- COMMAND LINE --')
@@ -134,12 +135,19 @@ describe('PauseScene', () => {
     expect(tutorial2Help).toContain('-- COMMAND LINE --')
     expect(tutorial2Help.some((line) => line.includes('Execute recorded command'))).toBe(false)
 
-    const { scene: tutorial3 } = setupScene('tutorial3')
-    const tutorial3Texts = (tutorial3.add.text as ReturnType<typeof vi.fn>).mock.calls
+    const { scene: storageDefault } = setupScene('storage')
+    const storageTexts = (storageDefault.add.text as ReturnType<typeof vi.fn>).mock.calls
+      .map((call: unknown[]) => call[2])
+    expect(storageTexts).not.toContain('── RECORDED COMMANDS ──')
+    const storageHelp = getHelpLines('hold-shift', (storageDefault as any).tutorialUnlocks)
+    expect(storageHelp.some((line) => line.includes('Execute recorded command'))).toBe(false)
+
+    const { scene: tutorial3Enabled } = setupScene('tutorial3', true, true)
+    const tutorial3Texts = (tutorial3Enabled.add.text as ReturnType<typeof vi.fn>).mock.calls
       .map((call: unknown[]) => call[2])
     expect(tutorial3Texts).toContain('── RECORDED COMMANDS ──')
 
-    const tutorial3Help = getHelpLines('hold-shift', (tutorial3 as any).tutorialUnlocks)
+    const tutorial3Help = getHelpLines('hold-shift', (tutorial3Enabled as any).tutorialUnlocks)
     expect(tutorial3Help.some((line) => line.includes('Execute recorded command'))).toBe(true)
   })
 

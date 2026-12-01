@@ -124,6 +124,11 @@ export class PhaserGameHud {
     }
 
     this.resetTutorialPrompt()
+    if (room?.id === 'tutorial3' && tutorialContext.allowRecordedCommands === false) {
+      this.stagedTutorialPrompts.reset()
+      this.hideHintBanner()
+      return
+    }
     if (room?.id === 'tutorial2' || room?.id === 'tutorial3') {
       if (this.shownHintRoomId !== room.id) {
         this.clearTypingTimer()

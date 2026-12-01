@@ -381,6 +381,21 @@ describe('PhaserGameHud', () => {
     hud.destroy()
   })
 
+  it('hides tutorial3 command record prompts and hint banner when allowRecordedCommands is false', () => {
+    const { mockScene, createdTexts, createdRects } = setupMockScene()
+    const hud = new PhaserGameHud(mockScene)
+    const state = tutorial3WorldState()
+
+    hud.update(state, 'movement', 'hold-shift', { allowRecordedCommands: false })
+
+    expect(createdRects[0].obj.visible).toBe(false)
+    expect(createdTexts[2].obj.visible).toBe(false)
+    expect(createdTexts[3].obj.text).toBe('<W A S D> Move')
+    expect(createdTexts[4].obj.text).toBe('<J> Attack')
+
+    hud.destroy()
+  })
+
   it('keeps typing the room hint across later updates in the same room', () => {
     const { mockScene, activeTimers } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)

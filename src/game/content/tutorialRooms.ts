@@ -22,6 +22,10 @@ export interface TutorialFeatureUnlocks {
   recordedCommands: boolean
 }
 
+export interface TutorialFeatureUnlockOptions {
+  readonly allowRecordedCommands?: boolean
+}
+
 const TUTORIAL_ROOM_ORDER = [
   TUTORIAL_ROOM_IDS.move,
   TUTORIAL_ROOM_IDS.throw,
@@ -31,11 +35,13 @@ const TUTORIAL_ROOM_ORDER = [
 export function getTutorialFeatureUnlocks(
   currentRoomId: string | null,
   savedRoomId: string | null = null,
+  options: TutorialFeatureUnlockOptions = {},
 ): TutorialFeatureUnlocks {
   const progressionIndex = Math.max(roomProgressIndex(currentRoomId), roomProgressIndex(savedRoomId))
+  const allowRecordedCommands = options.allowRecordedCommands ?? false
   return {
     commandInput: progressionIndex >= 1,
-    recordedCommands: progressionIndex >= 2,
+    recordedCommands: allowRecordedCommands && progressionIndex >= 2,
   }
 }
 

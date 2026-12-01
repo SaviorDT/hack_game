@@ -1,7 +1,6 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
-  "tutorial3",
   "storage",
   "yard",
   "lane",
@@ -14,6 +13,7 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
 export const UNUSED_ROOM_IDS: readonly string[] = [
   "unused_tut4",
   "tutorial4",
+  "tutorial3",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
@@ -141,61 +141,12 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "tutorial3",
-      "label": "tutorial3",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "sentry"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "tutorial3": {
-    "id": "tutorial3",
-    "hint": "<Hold 8,9,0> record command",
-    "goal": "Defeat the fast guard.",
-    "objects": [
-      {
-        "id": "tutorial3dagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "runner",
-        "role": "enemy",
-        "name": "guard",
-        "strikeDamage": 100,
-        "x": 1550,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 380,
-        "maxHealth": 30,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      }
-    ],
-    "exit": {
       "targetRoomId": "storage",
       "label": "storage",
       "requires": {
         "kind": "defeat",
         "objectIds": [
-          "runner"
+          "sentry"
         ]
       },
       "endsGame": false
@@ -1061,6 +1012,54 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "exit": {
       "targetRoomId": "tutorial5",
       "label": "tutorial5"
+    }
+  },
+  "tutorial3": {
+    "id": "tutorial3",
+    "hint": "<Hold 8,9,0> record command",
+    "goal": "Defeat the fast guard.",
+    "objects": [
+      {
+        "id": "tutorial3dagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 430,
+        "y": 600,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "runner",
+        "role": "enemy",
+        "name": "guard",
+        "strikeDamage": 100,
+        "x": 1550,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 380,
+        "maxHealth": 30,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      }
+    ],
+    "exit": {
+      "targetRoomId": "tutorial4",
+      "label": "tutorial4",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "runner"
+        ]
+      }
     }
   }
 }

@@ -121,6 +121,7 @@ export class PauseScene extends Phaser.Scene {
     })
 
     const gameSceneRef = this.scene.get('game') as unknown as {
+      isRecordedCommandsAllowed?: () => boolean
       session?: {
         getCommandSlots?: () => Record<number, string>
         getWorldState?: () => { currentRoomId: string | null }
@@ -132,6 +133,7 @@ export class PauseScene extends Phaser.Scene {
     this.tutorialUnlocks = getTutorialFeatureUnlocks(
       gameSceneRef?.session?.getWorldState?.().currentRoomId ?? null,
       gameSceneRef?.session?.getSavedCurrentRoomId?.() ?? null,
+      { allowRecordedCommands: gameSceneRef?.isRecordedCommandsAllowed?.() ?? false },
     )
     const currentSlots = gameSceneRef?.session?.getCommandSlots?.() ?? loadCommandSlots()
     if (this.tutorialUnlocks.recordedCommands) {

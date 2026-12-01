@@ -45,6 +45,7 @@ export class GameScene extends Phaser.Scene {
     private resumeFromSave = false
     private startingRoomId?: string
     private initialOpenCommandEditor = false
+    private allowRecordedCommands = false
     private commandTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
     private customCommandTypingMode?: CommandTypingMode
     private enteredByShift = false
@@ -70,11 +71,13 @@ export class GameScene extends Phaser.Scene {
         startingRoomId?: string
         openCommandEditor?: boolean
         commandTypingMode?: CommandTypingMode
+        allowRecordedCommands?: boolean
     }): void {
         this.resumeFromSave = data?.resumeFromSave === true
         this.startingRoomId = data?.startingRoomId
         this.initialOpenCommandEditor = data?.openCommandEditor === true
         this.customCommandTypingMode = data?.commandTypingMode
+        this.allowRecordedCommands = data?.allowRecordedCommands === true
     }
 
     preload(): void {
@@ -262,6 +265,10 @@ export class GameScene extends Phaser.Scene {
         return this.commandEditor?.isOpen() ?? false
     }
 
+    public isRecordedCommandsAllowed(): boolean {
+        return this.allowRecordedCommands
+    }
+
     public getCommandTypingMode(): CommandTypingMode {
         return this.commandTypingMode
     }
@@ -353,6 +360,7 @@ export class GameScene extends Phaser.Scene {
             const unlocks = getTutorialFeatureUnlocks(
                 this.session.getWorldState().currentRoomId,
                 this.savedTutorialRoomId,
+                { allowRecordedCommands: this.allowRecordedCommands },
             )
 
             if ((key === ' ' || key === 'space' || key === 'p') && !this.outcomePanel?.menuActive) {
@@ -494,6 +502,7 @@ export class GameScene extends Phaser.Scene {
             commandOpenedByShift: this.enteredByShift,
             recordedSlot: this.tutorial3RecordedSlot,
             executedSlot: this.tutorial3ExecutedSlot,
+            allowRecordedCommands: this.allowRecordedCommands,
         }
     }
 

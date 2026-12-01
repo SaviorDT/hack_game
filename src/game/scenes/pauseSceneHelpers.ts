@@ -324,7 +324,7 @@ const COMMAND_LINE_HELP: Record<CommandTypingMode, string[]> = {
 
 const ALL_TUTORIAL_FEATURES_UNLOCKED: TutorialFeatureUnlocks = {
   commandInput: true,
-  recordedCommands: true,
+  recordedCommands: false,
 }
 
 export function getHelpLines(

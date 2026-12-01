@@ -468,7 +468,7 @@ describe('TitleScene', () => {
       const tutorial3 = new TitleScene()
       tutorial3.create()
       const recordedCommandHelp = (tutorial3 as any).getHelpLines('hold-shift') as string[]
-      expect(recordedCommandHelp.some((line) => line.includes('Execute recorded command'))).toBe(true)
+      expect(recordedCommandHelp.some((line) => line.includes('Execute recorded command'))).toBe(false)
     } finally {
       if (priorSnapshot === null) window.localStorage.removeItem(storageKey)
       else window.localStorage.setItem(storageKey, priorSnapshot)

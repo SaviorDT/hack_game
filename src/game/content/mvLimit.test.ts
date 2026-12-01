@@ -13,8 +13,8 @@ const memoryStorage = { getItem: () => null, setItem: () => undefined } as unkno
 
 type Body = { x: number; y: number; vx?: number; alive?: boolean; destroyed?: boolean; mvLimit?: number; weaponId?: string | null; equippedBy?: string | null }
 
-function newSession(): GameSession {
-  return createRoomSession({ movementBindings: bindings, storage: memoryStorage })
+function newSession(allowMouseTarget = false): GameSession {
+  return createRoomSession({ movementBindings: bindings, storage: memoryStorage, allowMouseTarget })
 }
 
 function body(session: GameSession, id: string): Body {
@@ -55,7 +55,7 @@ describe('Mv Limit in play', () => {
   })
 
   it('lets a Throw with no Collision end by arrival first, so the dagger flies the whole way', () => {
-    const session = newSession()
+    const session = newSession(true)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = 400
     dagger.y = 600
@@ -69,7 +69,7 @@ describe('Mv Limit in play', () => {
   })
 
   it('flies out of the room and is destroyed on arrival at a target outside it', () => {
-    const session = newSession()
+    const session = newSession(true)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = ROOM_LAYOUT.right - 200
     dagger.y = 600
@@ -97,7 +97,7 @@ describe('Mv Limit in play', () => {
   })
 
   it('keeps a dagger with no limit flying through any number of throws', () => {
-    const session = newSession()
+    const session = newSession(true)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.mvLimit = -1
     dagger.x = 400

@@ -8,19 +8,26 @@ import type { CommandContext } from './CommandContext.ts'
 import { visibleExitsOf } from '../domain/RoomTravel.ts'
 import { getRoomDirectoryEntries } from './RoomDirectory.ts'
 
+export interface CommandSubmissionServiceOptions {
+  readonly allowMouseTarget?: boolean
+}
+
 export class CommandSubmissionService {
   private readonly parser: CommandParser
   private readonly registry: CommandRegistry
   private readonly requirementChecker: CommandRequirementChecker
+  private readonly allowMouseTarget: boolean
 
   constructor(
     parser: CommandParser,
     registry: CommandRegistry,
     requirementChecker: CommandRequirementChecker,
+    options: CommandSubmissionServiceOptions = {},
   ) {
     this.parser = parser
     this.registry = registry
     this.requirementChecker = requirementChecker
+    this.allowMouseTarget = options.allowMouseTarget ?? true
   }
 
   submit(rawText: string, state: WorldState, context: CommandContext = {}): CommandResult {
@@ -68,7 +75,7 @@ export class CommandSubmissionService {
     const isCompletingArgument = Boolean(commandMatch && /\s/.test(textAfterCommand))
 
     if (isCompletingArgument) {
-      const isThrowCommand = commandMatch?.[1] === 'acc'
+      const isThrowCommand = this.allowMouseTarget && commandMatch?.[1] === 'acc'
       return [...new Set(isThrowCommand ? [...roomEntries, MOUSE_TARGET] : roomEntries)]
     }
 

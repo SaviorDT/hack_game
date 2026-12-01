@@ -334,7 +334,16 @@ describe('commands', () => {
     const accCandidates = session.getCommandCompletionCandidates('acc h', 5)
     expect(accCandidates).toContain('hacker')
     const mouseCandidates = session.getCommandCompletionCandidates('acc dagger $', 12)
-    expect(mouseCandidates).toContain('$mouse')
+    expect(mouseCandidates).not.toContain('$mouse')
+  })
+
+  it('does not expose $mouse target through the in-game session', () => {
+    const session = newSession()
+    const result = session.submitCommand('acc dagger $mouse', { mouse: { x: 123, y: 234 } })
+    expect(result).toEqual({
+      status: 'rejected',
+      feedback: { kind: 'popup', text: 'Cannot find "$mouse".' },
+    })
   })
 
 

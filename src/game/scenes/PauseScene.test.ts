@@ -435,6 +435,7 @@ describe('PauseScene', () => {
   it('separates typing tips from general shortcuts in help screen', () => {
     const lines = getHelpLines('hold-shift', getTutorialFeatureUnlocks('tutorial3'))
     expect(lines).toContain('-- TYPEING TIPS --')
+    expect(lines.some((line) => line.includes('$mouse'))).toBe(false)
     expect(lines.some((line) => line.includes('TAB'))).toBe(true)
     expect(lines.some((line) => line.includes('CTRL+BACKSPACE'))).toBe(true)
     expect(lines.some((line) => line.includes('UP / DOWN'))).toBe(true)

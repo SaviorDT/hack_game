@@ -18,12 +18,14 @@ export interface RoomSessionOptions {
   readonly storage?: Storage
   /** The world to play; defaults to room on its own. */
   readonly worldState?: WorldState
+  /** Enables `$mouse` target in `acc`; hidden in-game by default. */
+  readonly allowMouseTarget?: boolean
 }
 
 export function createRoomSession(options: RoomSessionOptions): GameSession {
   return new GameSession({
     worldState: options.worldState ?? createInitialWorldState(),
-    commandSubmission: createRoomCommandSubmissionService(),
+    commandSubmission: createRoomCommandSubmissionService({ allowMouseTarget: options.allowMouseTarget }),
     simulationClock: new RealtimeSimulationClock(),
     simulationEngine: new TickSimulationEngine(ROOM_PROCESSES),
     saveRepository: new LocalStorageSaveRepository(options.storage),

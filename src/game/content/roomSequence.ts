@@ -2,8 +2,6 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
   "tutorial3",
-  "tutorial4",
-  "tutorial5",
   "storage",
   "yard",
   "lane",
@@ -13,7 +11,10 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "arena",
 ]
 
-export const UNUSED_ROOM_IDS: readonly string[] = []
+export const UNUSED_ROOM_IDS: readonly string[] = [
+  "unused_tut4",
+  "tutorial4",
+]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   "tutorial1": {
@@ -93,18 +94,14 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "objects": [
       {
         "id": "tutorial2dagger",
-        "name": "dagger",
         "role": "weapon",
+        "name": "dagger",
         "x": 420,
         "y": 600,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
         "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
@@ -112,15 +109,14 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       },
       {
         "id": "tutorial2boulder",
-        "name": "boulder",
         "role": "object",
+        "name": "boulder",
         "x": 760,
         "y": 300,
         "displayWidth": 154,
         "displayHeight": 154,
         "scaleX": 1.28,
         "scaleY": 1.28,
-        "prefabId": "boulder",
         "colliderWidth": 128,
         "colliderHeight": 128,
         "colliderShape": "circle",
@@ -128,21 +124,19 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       },
       {
         "id": "sentry",
-        "name": "guard",
         "role": "enemy",
+        "name": "guard",
+        "strikeDamage": 100,
         "x": 1500,
         "y": 420,
         "displayWidth": 176,
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "prefabId": "guard",
+        "speed": 0,
+        "maxHealth": 30,
         "colliderWidth": 110,
         "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 30,
-        "strikeDamage": 100,
-        "speed": 0,
         "mass": 1000
       }
     ],
@@ -182,6 +176,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "runner",
         "role": "enemy",
         "name": "guard",
+        "strikeDamage": 100,
         "x": 1550,
         "y": 420,
         "displayWidth": 176,
@@ -190,61 +185,19 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 380,
         "maxHealth": 30,
-        "strikeDamage": 100,
         "colliderWidth": 110,
         "colliderHeight": 160
       }
     ],
     "exit": {
-      "targetRoomId": "tutorial4",
-      "label": "tutorial4",
+      "targetRoomId": "storage",
+      "label": "storage",
       "requires": {
         "kind": "defeat",
         "objectIds": [
           "runner"
         ]
       },
-      "endsGame": false
-    }
-  },
-  "tutorial4": {
-    "id": "tutorial4",
-    "hint": "move your mouse and type: acc boulder $mouse",
-    "goal": "Get through to the far side.",
-    "objects": [
-      {
-        "id": "tutorial4boulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 910,
-        "y": 400,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      }
-    ],
-    "walls": [
-      {
-        "x": 910,
-        "y": 205,
-        "width": 60,
-        "height": 250
-      },
-      {
-        "x": 910,
-        "y": 585,
-        "width": 60,
-        "height": 230
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial5",
-      "label": "tutorial5",
       "endsGame": false
     }
   },
@@ -1003,6 +956,111 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         ]
       },
       "endsGame": true
+    }
+  },
+  "unused_tut4": {
+    "id": "unused_tut4",
+    "hint": "move your mouse and type: acc boulder $mouse",
+    "goal": "Get through to the far side.",
+    "objects": [
+      {
+        "id": "player",
+        "role": "player",
+        "name": "hacker",
+        "x": 250,
+        "y": 420,
+        "displayWidth": 94,
+        "displayHeight": 94,
+        "scaleX": 0.53,
+        "scaleY": 0.53,
+        "speed": {
+          "acceleration": 4000,
+          "frictionAcceleration": 3000,
+          "turnaroundAcceleration": 10000,
+          "maxSpeed": 500
+        },
+        "maxHealth": 100,
+        "colliderWidth": 50,
+        "colliderHeight": 71
+      },
+      {
+        "id": "tutorial4boulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 910,
+        "y": 400,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      }
+    ],
+    "walls": [
+      {
+        "x": 910,
+        "y": 205,
+        "width": 60,
+        "height": 250
+      },
+      {
+        "x": 910,
+        "y": 585,
+        "width": 60,
+        "height": 230
+      }
+    ],
+    "exit": {
+      "targetRoomId": "tutorial5",
+      "label": "tutorial5"
+    }
+  },
+  "tutorial4": {
+    "id": "tutorial4",
+    "hint": "move your mouse and type: acc boulder $mouse",
+    "goal": "Get through to the far side.",
+    "objects": [
+      {
+        "id": "player",
+        "role": "player",
+        "name": "hacker",
+        "x": 250,
+        "y": 420,
+        "displayWidth": 94,
+        "displayHeight": 94,
+        "scaleX": 0.53,
+        "scaleY": 0.53,
+        "speed": {
+          "acceleration": 4000,
+          "frictionAcceleration": 3000,
+          "turnaroundAcceleration": 10000,
+          "maxSpeed": 500
+        },
+        "maxHealth": 100,
+        "colliderWidth": 50,
+        "colliderHeight": 71
+      }
+    ],
+    "walls": [
+      {
+        "x": 910,
+        "y": 205,
+        "width": 60,
+        "height": 250
+      },
+      {
+        "x": 910,
+        "y": 585,
+        "width": 60,
+        "height": 230
+      }
+    ],
+    "exit": {
+      "targetRoomId": "tutorial5",
+      "label": "tutorial5"
     }
   }
 }

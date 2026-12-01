@@ -315,11 +315,15 @@ const ENTER_STICKY_HELP = [
   '  ENTER                Open command prompt (slows time to 0.25x)',
   '  ENTER on empty bar   Close command prompt without executing',
 ]
+const HYPER_SHIFT_HELP = [
+  '  HOLD SHIFT / ENTER   Open command prompt',
+  '  RELEASE SHIFT/ENTER  Execute typed command',
+]
 
 const COMMAND_LINE_HELP: Record<CommandTypingMode, string[]> = {
   'hold-shift': HOLD_SHIFT_HELP,
   'enter-sticky': ENTER_STICKY_HELP,
-  hybrid: [...HOLD_SHIFT_HELP, ...ENTER_STICKY_HELP],
+  hybrid: HYPER_SHIFT_HELP,
 }
 
 const ALL_TUTORIAL_FEATURES_UNLOCKED: TutorialFeatureUnlocks = {
@@ -334,42 +338,42 @@ export function getHelpLines(
 ): string[] {
   const commandHelp = unlocks.commandInput
     ? [
-        '',
-        '-- COMMAND LINE --',
-        ...COMMAND_LINE_HELP[mode],
-        '',
-        '-- VIRTUAL COMMANDS --',
-        '  acc <src> <target>   Throw object towards target',
-        '  acc <src> $mouse     Throw object towards the mouse cursor',
-        '',
-        '-- TYPEING TIPS --',
-        '  TAB                  Auto-complete command name or object label',
-        '  CTRL+BACKSPACE       Delete previous word in prompt',
-        '  UP / DOWN            Browse command history',
-      ]
+      '',
+      '-- COMMAND LINE --',
+      ...COMMAND_LINE_HELP[mode],
+      '',
+      '-- VIRTUAL COMMANDS --',
+      '  acc <src> <target>   Throw object towards target',
+      '  acc <src> $mouse     Throw object towards the mouse cursor',
+      '',
+      '-- TYPEING TIPS --',
+      '  TAB                  Auto-complete object labels',
+      '  CTRL+BACKSPACE       Delete a whole word in prompt',
+      '  UP / DOWN            Browse command history',
+    ]
     : []
   const recordedCommandHelp = unlocks.recordedCommands
     ? [
-        '  8, 9, 0              Execute recorded command',
-        '  HOLD 8, 9, 0         Record last executed command to slot (0.5s)',
-      ]
+      '  8, 9, 0              Execute recorded command',
+      '  HOLD 8, 9, 0         Record last executed command to slot (0.5s)',
+    ]
     : []
 
   return [
     ...(hasSavedGame
       ? [
-          '-- MOVEMENT & COMBAT --',
-          '  WASD                 Move hacker',
-          '  J                    Attack with equipped weapon (auto-pickup on touch)',
-          '',
-        ]
+        '-- MOVEMENT & COMBAT --',
+        '  WASD                 Move',
+        '  J                    Attack',
+        '',
+      ]
       : []),
     ...commandHelp,
     '',
     '-- SHORTCUTS --',
     ...recordedCommandHelp,
     '  SPACE / P            Open pause menu',
-    '  R                    Reset the current room to its last save',
+    '  R                    Reset current room',
   ]
 }
 

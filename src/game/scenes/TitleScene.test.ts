@@ -171,7 +171,7 @@ describe('TitleScene', () => {
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.scene.start).toHaveBeenCalledWith('game', { resumeFromSave: true })
 
-    ;(scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
+      ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('RESTART')
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -269,8 +269,8 @@ describe('TitleScene', () => {
     expect(consoleSpy).toHaveBeenCalledWith('[TitleScene] selected: START')
     expect(scene.scene.start).toHaveBeenCalledWith('game')
 
-    // Confirm HELP
-    ;(scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
+      // Confirm HELP
+      ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown(enterEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')
@@ -404,10 +404,10 @@ describe('TitleScene', () => {
     expect(linesSticky.some((line: string) => line.includes('ENTER on empty bar'))).toBe(true)
     expect(linesSticky.some((line: string) => line.includes('SPACE / P'))).toBe(true)
 
-    // In hybrid mode both bindings are listed
+    // In hybrid mode combined Shift + Enter bindings are listed
     const linesHybrid = (scene as any).getHelpLines('hybrid')
-    expect(linesHybrid.some((line: string) => line.includes('HOLD SHIFT'))).toBe(true)
-    expect(linesHybrid.some((line: string) => line.includes('ENTER on empty bar'))).toBe(true)
+    expect(linesHybrid.some((line: string) => line.includes('HOLD SHIFT / ENTER'))).toBe(true)
+    expect(linesHybrid.some((line: string) => line.includes('RELEASE SHIFT/ENTER'))).toBe(true)
 
     // Changing mode updates the help manual text
     const setTextSpy = vi.spyOn(helpTextObj, 'setText')

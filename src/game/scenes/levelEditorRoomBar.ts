@@ -4,6 +4,8 @@ import {
   TEXT_COLOR,
   DIM_COLOR,
   ACCENT_COLOR,
+  VALUE_COLOR,
+  PANEL_BG,
 } from './editorTheme.ts'
 import {
   createDefaultRoomDefinition,
@@ -13,6 +15,8 @@ import {
   insertRoomFromUnused,
   isActiveRoom,
   removeRoomToUnused,
+  renameUnusedRoom,
+  validateRoomId,
   getRoomContentSnapshot,
 } from '../content/roomRegistry.ts'
 import { generateRoomSequenceSource } from '../content/roomSequenceSerializer.ts'
@@ -21,7 +25,7 @@ export interface LevelEditorRoomBarScene {
   add: Phaser.GameObjects.GameObjectFactory
   getCurrentRoomId(): string
   syncCurrentRoomObjects(): unknown[]
-  selectRoom(roomId: string): void
+  selectRoom(roomId: string, syncCurrent?: boolean): void
   selectPreviousRoom(): void
   selectNextRoom(): void
   enterPrefabMode(): void
@@ -135,11 +139,19 @@ export class LevelEditorRoomBar {
   }
 
   private insertCurrent(): void {
-    const roomId = this.scene.getCurrentRoomId()
-    this.openPositionModal(roomId, (anchor) => {
-      if (!insertRoomFromUnused(roomId, anchor)) return
+    this.insertUnusedRoom(this.scene.getCurrentRoomId())
+  }
+
+  private insertUnusedRoom(roomId: string): void {
+    this.openPositionModal(roomId, true, (finalRoomId, anchor) => {
+      this.scene.syncCurrentRoomObjects()
+      if (finalRoomId !== roomId) {
+        const renamed = renameUnusedRoom(roomId, finalRoomId)
+        if (!renamed.ok) return
+      }
+      if (!insertRoomFromUnused(finalRoomId, anchor)) return
       this.closeInsertModal()
-      this.scene.selectRoom(roomId)
+      this.scene.selectRoom(finalRoomId, false)
       this.build()
     })
   }
@@ -151,7 +163,7 @@ export class LevelEditorRoomBar {
       .setInteractive()
     this.modalObjects.push(overlay)
 
-    const panel = this.scene.add.rectangle(960, 540, 760, 420, 0x181818, 1)
+    const panel = this.scene.add.rectangle(960, 540, 760, 420, PANEL_BG, 1)
       .setStrokeStyle(2, 0x4fc3f7, 1)
       .setDepth(91)
     this.modalObjects.push(panel)
@@ -159,25 +171,18 @@ export class LevelEditorRoomBar {
 
     let y = 455
     for (const roomId of getUnusedRoomIds()) {
-      const pill = this.modalButton(960, y, roomId, '#37474f', '#ffb74d', () => {
-        this.openPositionModal(roomId, (anchor) => {
-          if (!insertRoomFromUnused(roomId, anchor)) return
-          this.closeInsertModal()
-          this.scene.selectRoom(roomId)
-          this.build()
-        })
-      })
+      const pill = this.modalButton(960, y, roomId, '#37474f', '#ffb74d', () => this.insertUnusedRoom(roomId))
       this.modalObjects.push(pill)
       y += 55
     }
 
     this.modalObjects.push(this.modalButton(960, y, '+ NEW EMPTY LEVEL', '#2e7d32', TEXT_COLOR, () => {
-      const id = `custom_room_${Date.now().toString(36)}`
-      const definition = createDefaultRoomDefinition(id)
-      this.openPositionModal(id, (anchor) => {
+      const defaultId = `custom_room_${Date.now().toString(36)}`
+      this.openPositionModal(defaultId, false, (finalRoomId, anchor) => {
+        const definition = createDefaultRoomDefinition(finalRoomId)
         if (!insertNewRoom(definition, anchor)) return
         this.closeInsertModal()
-        this.scene.selectRoom(id)
+        this.scene.selectRoom(finalRoomId)
         this.build()
       })
     }))
@@ -218,25 +223,49 @@ export class LevelEditorRoomBar {
     this.objects.push(status)
   }
 
-  private openPositionModal(roomId: string, onInsert: (anchor: string | undefined) => void): void {
+  private openPositionModal(
+    initialRoomId: string,
+    allowCurrentIdOnValidate: boolean,
+    onInsert: (finalRoomId: string, anchor: string | undefined) => void,
+  ): void {
     this.closeInsertModal()
 
+    let pendingRoomId = initialRoomId
     const active = [...getActiveRoomIds()]
-    const panelHeight = 260 + active.length * 55
+    const panelHeight = 220 + active.length * 46
     const panelTop = 540 - panelHeight / 2
     this.modalObjects.push(
-      this.scene.add.rectangle(960, 540, 760, panelHeight, 0x000000, 0.72)
+      this.scene.add.rectangle(960, 540, 1920, 1080, 0x000000, 0.72)
         .setDepth(90)
         .setInteractive(),
     )
     this.modalObjects.push(
-      this.scene.add.rectangle(960, 540, 760, panelHeight, 0x181818, 1)
+      this.scene.add.rectangle(960, 540, 760, panelHeight, PANEL_BG, 1)
         .setStrokeStyle(2, 0x4fc3f7, 1)
         .setDepth(91),
     )
-    this.modalObjects.push(this.modalText(960, panelTop + 30, `INSERT ${roomId} AFTER`, ACCENT_COLOR, 16, 91))
 
-    let y = panelTop + 100
+    const titleText = this.modalText(960, panelTop + 26, `INSERT ${pendingRoomId} AFTER`, ACCENT_COLOR, 16, 91)
+    const nameText = this.modalText(620, panelTop + 68, `NAME: ${pendingRoomId}`, VALUE_COLOR, 12, 91).setOrigin(0, 0)
+    const errorText = this.modalText(960, panelTop + 104, '', '#e3595b', 10, 91)
+    const renameBtn = this.modalButton(1245, panelTop + 60, 'RENAME', '#37474f', TEXT_COLOR, () => {
+      const result = this.promptRoomRename(
+        pendingRoomId,
+        allowCurrentIdOnValidate ? initialRoomId : undefined,
+      )
+      if (!result) return
+      if (!result.ok) {
+        errorText.setText(result.error)
+        return
+      }
+      pendingRoomId = result.id
+      titleText.setText(`INSERT ${pendingRoomId} AFTER`)
+      nameText.setText(`NAME: ${pendingRoomId}`)
+      errorText.setText('')
+    })
+    this.modalObjects.push(titleText, nameText, errorText, renameBtn)
+
+    let y = panelTop + 138
     for (const anchor of active) {
       this.modalObjects.push(this.modalButton(
         960,
@@ -244,9 +273,9 @@ export class LevelEditorRoomBar {
         anchor,
         '#263238',
         '#90a4ae',
-        () => onInsert(anchor),
+        () => onInsert(pendingRoomId, anchor),
       ))
-      y += 55
+      y += 46
     }
 
     this.modalObjects.push(this.modalButton(
@@ -257,6 +286,15 @@ export class LevelEditorRoomBar {
       TEXT_COLOR,
       () => this.closeInsertModal(),
     ))
+  }
+
+  private promptRoomRename(
+    currentName: string,
+    allowedExistingId?: string,
+  ): ReturnType<typeof validateRoomId> | null {
+    const input = window.prompt('Enter room name (lowercase, no spaces):', currentName)
+    if (input === null) return null
+    return validateRoomId(input, allowedExistingId)
   }
 
   private text(

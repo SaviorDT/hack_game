@@ -2592,13 +2592,13 @@ export class LevelEditorScene extends Phaser.Scene {
     return this.currentRoomId
   }
 
-  public selectRoom(roomId: string): void {
+  public selectRoom(roomId: string, syncCurrent = true): void {
     const isInitial = this.editorObjects.length === 0
     if (this.currentRoomId === roomId && !isInitial) {
       return
     }
 
-    if (this.editorObjects.length > 0) {
+    if (syncCurrent && this.editorObjects.length > 0) {
       this.syncCurrentRoomObjects()
     }
 

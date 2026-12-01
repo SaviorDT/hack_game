@@ -39,8 +39,13 @@ import {
   removeRoomToUnused,
   insertRoomFromUnused,
   insertNewRoom,
+  renameUnusedRoom,
+  validateRoomId,
+  getRoomContentSnapshot,
   createDefaultRoomDefinition,
 } from '../content/roomRegistry.ts'
+import { generateRoomSequenceSource } from '../content/roomSequenceSerializer.ts'
+import { LevelEditorRoomBar, type LevelEditorRoomBarScene } from './levelEditorRoomBar.ts'
 import { ROOM_IDS } from '../content/roomConstants.ts'
 import { TUTORIAL_ROOM_IDS } from '../content/tutorialRooms.ts'
 import { HOME_AREA_IDS } from '../content/homeArea.ts'
@@ -170,6 +175,56 @@ describe('LevelEditorScene & Room Registry', () => {
         targetRoomId: ROOM_IDS.end,
         endsGame: true,
       })
+    })
+
+    it('validates room IDs against empty, whitespace, uppercase, reserved, and duplicate names', () => {
+      expect(validateRoomId('')).toMatchObject({ ok: false })
+      expect(validateRoomId('   ')).toMatchObject({ ok: false })
+      expect(validateRoomId('my room')).toMatchObject({ ok: false })
+      expect(validateRoomId('MyRoom')).toMatchObject({ ok: false })
+      expect(validateRoomId(ROOM_IDS.end)).toMatchObject({ ok: false })
+      expect(validateRoomId(HOME_AREA_IDS.storage)).toMatchObject({ ok: false })
+      expect(validateRoomId(HOME_AREA_IDS.storage, HOME_AREA_IDS.storage)).toEqual({ ok: true, id: HOME_AREA_IDS.storage })
+      expect(validateRoomId('  vault_room  ')).toEqual({ ok: true, id: 'vault_room' })
+    })
+
+    it('renames a built-in unused room preserving objects, walls, goal, and exit requirements without duplicating player', () => {
+      removeRoomToUnused(HOME_AREA_IDS.storage)
+      const renamed = renameUnusedRoom(HOME_AREA_IDS.storage, 'vault')
+      expect(renamed).toEqual({ ok: true, id: 'vault' })
+      expect(getUnusedRoomIds()).toContain('vault')
+      expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.storage)
+
+      const def = getRoomDefinition('vault')
+      expect(def?.id).toBe('vault')
+      expect(def?.walls?.length).toBeGreaterThan(0)
+      expect(def?.exit.requires).toEqual({ kind: 'pressed', plateIds: ['storageplate'] })
+
+      const objs = getRoomObjectConfigs('vault')
+      expect(objs.filter((o) => o.role === 'player')).toHaveLength(1)
+      expect(objs.some((o) => o.id === 'storagecrate')).toBe(true)
+
+      expect(insertRoomFromUnused('vault', TUTORIAL_ROOM_IDS.selfThrow)).toBe(true)
+      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.selfThrow)?.exit).toMatchObject({
+        targetRoomId: 'vault',
+        label: 'vault',
+      })
+      const snapshot = getRoomContentSnapshot()
+      expect(snapshot.vault).toBeDefined()
+      expect(snapshot[HOME_AREA_IDS.storage]).toBeUndefined()
+      const sequenceSource = generateRoomSequenceSource(getActiveRoomIds(), getUnusedRoomIds(), snapshot)
+      expect(sequenceSource).toContain('"vault"')
+    })
+
+    it('renames an unused custom room and rejects invalid rename targets', () => {
+      insertNewRoom(createDefaultRoomDefinition('custom_alpha'), ROOM_IDS.main)
+      removeRoomToUnused('custom_alpha')
+
+      expect(renameUnusedRoom('custom_alpha', 'CustomBeta').ok).toBe(false)
+      expect(renameUnusedRoom('custom_alpha', ROOM_IDS.main).ok).toBe(false)
+      expect(renameUnusedRoom('custom_alpha', 'custom_beta')).toEqual({ ok: true, id: 'custom_beta' })
+      expect(getUnusedRoomIds()).toContain('custom_beta')
+      expect(getUnusedRoomIds()).not.toContain('custom_alpha')
     })
   })
 
@@ -404,6 +459,149 @@ describe('LevelEditorScene & Room Registry', () => {
       scene.returnToGame()
       expect(exitEditorMock).toHaveBeenCalledWith({ startingRoomId: HOME_AREA_IDS.storage })
       getSpy.mockRestore()
+    })
+  })
+
+  describe('LevelEditorRoomBar rename on insert', () => {
+    function createMockRoomBarScene(initialRoomId: string) {
+      let currentRoomId = initialRoomId
+      const createdTexts: Array<{ text: string; handlers: Record<string, (p?: unknown) => void>; destroyed: boolean }> = []
+      const makeObj = (initialText = '') => {
+        const obj = {
+          text: initialText,
+          width: initialText.length * 10 + 14,
+          handlers: {} as Record<string, (p?: unknown) => void>,
+          destroyed: false,
+          setOrigin() { return obj },
+          setDepth() { return obj },
+          setInteractive() { return obj },
+          setStrokeStyle() { return obj },
+          setText(next: string) { obj.text = next; return obj },
+          on(event: string, fn: (p?: unknown) => void) { obj.handlers[event] = fn; return obj },
+          destroy() { obj.destroyed = true },
+        }
+        return obj
+      }
+
+      const selectRoomSpy = vi.fn((roomId: string) => {
+        currentRoomId = roomId
+      })
+      const syncSpy = vi.fn(() => [])
+
+      const scene: LevelEditorRoomBarScene = {
+        add: {
+          text: (_x: number, _y: number, label: string) => {
+            const obj = makeObj(label)
+            createdTexts.push(obj)
+            return obj as unknown as Phaser.GameObjects.Text
+          },
+          rectangle: () => makeObj() as unknown as Phaser.GameObjects.Rectangle,
+        } as unknown as Phaser.GameObjects.GameObjectFactory,
+        getCurrentRoomId: () => currentRoomId,
+        syncCurrentRoomObjects: syncSpy,
+        selectRoom: selectRoomSpy,
+        selectPreviousRoom: vi.fn(),
+        selectNextRoom: vi.fn(),
+        enterPrefabMode: vi.fn(),
+      }
+
+      const clickText = (label: string) => {
+        const match = [...createdTexts].reverse().find((item) => !item.destroyed && item.text === label)
+        if (!match) throw new Error(`Button "${label}" not found`)
+        match.handlers.pointerdown?.({})
+      }
+
+      const hasActiveText = (predicate: (text: string) => boolean) =>
+        createdTexts.some((item) => !item.destroyed && predicate(item.text))
+
+      return { scene, selectRoomSpy, syncSpy, clickText, hasActiveText }
+    }
+
+    it('renames an unused room during + INSERT TO GAME and selects it without stale sync', () => {
+      removeRoomToUnused(HOME_AREA_IDS.storage)
+      const promptMock = vi.fn().mockReturnValueOnce('vault')
+      vi.stubGlobal('window', { prompt: promptMock })
+      try {
+        const mock = createMockRoomBarScene(HOME_AREA_IDS.storage)
+        const bar = new LevelEditorRoomBar(mock.scene)
+        bar.build()
+
+        mock.clickText('+ INSERT TO GAME')
+        expect(mock.hasActiveText((t) => t === `INSERT ${HOME_AREA_IDS.storage} AFTER`)).toBe(true)
+
+        mock.clickText('RENAME')
+        expect(promptMock).toHaveBeenCalled()
+        expect(mock.hasActiveText((t) => t === 'INSERT vault AFTER')).toBe(true)
+        expect(mock.hasActiveText((t) => t === 'NAME: vault')).toBe(true)
+
+        mock.clickText(TUTORIAL_ROOM_IDS.selfThrow)
+        expect(mock.syncSpy).toHaveBeenCalledTimes(1)
+        expect(mock.selectRoomSpy).toHaveBeenCalledWith('vault', false)
+        expect(getActiveRoomIds()).toContain('vault')
+        expect(getUnusedRoomIds()).not.toContain('vault')
+        expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.storage)
+        expect(getRoomDefinition(TUTORIAL_ROOM_IDS.selfThrow)?.exit).toMatchObject({
+          targetRoomId: 'vault',
+          label: 'vault',
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('shows inline validation error on invalid rename and leaves room unchanged on cancel', () => {
+      removeRoomToUnused(HOME_AREA_IDS.storage)
+      const promptMock = vi.fn().mockReturnValueOnce('Bad Name')
+      vi.stubGlobal('window', { prompt: promptMock })
+      try {
+        const mock = createMockRoomBarScene(HOME_AREA_IDS.storage)
+        const bar = new LevelEditorRoomBar(mock.scene)
+        bar.build()
+
+        mock.clickText('+ INSERT TO GAME')
+        mock.clickText('RENAME')
+        expect(mock.hasActiveText((t) => t.includes('cannot contain spaces'))).toBe(true)
+        expect(mock.hasActiveText((t) => t === `NAME: ${HOME_AREA_IDS.storage}`)).toBe(true)
+
+        mock.clickText('CANCEL')
+        expect(getUnusedRoomIds()).toContain(HOME_AREA_IDS.storage)
+        expect(getActiveRoomIds()).not.toContain(HOME_AREA_IDS.storage)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('allows renaming when inserting via + INSERT unused pill or + NEW EMPTY LEVEL', () => {
+      removeRoomToUnused(HOME_AREA_IDS.yard)
+      const promptMock = vi.fn()
+        .mockReturnValueOnce('courtyard')
+        .mockReturnValueOnce('secret_room')
+      vi.stubGlobal('window', { prompt: promptMock })
+      try {
+        const mock = createMockRoomBarScene(ROOM_IDS.main)
+        const bar = new LevelEditorRoomBar(mock.scene)
+        bar.build()
+
+        mock.clickText('+ INSERT')
+        mock.clickText(HOME_AREA_IDS.yard)
+        mock.clickText('RENAME')
+        mock.clickText(ROOM_IDS.main)
+        expect(getActiveRoomIds()).toContain('courtyard')
+        expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.yard)
+
+        mock.clickText('+ INSERT')
+        mock.clickText('+ NEW EMPTY LEVEL')
+        mock.clickText('RENAME')
+        mock.clickText('courtyard')
+        expect(getActiveRoomIds()).toContain('secret_room')
+        expect(getRoomDefinition('courtyard')?.exit).toMatchObject({
+          targetRoomId: 'secret_room',
+          label: 'secret_room',
+        })
+        expect(getRoomObjectConfigs('secret_room').some((o) => o.id === 'secret_room-dagger')).toBe(true)
+      } finally {
+        vi.unstubAllGlobals()
+      }
     })
   })
 })

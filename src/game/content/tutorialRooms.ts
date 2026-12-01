@@ -157,7 +157,9 @@ export function createGameWorldState(
   const effectiveStartingRoomId =
     startingRoomId && allRooms.some((r) => r.id === startingRoomId)
       ? startingRoomId
-      : TUTORIAL_ROOM_IDS.move
+      : (allRooms.some((r) => r.id === TUTORIAL_ROOM_IDS.move)
+          ? TUTORIAL_ROOM_IDS.move
+          : (allRooms[0]?.id ?? TUTORIAL_ROOM_IDS.move))
 
   const playerObject = allWorldObjects.find((wo) => wo.id === playerId)
 

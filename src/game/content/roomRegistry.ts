@@ -1,4 +1,5 @@
 import type { Box } from '../domain/CollisionWorld.ts'
+import { hasUppercase } from '../domain/label.ts'
 import type { RoomExit } from '../domain/Room.ts'
 import { ARENA_DEFINITION, ARENA_IDS } from './arena.ts'
 import { HOME_AREA_ROOMS } from './homeArea.ts'
@@ -90,10 +91,12 @@ export function getActiveRoomIds(): readonly string[] {
 }
 
 export function getUnusedRoomIds(): readonly string[] {
+  hydrateRoomContentSnapshot()
   return unusedRoomIds
 }
 
 export function getAllRoomIds(): readonly string[] {
+  hydrateRoomContentSnapshot()
   return [...activeRoomIds, ...unusedRoomIds]
 }
 
@@ -165,6 +168,55 @@ export function removeRoomToUnused(roomId: string): boolean {
   if (!unusedRoomIds.includes(roomId)) unusedRoomIds.push(roomId)
   rechainActiveRoomExits()
   return true
+}
+
+export type RoomIdValidationResult =
+  | { readonly ok: true; readonly id: string }
+  | { readonly ok: false; readonly error: string }
+
+export function validateRoomId(rawId: string, allowedExistingId?: string): RoomIdValidationResult {
+  const id = rawId.trim()
+  if (id.length === 0) return { ok: false, error: 'Room name cannot be empty.' }
+  if (/\s/.test(id)) return { ok: false, error: 'Room name cannot contain spaces.' }
+  if (hasUppercase(id)) return { ok: false, error: 'Room name must be lowercase.' }
+  if (id === ROOM_IDS.end) return { ok: false, error: `Room name "${ROOM_IDS.end}" is reserved.` }
+  if (id !== allowedExistingId && getAllRoomIds().includes(id)) {
+    return { ok: false, error: `Room "${id}" already exists.` }
+  }
+  return { ok: true, id }
+}
+
+export function renameUnusedRoom(oldId: string, rawNewId: string): RoomIdValidationResult {
+  if (!unusedRoomIds.includes(oldId)) {
+    return { ok: false, error: `Room "${oldId}" is not in the unused pool.` }
+  }
+  const source = getSourceRoomDefinition(oldId)
+  if (!source) {
+    return { ok: false, error: `Room "${oldId}" could not be found.` }
+  }
+  const validation = validateRoomId(rawNewId, oldId)
+  if (!validation.ok) return validation
+  const newId = validation.id
+  if (newId === oldId) return validation
+
+  const nonPlayerObjects = getRoomObjectConfigs(oldId).filter(
+    (object) => object.role !== 'player' && object.id !== 'player',
+  )
+  const mergedExit = { ...source.exit, ...exitOverrides.get(oldId) }
+  const renamedDefinition: RoomDefinition = {
+    id: newId,
+    ...(source.hint ? { hint: source.hint } : {}),
+    goal: source.goal,
+    objects: structuredClone(nonPlayerObjects),
+    ...(source.walls ? { walls: structuredClone(source.walls) } : {}),
+    exit: structuredClone(mergedExit),
+  }
+
+  customRoomDefinitions.set(newId, renamedDefinition)
+  customRoomDefinitions.delete(oldId)
+  exitOverrides.delete(oldId)
+  unusedRoomIds = unusedRoomIds.map((id) => (id === oldId ? newId : id))
+  return { ok: true, id: newId }
 }
 
 export function insertRoomFromUnused(roomId: string, insertAfterRoomId?: string): boolean {
@@ -372,7 +424,8 @@ export function getRoomObjectConfigs(roomId: string): RoomObjectConfig[] {
 export function setRoomObjectConfigs(roomId: string, objects: readonly RoomObjectConfig[]): void {
   const custom = customRoomDefinitions.get(roomId)
   if (custom) {
-    customRoomDefinitions.set(roomId, { ...custom, objects: [...objects] })
+    const nonPlayerObjs = objects.filter((object) => object.role !== 'player' && object.id !== 'player')
+    customRoomDefinitions.set(roomId, { ...custom, objects: [...nonPlayerObjs] })
     return
   }
 

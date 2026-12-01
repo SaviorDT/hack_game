@@ -153,4 +153,4 @@ export const DEFAULT_GLITCH_IMPULSE_DURATION_MS = DEFAULT_GLITCH_IMPULSE_START_D
 export const GLITCH_FADE_IN_MS = 100
 
 /** Duration in milliseconds for the shader shake_power to fade out when leaving Command Mode. */
-export const GLITCH_FADE_OUT_MS = 80
+export const GLITCH_FADE_OUT_MS = 50

@@ -14,6 +14,7 @@ import {
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
   computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
 import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
@@ -769,5 +770,30 @@ describe('PhaserRoomView', () => {
     expect(bossImage.visible).toBe(false)
     expect(combatParticles.fillRectCalls.length).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.bossCount)
     expect(shakeCalls.some(c => c.intensity === DEATH_CAMERA_SHAKE_CONFIG.bossShatter.intensity)).toBe(true)
+  })
+
+  it('triggers world camera shake when the player is hit, and not on non-lethal enemy hits', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, shakeCalls } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const player = state.worldObjects.find((o) => o.id === 'player')!
+    const guard = state.worldObjects.find((o) => o.id === 'guard_a')!
+
+    applyDamage(guard, 10, { fromX: 0, fromY: 0 })
+    state.simulationTick += 1
+    view.update(state)
+    expect(shakeCalls).toHaveLength(0)
+
+    applyDamage(player, 10, { fromX: 500, fromY: 0 })
+    state.simulationTick += 1
+    view.update(state)
+    expect(shakeCalls).toHaveLength(1)
+    expect(shakeCalls[0]).toEqual({
+      durationMs: HIT_CAMERA_SHAKE_CONFIG.playerHit.durationMs,
+      intensity: HIT_CAMERA_SHAKE_CONFIG.playerHit.intensity,
+      force: true,
+    })
   })
 })

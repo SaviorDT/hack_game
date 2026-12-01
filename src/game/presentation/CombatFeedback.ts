@@ -12,6 +12,7 @@ import { DEFAULT_DRAG, DEFAULT_FRICTION } from '../simulation/physicsConstants.t
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 import {
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   resolveEnemyDeathProfile,
@@ -20,6 +21,7 @@ import {
 
 export {
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
 }
@@ -254,6 +256,9 @@ export class CombatFeedback {
           x: data.x, y: data.y + 10, roomId: object.roomId,
           direction: data.x < (data.lastDamageFromX ?? data.x) ? -1 : 1, ageMs: 0,
         })
+        if (object.metadata.role === 'player' && object.roomId === state.currentRoomId) {
+          this.cameraShakes.push({ ...HIT_CAMERA_SHAKE_CONFIG.playerHit, roomId: object.roomId })
+        }
       }
       if (last && last.alive && !alive && object.roomId === state.currentRoomId) {
         this.startEnemyDeath(object, data)

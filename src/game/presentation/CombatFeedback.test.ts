@@ -12,6 +12,7 @@ import {
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
 } from './CombatFeedback.ts'
 import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
 import { CombatService } from '../domain/CombatService.ts'
@@ -303,5 +304,40 @@ describe('CombatFeedback', () => {
     feedback.clear()
     expect(feedback.shatterParticles).toHaveLength(0)
     expect(feedback.consumeCameraShakes()).toHaveLength(0)
+  })
+
+  it('queues camera shake using HIT_CAMERA_SHAKE_CONFIG only when the player is hit in the current room', () => {
+    expect(HIT_CAMERA_SHAKE_CONFIG.playerHit.durationMs).toBeGreaterThan(0)
+    expect(HIT_CAMERA_SHAKE_CONFIG.playerHit.intensity).toBeGreaterThan(0)
+
+    const { state, feedback } = setup()
+    const playerObj = state.worldObjects.find((o) => o.id === 'player')!
+    const guardObj = state.worldObjects.find((o) => o.id === 'guard_a')!
+
+    // Non-lethal hit on an enemy does not induce hit camera shake
+    applyDamage(guardObj, 10, { fromX: 0, fromY: 0 })
+    state.simulationTick += 1
+    feedback.update(state)
+    expect(feedback.consumeCameraShakes()).toHaveLength(0)
+
+    // Hit on player induces playerHit camera shake
+    applyDamage(playerObj, 10, { fromX: 500, fromY: 0 })
+    state.simulationTick += 1
+    feedback.update(state)
+    const shakes = feedback.consumeCameraShakes()
+    expect(shakes).toHaveLength(1)
+    expect(shakes[0]).toEqual({
+      durationMs: HIT_CAMERA_SHAKE_CONFIG.playerHit.durationMs,
+      intensity: HIT_CAMERA_SHAKE_CONFIG.playerHit.intensity,
+      roomId: state.currentRoomId,
+    })
+
+    // Lethal hit on player also induces playerHit camera shake
+    applyDamage(playerObj, 999, { fromX: 500, fromY: 0 })
+    state.outcome = 'game-over'
+    feedback.update(state, 16)
+    const lethalShakes = feedback.consumeCameraShakes()
+    expect(lethalShakes).toHaveLength(1)
+    expect(lethalShakes[0].intensity).toBe(HIT_CAMERA_SHAKE_CONFIG.playerHit.intensity)
   })
 })

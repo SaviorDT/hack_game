@@ -30,6 +30,11 @@ export const ENEMY_DEATH_TIMING_CONFIG = {
   bossOverloadBurstIntervalsMs: [140, 260, 380] as readonly number[],
 }
 
+/** World-camera shake presets triggered when the Player Character is hit (UI camera stays unshaken). */
+export const HIT_CAMERA_SHAKE_CONFIG = {
+  playerHit: { durationMs: 110, intensity: 0.004 },
+} as const
+
 /** World-camera shake presets triggered on enemy defeat (UI camera stays unshaken). */
 export const DEATH_CAMERA_SHAKE_CONFIG = {
   standardKill: { durationMs: 90, intensity: 0.003 },

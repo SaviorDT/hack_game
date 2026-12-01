@@ -15,6 +15,7 @@ import {
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
 } from './CombatFeedback.ts'
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
@@ -56,6 +57,7 @@ export {
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
+  HIT_CAMERA_SHAKE_CONFIG,
 }
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'

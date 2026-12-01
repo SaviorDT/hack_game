@@ -120,8 +120,8 @@ export class AccCommandExecutor implements CommandExecutor {
         sourceState.vx = (sourceState.vx as number | undefined) ?? 0
         sourceState.vy = (sourceState.vy as number | undefined) ?? 0
         sourceState.thrown = { targetX, targetY, targetObjectId: targetObjectId ?? null }
-        if ('immuneId' in sourceState) {
-          // A Blade the player throws spares the player, and so hurts the Boss that launched it.
+        if (sourceObject.metadata.role === 'weapon' || 'immuneId' in sourceState) {
+          // A Weapon or Blade the player throws spares the player.
           sourceState.immuneId = WORLD_OBJECT_IDS.player
         }
       }

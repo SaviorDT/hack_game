@@ -128,6 +128,8 @@ describe('tutorial rooms', () => {
     expect(body(session, 'tutorial1dagger').equippedBy).toBe('player')
     walk(session, { x: 1250, y: 420 }) // walks into the dummy and stops against it
     for (let i = 0; i < 40 && body(session, 'dummy').alive !== false; i++) {
+      const dummy = body(session, 'dummy')
+      walk(session, { x: dummy.x, y: dummy.y })
       session.attack()
       runFor(session, 100)
     }

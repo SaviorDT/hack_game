@@ -151,6 +151,8 @@ describe('home area', () => {
     expect(body(session, 'yardarcher').health!).toBeLessThan(100)
     walk(session, { x: 1512, y: 420 })
     for (let hit = 0; hit < 20 && body(session, 'yardarcher').alive !== false; hit++) {
+      const archer = body(session, 'yardarcher')
+      walk(session, { x: archer.x, y: archer.y })
       session.attack()
       runFor(session, 500)
     }
@@ -200,7 +202,8 @@ describe('home area', () => {
     expect(body(session, 'gatedagger').equippedBy).toBe('player')
     // Up and around the boulder and the crate, through the gap between the left pillars.
     walk(session, { x: 420, y: 300 }, { x: 645, y: 300 }, { x: 645, y: 420 }, { x: 1000, y: 420 }, { x: 1180, y: 500 })
-    for (let i = 0; i < 80 && !(body(session, 'gateguard').alive === false && body(session, 'gateguard_b').alive === false); i++) {
+    for (let i = 0; i < 160 && !(body(session, 'gateguard').alive === false && body(session, 'gateguard_b').alive === false); i++) {
+      walk(session, { x: 1180, y: 500 })
       session.attack()
       runFor(session, 100)
       if (body(session, 'player').alive === false) break

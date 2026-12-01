@@ -4,9 +4,15 @@ import {
   PhaserRoomView,
   DAGGER_ATTACK_DISTANCE,
   DAGGER_ATTACK_DURATION_MS,
+  DAMAGE_FLASH_DURATION_MS,
+  DAMAGE_FLICKER_ALPHA,
+  DAMAGE_FLICKER_INTERVAL_MS,
+  DAMAGE_TINT,
   computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
+import { NAME_TAG_FULL_HEALTH_COLOR, NAME_TAG_LOW_HEALTH_COLOR, TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
+import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 
 interface MockText {
   text: string
@@ -53,11 +59,16 @@ interface MockImage {
   visible: boolean
   flipX: boolean
   depth: number
+  tint: number | undefined
+  alpha: number
   setDepth(d: number): MockImage
   setDisplaySize(w: number, h: number): MockImage
   setPosition(x: number, y: number): MockImage
   setVisible(v: boolean): MockImage
   setFlipX(flip: boolean): MockImage
+  setTint(color: number): MockImage
+  clearTint(): MockImage
+  setAlpha(alpha: number): MockImage
   destroy(): void
 }
 
@@ -147,11 +158,16 @@ function createMockScene() {
           visible: true,
           flipX: false,
           depth: 0,
+          tint: undefined,
+          alpha: 1,
           setDepth(d: number) { img.depth = d; return img },
           setDisplaySize(w: number, h: number) { img.displayWidth = w; img.displayHeight = h; return img },
           setPosition(px: number, py: number) { img.x = px; img.y = py; return img },
           setVisible(v: boolean) { img.visible = v; return img },
           setFlipX(flip: boolean) { img.flipX = flip; return img },
+          setTint(color: number) { img.tint = color; return img },
+          clearTint() { img.tint = undefined; return img },
+          setAlpha(alpha: number) { img.alpha = alpha; return img },
           destroy() { },
         }
         images.push(img)
@@ -443,12 +459,83 @@ describe('PhaserRoomView', () => {
     expect(computeDaggerAttackTranslation(150, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
   })
 
-  it('exposes overlay elements including health bars and name labels', () => {
+  it('exposes overlay elements including name labels without health bar graphics', () => {
     const view = new PhaserRoomView()
-    const { mockScene } = createMockScene()
+    const { mockScene, graphics } = createMockScene()
     const state = createInitialWorldState()
     view.mount(mockScene, state)
     const overlayElements = view.getOverlayElements()
     expect(overlayElements.length).toBeGreaterThan(0)
+    // Only roomFrame, combatParticles, doorFrame, and wallGraphics are created (no healthBars graphics).
+    expect(graphics).toHaveLength(4)
+  })
+
+  it('turns damaged character sprites red and flickers before restoring normal appearance', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const guard = state.worldObjects.find(o => o.id === 'guard_a')!
+    const guardImage = images[state.worldObjects.indexOf(guard)]
+    const data = guard.state as { damageSequence?: number }
+
+    expect(guardImage.tint).toBeUndefined()
+    expect(guardImage.alpha).toBe(1)
+
+    data.damageSequence = 1
+    view.update(state)
+    expect(guardImage.tint).toBe(DAMAGE_TINT)
+    expect(guardImage.alpha).toBe(1)
+
+    const intervalTicks = Math.ceil(DAMAGE_FLICKER_INTERVAL_MS / SIMULATION_TICK_MS)
+    state.simulationTick += intervalTicks
+    view.update(state)
+    expect(guardImage.tint).toBe(DAMAGE_TINT)
+    expect(guardImage.alpha).toBe(DAMAGE_FLICKER_ALPHA)
+
+    state.simulationTick += intervalTicks
+    view.update(state)
+    expect(guardImage.alpha).toBe(1)
+
+    state.simulationTick += Math.ceil(DAMAGE_FLASH_DURATION_MS / SIMULATION_TICK_MS)
+    view.update(state)
+    expect(guardImage.tint).toBeUndefined()
+    expect(guardImage.alpha).toBe(1)
+  })
+
+  it('colors name tags by remaining health and changes only hacker color in hacker,dagger', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, texts } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const player = state.worldObjects.find(o => o.id === 'player')!
+    const dagger = state.worldObjects.find(o => o.id === 'dagger')!
+    const boulder = state.worldObjects.find(o => o.id === 'boulder')!
+    const playerState = player.state as Record<string, unknown>
+    const daggerState = dagger.state as Record<string, unknown>
+    daggerState.equippedBy = 'player'
+
+    view.update(state)
+    const hackerLabel = texts[state.worldObjects.indexOf(player)]
+    const daggerLabel = texts[state.worldObjects.indexOf(dagger)]
+    const boulderLabel = texts[state.worldObjects.indexOf(boulder)]
+
+    expect(hackerLabel.color).toBe(NAME_TAG_FULL_HEALTH_COLOR)
+    expect(daggerLabel.color).toBe(TEXT_COLOR)
+    expect(boulderLabel.color).toBe(TEXT_COLOR)
+
+    playerState.health = 50
+    view.update(state)
+    expect(hackerLabel.color).toBe(nameTagColorForHealth(50, 100))
+    expect(hackerLabel.color).not.toBe(NAME_TAG_FULL_HEALTH_COLOR)
+    expect(daggerLabel.color).toBe(TEXT_COLOR)
+
+    playerState.health = 1
+    view.update(state)
+    expect(hackerLabel.color).toBe(nameTagColorForHealth(1, 100))
+    expect(nameTagColorForHealth(0, 100)).toBe(NAME_TAG_LOW_HEALTH_COLOR)
+    expect(daggerLabel.color).toBe(TEXT_COLOR)
   })
 })

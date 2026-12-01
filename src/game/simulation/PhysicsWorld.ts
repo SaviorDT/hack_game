@@ -32,6 +32,7 @@ interface BodyState {
   equippedBy?: string | null
   thrown?: unknown
   frozen?: boolean
+  knockbackMs?: number
   [key: string]: unknown
 }
 
@@ -134,6 +135,13 @@ export class PhysicsWorld {
         bodyState.forceY = 0
         if (bodyState.frozen !== undefined) {
           bodyState.frozen = false
+        }
+        if (typeof bodyState.knockbackMs === 'number' && bodyState.knockbackMs > 0) {
+          bodyState.knockbackMs = Math.max(0, bodyState.knockbackMs - tickDurationMs)
+          if (bodyState.knockbackMs === 0) {
+            bodyState.vx = 0
+            bodyState.vy = 0
+          }
         }
       }
     }

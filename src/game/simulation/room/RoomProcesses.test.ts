@@ -5,6 +5,8 @@ import { TickSimulationEngine } from '../TickSimulationEngine.ts'
 import { ROOM_PROCESSES } from './RoomProcesses.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { ShapeCollisionWorld } from '../../domain/CollisionWorld.ts'
+import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../../domain/Damage.ts'
+import { CombatService } from '../../domain/CombatService.ts'
 import { DEFAULT_DRAG, DEFAULT_FRICTION } from '../physicsConstants.ts'
 
 describe('RoomProcesses collisionbox overlap prevention', () => {
@@ -306,5 +308,23 @@ describe('RoomProcesses braking only below the top speed', () => {
     engine.advance(state, 16.67)
 
     expect(guard.vx as number).toBeCloseTo(800 * (1 - (DRAG + FRICTION) * DT), 3)
+  })
+
+  it('knocks back a damaged character across knockback duration without walking cancelling it', () => {
+    const { state, player, get, engine } = setup()
+    const guard = get(WORLD_OBJECT_IDS.guard)
+    guard.alive = true
+    guard.x = 340
+    guard.y = 300
+    player.x = 300
+    player.y = 300
+    player.moveX = 1 // holding right toward the guard
+
+    new CombatService().attack(state, WORLD_OBJECT_IDS.guard)
+    const ticks = Math.round(DAMAGE_KNOCKBACK_DURATION_MS / (1000 / 60))
+    for (let i = 0; i < ticks; i++) engine.advance(state, 1000 / 60)
+
+    expect(player.x as number).toBeLessThanOrEqual(300 - DAMAGE_KNOCKBACK_DISTANCE * 0.85)
+    expect(player.knockbackMs).toBe(0)
   })
 })

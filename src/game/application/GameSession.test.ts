@@ -196,6 +196,7 @@ describe('pick-up and attack', () => {
     guard.y = player.y
 
     for (let hit = 0; hit < 10 && guard.alive !== false; hit += 1) {
+      guard.x = player.x + player.width + 5
       session.attack()
       runFor(session, 500)
     }
@@ -209,7 +210,7 @@ describe('guard', () => {
   it('chases the player in the right half and ends the game when the player runs out of health', () => {
     const session = newSession()
     const player = stateOf(session, 'player')
-    player.x = ROOM_LAYOUT.rightHalfStartX + 100
+    player.x = ROOM_LAYOUT.rightHalfStartX + 200
     player.y = ROOM_LAYOUT.guardStart.y
 
     runFor(session, 15000)
@@ -359,9 +360,10 @@ describe('commands', () => {
     expect(dagger.x).toBeGreaterThan(startX + 200)
     expect((dagger as unknown as Record<string, unknown>).thrown).toBeDefined()
 
-    // Run until arrival at guard
+    // Run until arrival at guard (guard is knocked back on impact while dagger settles at impact point)
     runFor(session, 5000)
-    expect(dagger.x).toBe(guard.x)
+    expect(guard.health).toBeLessThan(200)
+    expect(dagger.x).toBeGreaterThan(startX + 200)
     expect(dagger.y).toBe(guard.y)
     expect((dagger as unknown as Record<string, unknown>).thrown).toBeNull()
     expect(guard.discovered).toBe(true)

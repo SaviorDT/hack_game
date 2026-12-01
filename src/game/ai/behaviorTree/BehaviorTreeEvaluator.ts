@@ -52,6 +52,11 @@ export class BehaviorTreeEvaluator {
     // Advance simulation time in blackboard
     context.blackboard._timeMs = ((context.blackboard._timeMs as number) ?? 0) + context.tickDurationMs
 
+    const entityState = getMutableWorldObjectState<CharacterState & { knockbackMs?: number }>(context.entity)
+    if ((entityState.knockbackMs ?? 0) > 0) {
+      return 'RUNNING'
+    }
+
     const status = this.evaluateNode(node, context)
     context.recordNodeStatus?.(node.id, status)
     return status

@@ -3,6 +3,7 @@ import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import type { CharacterCombatState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
 import { CombatService } from '../../domain/CombatService.ts'
+import { applyDamage } from '../../domain/Damage.ts'
 import { destroyWorldObject } from '../../domain/MvLimit.ts'
 import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
@@ -88,7 +89,7 @@ export class BossProcess implements WorldObjectProcess {
     const boss = stateOf<BossState>(context.worldObject)
     const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
     const player = playerObject ? stateOf<CharacterCombatState>(playerObject) : undefined
-    if (!boss.alive || !player?.alive) {
+    if (!boss.alive || !player?.alive || (boss.knockbackMs ?? 0) > 0) {
       return
     }
     boss.facing = player.x < boss.x ? 'left' : 'right'
@@ -208,11 +209,9 @@ export class BossProcess implements WorldObjectProcess {
   }
 
   private dash(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
-    if (collision.gap(boxFromState(boss), boxFromState(player)) <= BOSS_CONFIG.dashTouchGap) {
-      player.health = Math.max(0, player.health - BOSS_CONFIG.dashDamage)
-      player.alive = player.health > 0
-      player.damageSequence = (player.damageSequence ?? 0) + 1
-      player.lastDamageFromX = boss.x
+    const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
+    if (playerObject && collision.gap(boxFromState(boss), boxFromState(player)) <= BOSS_CONFIG.dashTouchGap) {
+      applyDamage(playerObject, BOSS_CONFIG.dashDamage, { fromX: boss.x, fromY: boss.y })
       applyPlayerDefeat(context.state)
       this.enter(boss, 'chase')
       return

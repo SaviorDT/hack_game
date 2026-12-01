@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { CombatFeedback } from './CombatFeedback.ts'
+import {
+  CombatFeedback,
+  ATTACK_ANIMATION_DURATION_MS,
+  BLOOD_BURST_DURATION_MS,
+  DAMAGE_FLASH_DURATION_MS,
+  DAMAGE_FLICKER_INTERVAL_MS,
+  DAMAGE_RED_DURATION_MS,
+  DAMAGE_TINT,
+} from './CombatFeedback.ts'
 import { CombatService } from '../domain/CombatService.ts'
+import { applyDamage } from '../domain/Damage.ts'
+import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import type { CharacterCombatState } from '../domain/CharacterState.ts'
+import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 
 function setup() {
   const state = createInitialWorldState()
@@ -65,5 +76,33 @@ describe('CombatFeedback', () => {
     expect(feedback.bursts).toHaveLength(0)
     feedback.clear()
     expect(feedback.attacks.size).toBe(0)
+  })
+
+  it('tracks damage for target dummies and expires using exported timing constants', () => {
+    expect(ATTACK_ANIMATION_DURATION_MS).toBeGreaterThan(0)
+    expect(DAMAGE_FLASH_DURATION_MS).toBeGreaterThan(0)
+    expect(DAMAGE_RED_DURATION_MS).toBeGreaterThan(0)
+    expect(DAMAGE_FLICKER_INTERVAL_MS).toBeGreaterThan(0)
+    expect(BLOOD_BURST_DURATION_MS).toBeGreaterThan(0)
+    expect(DAMAGE_TINT).toBeGreaterThan(0)
+
+    const { state, feedback } = setup()
+    const dummy = new BasicWorldObject(
+      'dummy2',
+      state.currentRoomId ?? 'room',
+      { name: 'dummy', role: 'object', kind: 'dummy' },
+      [],
+      { x: 500, y: 400, width: 100, height: 150, health: 200, maxHealth: 200, alive: true } as never,
+    )
+    state.worldObjects.push(dummy)
+    feedback.update(state)
+
+    applyDamage(dummy, 30, { fromX: 400, fromY: 400 })
+    feedback.update(state)
+    expect(feedback.damage.has('dummy2')).toBe(true)
+
+    state.simulationTick += Math.ceil(DAMAGE_FLASH_DURATION_MS / SIMULATION_TICK_MS)
+    feedback.update(state)
+    expect(feedback.damage.has('dummy2')).toBe(false)
   })
 })

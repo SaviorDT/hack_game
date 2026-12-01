@@ -126,6 +126,16 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     expect(guard.health).toBeCloseTo(85, 9)
   })
 
+  it('records damageSequence and knocks back a character away from the flying weapon', () => {
+    const { state, dagger, guard, resolver } = setup()
+    guard.health = 100
+    dagger.x = guard.x - 10
+    fly(dagger, 300)
+    resolver.resolve(state)
+    expect(guard.damageSequence).toBe(1)
+    expect(guard.vx as number).toBeGreaterThan(0)
+  })
+
   it('is a trigger: the weapon keeps flying and nothing but Health changes', () => {
     const { state, dagger, guard, resolver } = setup()
     guard.health = 100

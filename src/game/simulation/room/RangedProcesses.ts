@@ -2,6 +2,7 @@ import { ARCHER_CONFIG } from '../../content/archerConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import { colliderTagsOf } from '../../domain/ColliderTag.ts'
 import { ShapeCollisionWorld, boxFromState, type Box } from '../../domain/CollisionWorld.ts'
+import { applyDamage } from '../../domain/Damage.ts'
 import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
@@ -163,10 +164,12 @@ export class ArrowFlightProcess implements WorldObjectProcess {
         continue
       }
       if (tags.some((tag) => tag.class === 'character') && typeof target.health === 'number') {
-        target.health = Math.max(0, target.health - ARCHER_CONFIG.arrowDamage)
-        target.alive = target.health > 0
-        target.damageSequence = (target.damageSequence ?? 0) + 1
-        target.lastDamageFromX = arrow.x - arrow.flightVx
+        applyDamage(other, ARCHER_CONFIG.arrowDamage, {
+          fromX: arrow.x - arrow.flightVx,
+          fromY: arrow.y - arrow.flightVy,
+          dirX: arrow.flightVx,
+          dirY: arrow.flightVy,
+        })
         applyPlayerDefeat(context.state)
       }
       arrow.alive = false

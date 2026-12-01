@@ -2,6 +2,7 @@ import { ShapeCollisionWorld, boxFromState } from './CollisionWorld.ts'
 import type { CollisionWorld } from './CollisionWorld.ts'
 import { CHARACTER_ROLES, isHostileRole } from './CharacterState.ts'
 import type { CharacterCombatState } from './CharacterState.ts'
+import { applyDamage } from './Damage.ts'
 import { weaponFor } from './WeaponDefinition.ts'
 import type { WorldObject } from './WorldObject.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
@@ -59,14 +60,11 @@ export class CombatService {
 
     const targetState = characterState(target.worldObject)
     const damage = attackerState.strikeDamage ?? weapon.damage
-    targetState.health = Math.max(0, targetState.health - damage)
-    targetState.alive = targetState.health > 0
+    applyDamage(target.worldObject, damage, { fromX: attackerState.x, fromY: attackerState.y })
     targetState.discovered = true
     attackerState.attackCooldownMs = weapon.cooldownMs
     attackerState.attackSequence = (attackerState.attackSequence ?? 0) + 1
     attackerState.facing = targetState.x < attackerState.x ? 'left' : 'right'
-    targetState.damageSequence = (targetState.damageSequence ?? 0) + 1
-    targetState.lastDamageFromX = attackerState.x
     return { status: 'hit', targetId: target.worldObject.id, damage }
   }
 

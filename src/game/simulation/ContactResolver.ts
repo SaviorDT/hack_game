@@ -2,6 +2,7 @@ import { ShapeCollisionWorld } from '../domain/CollisionWorld.ts'
 import type { CollisionWorld } from '../domain/CollisionWorld.ts'
 import { colliderTagsOf, type ColliderTag, type WeaponColliderTag } from '../domain/ColliderTag.ts'
 import type { CharacterState } from '../domain/CharacterState.ts'
+import { applyDamage } from '../domain/Damage.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
@@ -47,7 +48,7 @@ function bodyOf(worldObject: WorldObject): BodyState {
 function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subject: WorldObject, context: ContactContext): void {
   const actorState = bodyOf(actor)
   const target = getMutableWorldObjectState<CharacterState>(subject)
-  // A Blade never hurts the Character that last threw it (`immuneId`); other Weapons have none.
+  // A Weapon or Blade spares its thrower (`immuneId`).
   if (!actorState.thrown || !target.alive || actorState.immuneId === subject.id) {
     return
   }
@@ -61,8 +62,12 @@ function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subj
     return
   }
   target.lastImpactTick = context.simulationTick
-  target.health = Math.max(0, target.health - damage)
-  target.alive = target.health > 0
+  applyDamage(subject, damage, {
+    fromX: actorState.x,
+    fromY: actorState.y,
+    dirX: actorState.vx,
+    dirY: actorState.vy,
+  })
 }
 
 /** A Thrown Weapon touching an alive Character hurts it; nothing else changes. */

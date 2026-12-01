@@ -140,7 +140,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
     combat.advanceCooldowns(context.state, context.tickDurationMs)
 
     const player = stateOf<PlayerState>(context)
-    if (!player.alive) {
+    if (!player.alive || ((player as unknown as { knockbackMs?: number }).knockbackMs ?? 0) > 0) {
       return
     }
 
@@ -173,7 +173,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
     }
 
     const player = stateOf<PlayerState>(context)
-    if (!player.alive) {
+    if (!player.alive || ((player as unknown as { knockbackMs?: number }).knockbackMs ?? 0) > 0) {
       return
     }
 
@@ -289,6 +289,10 @@ export class GuardResponseProcess implements WorldObjectProcess {
     const guard = stateOf<GuardState>(context)
     const player = objectState<PlayerState>(context, WORLD_OBJECT_IDS.player)
     if (!guard.alive || !player || !player.alive) {
+      return
+    }
+    if (((guard as unknown as { knockbackMs?: number }).knockbackMs ?? 0) > 0) {
+      guard.attacking = false
       return
     }
 

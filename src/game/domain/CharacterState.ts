@@ -29,4 +29,8 @@ export type CharacterCombatState = CharacterState & {
   attackSequence?: number
   damageSequence?: number
   lastDamageFromX?: number
+  lastDamageFromY?: number
+  knockbackMs?: number
+  vx?: number
+  vy?: number
 }

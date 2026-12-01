@@ -132,6 +132,26 @@ describe('AccCommandExecutor', () => {
     expect(getMutableWorldObjectState<MutableWorldObjectState>(dagger).equippedBy).toBe(WORLD_OBJECT_IDS.player)
   })
 
+  it('spares the player from impact damage when throwing a held dagger', () => {
+    const state = createInitialWorldState()
+    const dagger = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!
+    const player = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.player)!
+    const daggerState = getMutableWorldObjectState<MutableWorldObjectState>(dagger)
+    const playerState = getMutableWorldObjectState<MutableWorldObjectState>(player)
+    daggerState.x = playerState.x
+    daggerState.y = playerState.y
+    daggerState.equippedBy = WORLD_OBJECT_IDS.player
+    playerState.weaponId = WORLD_OBJECT_IDS.dagger
+
+    executor.execute({ name: 'acc', arguments: ['dagger', 'guard_a'], options: [] }, state)
+    const engine = new TickSimulationEngine(ROOM_PROCESSES)
+    for (let i = 0; i < 30; i++) engine.advance(state, 16.67)
+
+    expect(daggerState.immuneId).toBe(WORLD_OBJECT_IDS.player)
+    expect(playerState.health).toBe(100)
+    expect(playerState.damageSequence).toBeUndefined()
+  })
+
   it('accelerates across simulation ticks', () => {
     const state = createInitialWorldState()
     const dagger = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!

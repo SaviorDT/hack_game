@@ -190,6 +190,7 @@ export function travelThroughExit(state: WorldState, exit: RoomExit, playerId = 
   playerState.vy = 0
   playerState.forceX = 0
   playerState.forceY = 0
+  playerState.knockbackMs = 0
   playerState.thrown = null
   if (to.restoresHealth && typeof playerState.maxHealth === 'number') {
     playerState.health = playerState.maxHealth

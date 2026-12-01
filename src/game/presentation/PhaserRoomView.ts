@@ -1,6 +1,15 @@
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardRecover from '../../assets/game/characters/guard/recover.png'
-import { CombatFeedback } from './CombatFeedback.ts'
+import {
+  CombatFeedback,
+  ATTACK_ANIMATION_DURATION_MS,
+  BLOOD_BURST_DURATION_MS,
+  DAMAGE_FLASH_DURATION_MS,
+  DAMAGE_FLICKER_ALPHA,
+  DAMAGE_FLICKER_INTERVAL_MS,
+  DAMAGE_RED_DURATION_MS,
+  DAMAGE_TINT,
+} from './CombatFeedback.ts'
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
@@ -22,7 +31,17 @@ import { WORLD_OBJECT_IDS, ROOM_LAYOUT, ROOM_NAMES } from '../content/roomConsta
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import { isPlatePressed } from '../domain/PressurePlate.ts'
 import { WorldObjectViewRegistry } from './WorldObjectViewRegistry.ts'
-import { TEXT_COLOR } from './uiTheme.ts'
+import { TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
+
+export {
+  ATTACK_ANIMATION_DURATION_MS,
+  BLOOD_BURST_DURATION_MS,
+  DAMAGE_FLASH_DURATION_MS,
+  DAMAGE_FLICKER_ALPHA,
+  DAMAGE_FLICKER_INTERVAL_MS,
+  DAMAGE_RED_DURATION_MS,
+  DAMAGE_TINT,
+}
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'
 export const GUARD_TEXTURE_KEY = 'guard-idle'
@@ -97,10 +116,6 @@ interface DisplayState {
   angle?: unknown
 }
 
-const HEALTH_BAR_WIDTH = 110
-const HEALTH_BAR_HEIGHT = 12
-const HEALTH_BAR_OFFSET_Y = 100
-
 function displayState(worldObject: WorldObject): DisplayState {
   const state = worldObject.state
   if (typeof state !== 'object' || state === null || Array.isArray(state)) {
@@ -127,13 +142,11 @@ export class PhaserRoomView {
   private scene: Phaser.Scene | undefined
   private readonly combatFeedback = new CombatFeedback()
   private combatParticles: Phaser.GameObjects.Graphics | undefined
-  private healthBars: Phaser.GameObjects.Graphics | undefined
 
   mount(scene: Phaser.Scene, state: WorldState, showRoomTitle = (scene.scene?.key === 'game')): void {
     this.destroy()
 
     this.roomFrame = scene.add.graphics().setDepth(0)
-    this.healthBars = scene.add.graphics().setDepth(4)
     this.combatParticles = scene.add.graphics().setDepth(5)
     drawRoomBackdrop(this.roomFrame)
 
@@ -207,7 +220,6 @@ export class PhaserRoomView {
     this.drawDoors(state)
     this.drawWalls(state)
 
-    this.healthBars?.clear()
     for (const worldObject of state.worldObjects) {
       const registeredView = this.objectViews.get(worldObject.id)
       if (!registeredView) {
@@ -275,8 +287,22 @@ export class PhaserRoomView {
       if (kind === 'plate') {
         this.setTexturePreservingSize(sprite, isPlatePressed(state, worldObject) ? 'plate-pressed' : 'plate')
       }
-      if (kind === 'boss' && typeof sprite.setTint === 'function') {
-        sprite.setTint(BOSS_TINT)
+      const damageAge =
+        this.combatFeedback.damage.get(worldObject.id) ??
+        (equipped && typeof objectState.equippedBy === 'string'
+          ? this.combatFeedback.damage.get(objectState.equippedBy)
+          : undefined)
+      const spriteExt = sprite as Phaser.GameObjects.Image & {
+        setTint?: (color: number) => void
+        clearTint?: () => void
+        setAlpha?: (alpha: number) => void
+      }
+      if (damageAge !== undefined && damageAge < DAMAGE_RED_DURATION_MS) {
+        spriteExt.setTint?.(DAMAGE_TINT)
+      } else if (kind === 'boss') {
+        spriteExt.setTint?.(BOSS_TINT)
+      } else {
+        spriteExt.clearTint?.()
       }
       if ((kind === 'arrow' || kind === 'blade') && typeof sprite.setAngle === 'function') {
         sprite.setAngle(typeof objectState.angle === 'number' ? objectState.angle : 0)
@@ -305,6 +331,12 @@ export class PhaserRoomView {
       sprite.setPosition(renderX, renderY)
       const visible = inCurrentRoom && alive
       sprite.setVisible(visible)
+      if (visible && damageAge !== undefined) {
+        const flickerOff = Math.floor(damageAge / DAMAGE_FLICKER_INTERVAL_MS) % 2 === 1
+        spriteExt.setAlpha?.(flickerOff ? DAMAGE_FLICKER_ALPHA : 1)
+      } else {
+        spriteExt.setAlpha?.(1)
+      }
 
       if (typeof sprite.setFlipX === 'function') {
         sprite.setFlipX(kind === 'arrow' || kind === 'blade' ? false : shouldFlip)
@@ -321,17 +353,7 @@ export class PhaserRoomView {
         sprite.setDisplaySize(dw, dh)
       }
 
-      const hasHealthBar = visible && typeof objectState.maxHealth === 'number' && typeof objectState.health === 'number'
-      let labelOffsetY: number
-
-      if (hasHealthBar) {
-        const barWidth = typeof objectState.width === 'number' ? objectState.width : HEALTH_BAR_WIDTH
-        const offsetY = typeof objectState.height === 'number' ? objectState.height / 2 + 20 : HEALTH_BAR_OFFSET_Y
-        this.drawHealthBar(renderX, renderY, (objectState.health as number) / (objectState.maxHealth as number), barWidth, offsetY)
-        labelOffsetY = offsetY + 4
-      } else {
-        labelOffsetY = effectiveDh / 2 + 4
-      }
+      const labelOffsetY = effectiveDh / 2 + 4
 
       if (label) {
         const objectName = typeof worldObject.metadata.name === 'string'
@@ -350,11 +372,11 @@ export class PhaserRoomView {
               ? holderObj.metadata.name
               : holderObj.id
             const holderLabel = this.labelById.get(holderObj.id)
-            const holderOffsetY = typeof holderState.maxHealth === 'number' && typeof holderState.health === 'number'
-              ? (typeof holderState.height === 'number' ? holderState.height / 2 + 20 : HEALTH_BAR_OFFSET_Y) + 4
-              : (typeof holderState.displayHeight === 'number'
+            const holderDisplayHeight =
+              typeof holderState.displayHeight === 'number'
                 ? holderState.displayHeight
-                : holderObj.metadata.role === 'weapon' ? 72 : 176) / 2 + 4
+                : holderObj.metadata.role === 'weapon' ? 72 : 176
+            const holderOffsetY = holderDisplayHeight / 2 + 4
 
             if (holderLabel) {
               holderLabel
@@ -363,7 +385,7 @@ export class PhaserRoomView {
                 .setPosition(holderX, holderY - holderOffsetY)
                 .setScale(1)
                 .setAlpha(1)
-                .setColor(TEXT_COLOR)
+                .setColor(nameTagColorForHealth(holderState.health, holderState.maxHealth))
             }
 
             label
@@ -387,7 +409,7 @@ export class PhaserRoomView {
           .setPosition(renderX, renderY - labelOffsetY)
           .setScale(1)
           .setAlpha(1)
-          .setColor(TEXT_COLOR)
+          .setColor(nameTagColorForHealth(objectState.health, objectState.maxHealth))
           .setVisible(visible && worldObject.metadata.hidden !== true)
       }
     }
@@ -395,7 +417,6 @@ export class PhaserRoomView {
 
   getOverlayElements(): readonly Phaser.GameObjects.GameObject[] {
     const elements: Phaser.GameObjects.GameObject[] = []
-    if (this.healthBars) elements.push(this.healthBars)
     if (this.roomTitle) elements.push(this.roomTitle)
     for (const label of this.labelById.values()) {
       elements.push(label)
@@ -434,8 +455,6 @@ export class PhaserRoomView {
     this.wallRoomId = undefined
     this.scene = undefined
     this.roomTitle = undefined
-    this.healthBars?.destroy()
-    this.healthBars = undefined
     this.roomFrame = undefined
     this.doorFrame = undefined
   }
@@ -522,22 +541,6 @@ export class PhaserRoomView {
     for (const label of this.doorLabels.slice(exits.length)) {
       label.setVisible(false)
     }
-  }
-
-  private drawHealthBar(
-    x: number,
-    y: number,
-    fraction: number,
-    width: number = HEALTH_BAR_WIDTH,
-    offsetY: number = HEALTH_BAR_OFFSET_Y,
-  ): void {
-    const left = x - width / 2
-    const top = y - offsetY
-    this.healthBars
-      ?.fillStyle(0x333333, 1)
-      .fillRect(left, top, width, HEALTH_BAR_HEIGHT)
-      .fillStyle(0xd6d6d6, 1)
-      .fillRect(left, top, width * Math.max(0, Math.min(1, fraction)), HEALTH_BAR_HEIGHT)
   }
 
   private textureKeyFor(worldObject: WorldObject): string | undefined {

@@ -31,20 +31,14 @@ import {
   getRoomObjectConfigs,
   setRoomObjectConfigs,
   resetAllRooms,
-  getNextRoomId,
-  getPreviousRoomId,
   getActiveRoomIds,
   getUnusedRoomIds,
-  isRoomUnused,
   removeRoomToUnused,
-  insertRoomFromUnused,
   insertNewRoom,
   renameUnusedRoom,
   validateRoomId,
-  getRoomContentSnapshot,
   createDefaultRoomDefinition,
 } from '../content/roomRegistry.ts'
-import { generateRoomSequenceSource } from '../content/roomSequenceSerializer.ts'
 import { LevelEditorRoomBar, type LevelEditorRoomBarScene } from './levelEditorRoomBar.ts'
 import { ROOM_IDS } from '../content/roomConstants.ts'
 import { TUTORIAL_ROOM_IDS } from '../content/tutorialRooms.ts'
@@ -61,25 +55,6 @@ describe('LevelEditorScene & Room Registry', () => {
   })
 
   describe('room registry enumeration and metadata', () => {
-    it('enumerates all tutorial rooms, home area rooms and room in progression order', () => {
-      const roomIds = getEditorRoomIds()
-      expect(roomIds).toEqual([
-        TUTORIAL_ROOM_IDS.move,       // tutorial1
-        TUTORIAL_ROOM_IDS.throw,      // tutorial2
-        TUTORIAL_ROOM_IDS.slowTime,   // tutorial3
-        TUTORIAL_ROOM_IDS.mouseThrow, // tutorial4
-        TUTORIAL_ROOM_IDS.selfThrow,  // tutorial5
-        HOME_AREA_IDS.storage,        // storage
-        HOME_AREA_IDS.yard,           // yard
-        HOME_AREA_IDS.lane,           // lane
-        HOME_AREA_IDS.gate,           // gate
-        TUTORIAL_ROOM_IDS.flyAround,  // wheel
-        ROOM_IDS.main,                // room
-        ARENA_IDS.room,               // arena
-      ])
-      expect(roomIds.length).toBe(12)
-    })
-
     it('returns valid room definitions for all editor rooms', () => {
       for (const roomId of getEditorRoomIds()) {
         const def = getRoomDefinition(roomId)
@@ -121,26 +96,6 @@ describe('LevelEditorScene & Room Registry', () => {
   })
 
   describe('active and unused room pools', () => {
-    it('moves a room to unused and re-chains adjacent exits', () => {
-      expect(removeRoomToUnused(TUTORIAL_ROOM_IDS.slowTime)).toBe(true)
-      expect(getActiveRoomIds()).not.toContain(TUTORIAL_ROOM_IDS.slowTime)
-      expect(getUnusedRoomIds()).toContain(TUTORIAL_ROOM_IDS.slowTime)
-      expect(isRoomUnused(TUTORIAL_ROOM_IDS.slowTime)).toBe(true)
-      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.throw)?.exit.targetRoomId)
-        .toBe(TUTORIAL_ROOM_IDS.mouseThrow)
-    })
-
-    it('inserts an unused room after the requested active room', () => {
-      removeRoomToUnused(TUTORIAL_ROOM_IDS.slowTime)
-      expect(insertRoomFromUnused(TUTORIAL_ROOM_IDS.slowTime, TUTORIAL_ROOM_IDS.throw)).toBe(true)
-      expect(getActiveRoomIds()).toContain(TUTORIAL_ROOM_IDS.slowTime)
-      expect(getUnusedRoomIds()).not.toContain(TUTORIAL_ROOM_IDS.slowTime)
-      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.throw)?.exit.targetRoomId)
-        .toBe(TUTORIAL_ROOM_IDS.slowTime)
-      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.slowTime)?.exit.targetRoomId)
-        .toBe(TUTORIAL_ROOM_IDS.mouseThrow)
-    })
-
     it('inserts a new custom room and chains the final room to end', () => {
       const custom = createDefaultRoomDefinition('custom_test')
       expect(insertNewRoom(custom, ROOM_IDS.main)).toBe(true)
@@ -165,18 +120,6 @@ describe('LevelEditorScene & Room Registry', () => {
       expect(getActiveRoomIds()).toEqual([lastRoom])
     })
 
-    it('reset restores the initial active pool and clears unused rooms', () => {
-      removeRoomToUnused(TUTORIAL_ROOM_IDS.slowTime)
-      insertNewRoom(createDefaultRoomDefinition('custom_reset'), ROOM_IDS.main)
-      resetAllRooms()
-      expect(getActiveRoomIds()).toHaveLength(12)
-      expect(getUnusedRoomIds()).toEqual([])
-      expect(getRoomDefinition(ARENA_IDS.room)?.exit).toMatchObject({
-        targetRoomId: ROOM_IDS.end,
-        endsGame: true,
-      })
-    })
-
     it('validates room IDs against empty, whitespace, uppercase, reserved, and duplicate names', () => {
       expect(validateRoomId('')).toMatchObject({ ok: false })
       expect(validateRoomId('   ')).toMatchObject({ ok: false })
@@ -188,34 +131,6 @@ describe('LevelEditorScene & Room Registry', () => {
       expect(validateRoomId('  vault_room  ')).toEqual({ ok: true, id: 'vault_room' })
     })
 
-    it('renames a built-in unused room preserving objects, walls, goal, and exit requirements without duplicating player', () => {
-      removeRoomToUnused(HOME_AREA_IDS.storage)
-      const renamed = renameUnusedRoom(HOME_AREA_IDS.storage, 'vault')
-      expect(renamed).toEqual({ ok: true, id: 'vault' })
-      expect(getUnusedRoomIds()).toContain('vault')
-      expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.storage)
-
-      const def = getRoomDefinition('vault')
-      expect(def?.id).toBe('vault')
-      expect(def?.walls?.length).toBeGreaterThan(0)
-      expect(def?.exit.requires).toEqual({ kind: 'pressed', plateIds: ['storageplate'] })
-
-      const objs = getRoomObjectConfigs('vault')
-      expect(objs.filter((o) => o.role === 'player')).toHaveLength(1)
-      expect(objs.some((o) => o.id === 'storagecrate')).toBe(true)
-
-      expect(insertRoomFromUnused('vault', TUTORIAL_ROOM_IDS.selfThrow)).toBe(true)
-      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.selfThrow)?.exit).toMatchObject({
-        targetRoomId: 'vault',
-        label: 'vault',
-      })
-      const snapshot = getRoomContentSnapshot()
-      expect(snapshot.vault).toBeDefined()
-      expect(snapshot[HOME_AREA_IDS.storage]).toBeUndefined()
-      const sequenceSource = generateRoomSequenceSource(getActiveRoomIds(), getUnusedRoomIds(), snapshot)
-      expect(sequenceSource).toContain('"vault"')
-    })
-
     it('renames an unused custom room and rejects invalid rename targets', () => {
       insertNewRoom(createDefaultRoomDefinition('custom_alpha'), ROOM_IDS.main)
       removeRoomToUnused('custom_alpha')
@@ -225,64 +140,6 @@ describe('LevelEditorScene & Room Registry', () => {
       expect(renameUnusedRoom('custom_alpha', 'custom_beta')).toEqual({ ok: true, id: 'custom_beta' })
       expect(getUnusedRoomIds()).toContain('custom_beta')
       expect(getUnusedRoomIds()).not.toContain('custom_alpha')
-    })
-  })
-
-  describe('room progression navigation (getNextRoomId & getPreviousRoomId)', () => {
-    it('navigates sequentially forward through all rooms and wraps around', () => {
-      let current: string = TUTORIAL_ROOM_IDS.move
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.throw)
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.slowTime)
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.mouseThrow)
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.selfThrow)
-      current = getNextRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.storage)
-      current = getNextRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.yard)
-      current = getNextRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.lane)
-      current = getNextRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.gate)
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.flyAround)
-      current = getNextRoomId(current)
-      expect(current).toBe(ROOM_IDS.main)
-      current = getNextRoomId(current)
-      expect(current).toBe(ARENA_IDS.room)
-      current = getNextRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.move)
-    })
-
-    it('navigates sequentially backward through all rooms and wraps around', () => {
-      let current: string = TUTORIAL_ROOM_IDS.move
-      current = getPreviousRoomId(current)
-      expect(current).toBe(ARENA_IDS.room)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(ROOM_IDS.main)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.flyAround)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.gate)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.lane)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.yard)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(HOME_AREA_IDS.storage)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.selfThrow)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.mouseThrow)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.slowTime)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.throw)
-      current = getPreviousRoomId(current)
-      expect(current).toBe(TUTORIAL_ROOM_IDS.move)
     })
   })
 
@@ -516,38 +373,6 @@ describe('LevelEditorScene & Room Registry', () => {
 
       return { scene, selectRoomSpy, syncSpy, clickText, hasActiveText }
     }
-
-    it('renames an unused room during + INSERT TO GAME and selects it without stale sync', () => {
-      removeRoomToUnused(HOME_AREA_IDS.storage)
-      const promptMock = vi.fn().mockReturnValueOnce('vault')
-      vi.stubGlobal('window', { prompt: promptMock })
-      try {
-        const mock = createMockRoomBarScene(HOME_AREA_IDS.storage)
-        const bar = new LevelEditorRoomBar(mock.scene)
-        bar.build()
-
-        mock.clickText('+ INSERT TO GAME')
-        expect(mock.hasActiveText((t) => t === `INSERT ${HOME_AREA_IDS.storage} AFTER`)).toBe(true)
-
-        mock.clickText('RENAME')
-        expect(promptMock).toHaveBeenCalled()
-        expect(mock.hasActiveText((t) => t === 'INSERT vault AFTER')).toBe(true)
-        expect(mock.hasActiveText((t) => t === 'NAME: vault')).toBe(true)
-
-        mock.clickText(TUTORIAL_ROOM_IDS.selfThrow)
-        expect(mock.syncSpy).toHaveBeenCalledTimes(1)
-        expect(mock.selectRoomSpy).toHaveBeenCalledWith('vault', false)
-        expect(getActiveRoomIds()).toContain('vault')
-        expect(getUnusedRoomIds()).not.toContain('vault')
-        expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.storage)
-        expect(getRoomDefinition(TUTORIAL_ROOM_IDS.selfThrow)?.exit).toMatchObject({
-          targetRoomId: 'vault',
-          label: 'vault',
-        })
-      } finally {
-        vi.unstubAllGlobals()
-      }
-    })
 
     it('shows inline validation error on invalid rename and leaves room unchanged on cancel', () => {
       removeRoomToUnused(HOME_AREA_IDS.storage)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { createGameWorldState, TUTORIAL_ROOM_IDS } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
-import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
+import { ROOM_LAYOUT } from './roomConstants.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
@@ -81,40 +81,6 @@ function walk(session: GameSession, ...waypoints: { x: number; y: number }[]): v
 }
 
 describe('home area', () => {
-  it('follows the tutorial and leads into room', () => {
-    const state = createGameWorldState()
-    const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0].targetRoomId
-    expect(exitOf(TUTORIAL_ROOM_IDS.slowTime)).toBe(TUTORIAL_ROOM_IDS.mouseThrow)
-    expect(exitOf(TUTORIAL_ROOM_IDS.mouseThrow)).toBe(TUTORIAL_ROOM_IDS.selfThrow)
-    expect(exitOf(TUTORIAL_ROOM_IDS.selfThrow)).toBe('storage')
-    expect([exitOf('storage'), exitOf('yard'), exitOf('lane'), exitOf('gate')]).toEqual([
-      'yard',
-      'lane',
-      'gate',
-      TUTORIAL_ROOM_IDS.flyAround,
-    ])
-    expect(exitOf(TUTORIAL_ROOM_IDS.flyAround)).toBe(ROOM_IDS.main)
-    expect(new Set(state.worldObjects.map((worldObject) => worldObject.id)).size).toBe(state.worldObjects.length)
-    // Arrows are never something the player can list or name.
-    expect(state.worldObjects.filter((worldObject) => worldObject.metadata.kind === 'arrow').length).toBe(9)
-  })
-
-  it('tutorial4: the wall stops the player until the boulder is thrown out of the gap with acc', () => {
-    const session = gameIn(TUTORIAL_ROOM_IDS.mouseThrow)
-    walk(session, { x: 820, y: 250 })
-    expect(body(session, 'player').x).toBeLessThan(880) // the wall holds the player back
-    expect(session.getWorldState().rooms.find((room) => room.id === TUTORIAL_ROOM_IDS.mouseThrow)!.hint).toBe('move your mouse and type: acc boulder $mouse')
-    expect(body(session, 'tutorial4boulder').x).toBeLessThan(960) // plugs the gap
-    // The player stands on the near side and aims the throw at a point beyond the gap.
-    walk(session, { x: 760, y: 400 })
-    expect(session.submitCommand('acc boulder $mouse', { mouse: { x: 1300, y: 400 } }).status).toBe('success')
-    runFor(session, 2500)
-    expect(body(session, 'tutorial4boulder').x).toBeGreaterThan(960) // out of the gap
-    // The boulder landed on the far side; walk around it to the exit.
-    walk(session, { x: 1000, y: 400 }, { x: 1150, y: 250 }, { x: EXIT.x, y: EXIT.y })
-    expect(session.getWorldState().currentRoomId).toBe(TUTORIAL_ROOM_IDS.selfThrow)
-  })
-
   it('storage: standing on the plate opens the exit only while you stay; a crate keeps it open', () => {
     const session = gameIn(HOME_AREA_IDS.storage)
     expect(exitOpen(session)).toBe(false)

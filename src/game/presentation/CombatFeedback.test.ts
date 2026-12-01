@@ -9,6 +9,9 @@ import {
   DAMAGE_TINT,
   PLAYER_DEAD_TEXTURE_KEY,
   PLAYER_DEATH_DURATION_MS,
+  ENEMY_DEATH_PARTICLE_CONFIG,
+  ENEMY_DEATH_TIMING_CONFIG,
+  DEATH_CAMERA_SHAKE_CONFIG,
 } from './CombatFeedback.ts'
 import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
 import { CombatService } from '../domain/CombatService.ts'
@@ -145,5 +148,160 @@ describe('CombatFeedback', () => {
     player.alive = true
     feedback.update(state, 16)
     expect(feedback.getPlayerDeathView()).toBeUndefined()
+  })
+
+  it('knocks back defeated guards, archers, and target dummies before shattering into particles and queuing micro-shake', () => {
+    expect(ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs).toBeGreaterThan(0)
+    expect(ENEMY_DEATH_TIMING_CONFIG.standardKnockbackDistance).toBeGreaterThan(0)
+    expect(ENEMY_DEATH_PARTICLE_CONFIG.standardDurationMs).toBeGreaterThan(0)
+    expect(DEATH_CAMERA_SHAKE_CONFIG.standardKill.intensity).toBeGreaterThan(0)
+
+    const { state, feedback } = setup()
+    const archer = new BasicWorldObject(
+      'archer1',
+      state.currentRoomId ?? 'room',
+      { name: 'archer', role: 'enemy', kind: 'archer' },
+      [],
+      { x: 600, y: 300, width: 110, height: 160, displayWidth: 176, displayHeight: 176, health: 30, maxHealth: 100, alive: true, facing: 'left' } as never,
+    )
+    const dummy = new BasicWorldObject(
+      'dummy2',
+      state.currentRoomId ?? 'room',
+      { name: 'dummy', role: 'object', kind: 'dummy' },
+      [],
+      { x: 800, y: 300, width: 110, height: 160, displayWidth: 176, displayHeight: 176, health: 20, maxHealth: 100, alive: true, facing: 'left' } as never,
+    )
+    state.worldObjects.push(archer, dummy)
+    feedback.update(state)
+
+    applyDamage(archer, 50, { fromX: 500, fromY: 300 })
+    applyDamage(dummy, 50, { fromX: 700, fromY: 300 })
+    state.simulationTick += 1
+    feedback.update(state)
+
+    expect(feedback.getEnemyDeathView('archer1')).toBeDefined()
+    expect(feedback.getEnemyDeathView('dummy2')).toBeDefined()
+    expect(feedback.shatterParticles).toHaveLength(0)
+
+    const shakes = feedback.consumeCameraShakes()
+    expect(shakes).toHaveLength(2)
+    expect(shakes[0].intensity).toBe(DEATH_CAMERA_SHAKE_CONFIG.standardKill.intensity)
+    expect(feedback.consumeCameraShakes()).toHaveLength(0)
+
+    // Mid-knockback: still visible and displaced away from damage source
+    const halfTicks = Math.max(1, Math.floor((ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs / 2) / SIMULATION_TICK_MS))
+    state.simulationTick += halfTicks
+    feedback.update(state)
+    expect(feedback.getEnemyDeathView('archer1')!.x).toBeGreaterThan(600)
+    expect(feedback.getEnemyDeathView('dummy2')!.x).toBeGreaterThan(800)
+
+    // Complete knockback -> breaks into shatter particles
+    const remainingTicks = Math.ceil(ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs / SIMULATION_TICK_MS)
+    state.simulationTick += remainingTicks
+    feedback.update(state)
+    expect(feedback.getEnemyDeathView('archer1')).toBeUndefined()
+    expect(feedback.getEnemyDeathView('dummy2')).toBeUndefined()
+    expect(feedback.shatterParticles.length).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.standardCount * 2)
+
+    // Shatter particles expire after standardDurationMs
+    state.simulationTick += Math.ceil(ENEMY_DEATH_PARTICLE_CONFIG.standardDurationMs / SIMULATION_TICK_MS) + 1
+    feedback.update(state)
+    expect(feedback.shatterParticles).toHaveLength(0)
+  })
+
+  it('scales shatter particle sizes when ENEMY_DEATH_PARTICLE_CONFIG.particleSize is adjusted', () => {
+    const originalSize = ENEMY_DEATH_PARTICLE_CONFIG.particleSize
+    try {
+      const { state, feedback } = setup()
+      ENEMY_DEATH_PARTICLE_CONFIG.particleSize = originalSize * 2
+      const guardObj = state.worldObjects.find((o) => o.id === 'guard_a')!
+      const guardState = guardObj.state as CharacterCombatState
+      applyDamage(guardObj, 999, { fromX: guardState.x - 50, fromY: guardState.y })
+      expect(guardState.alive).toBe(false)
+
+      state.simulationTick += 1
+      feedback.update(state)
+      state.simulationTick += Math.ceil(ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs / SIMULATION_TICK_MS) + 1
+      feedback.update(state)
+
+      expect(feedback.shatterParticles.length).toBeGreaterThan(0)
+      const maxSize = Math.max(...feedback.shatterParticles.map((p) => p.size))
+      expect(maxSize).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.particleSize)
+    } finally {
+      ENEMY_DEATH_PARTICLE_CONFIG.particleSize = originalSize
+    }
+  })
+
+  it('runs a multi-stage overload sequence with staggered bursts and stronger camera shake for Boss deaths', () => {
+    expect(ENEMY_DEATH_TIMING_CONFIG.bossShudderMs).toBeGreaterThan(0)
+    expect(DEATH_CAMERA_SHAKE_CONFIG.bossShatter.intensity).toBeGreaterThan(DEATH_CAMERA_SHAKE_CONFIG.standardKill.intensity)
+
+    const { state, feedback } = setup()
+    const boss = new BasicWorldObject(
+      'warden',
+      state.currentRoomId ?? 'room',
+      { name: 'warden', role: 'enemy', kind: 'boss' },
+      [],
+      { x: 1000, y: 400, width: 165, height: 240, displayWidth: 264, displayHeight: 264, health: 40, maxHealth: 300, alive: true, facing: 'left' } as never,
+    )
+    state.worldObjects.push(boss)
+    feedback.update(state)
+
+    applyDamage(boss, 100, { fromX: 900, fromY: 400 })
+    state.simulationTick += 1
+    feedback.update(state)
+
+    const initialShakes = feedback.consumeCameraShakes()
+    expect(initialShakes).toHaveLength(1)
+    expect(initialShakes[0].intensity).toBe(DEATH_CAMERA_SHAKE_CONFIG.bossKillHit.intensity)
+
+    // Advance into overload shudder phase
+    const intoShudderTicks = Math.ceil((ENEMY_DEATH_TIMING_CONFIG.bossKnockbackMs + ENEMY_DEATH_TIMING_CONFIG.bossShudderMs / 2) / SIMULATION_TICK_MS)
+    state.simulationTick += intoShudderTicks
+    feedback.update(state)
+
+    const shudderView = feedback.getEnemyDeathView('warden')
+    expect(shudderView).toBeDefined()
+    expect(shudderView!.isOverloading).toBe(true)
+    expect(feedback.bursts.length).toBeGreaterThan(1)
+
+    // Advance past full Boss death duration -> dramatic shatter + stronger shake
+    const finishTicks = Math.ceil(ENEMY_DEATH_TIMING_CONFIG.bossShudderMs / SIMULATION_TICK_MS) + 2
+    state.simulationTick += finishTicks
+    feedback.update(state)
+
+    expect(feedback.getEnemyDeathView('warden')).toBeUndefined()
+    expect(feedback.shatterParticles.length).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.bossCount)
+    const shatterShakes = feedback.consumeCameraShakes()
+    expect(shatterShakes.some((s) => s.intensity === DEATH_CAMERA_SHAKE_CONFIG.bossShatter.intensity)).toBe(true)
+  })
+
+  it('does not replay death feedback for already-dead enemies in loaded saves, and clears on reset or revive', () => {
+    const { state, guard, feedback } = setup()
+    guard.alive = false
+    guard.health = 0
+
+    const freshFeedback = new CombatFeedback()
+    freshFeedback.update(state)
+    expect(freshFeedback.getEnemyDeathView('guard_a')).toBeUndefined()
+    expect(freshFeedback.shatterParticles).toHaveLength(0)
+    expect(freshFeedback.consumeCameraShakes()).toHaveLength(0)
+
+    // Reviving clears any active death state; clear() empties particles and shakes
+    guard.alive = true
+    guard.health = 100
+    feedback.update(state)
+    applyDamage(state.worldObjects.find((o) => o.id === 'guard_a')!, 200, { fromX: guard.x - 20, fromY: guard.y })
+    state.simulationTick += 1
+    feedback.update(state)
+    expect(feedback.getEnemyDeathView('guard_a')).toBeDefined()
+
+    guard.alive = true
+    feedback.update(state)
+    expect(feedback.getEnemyDeathView('guard_a')).toBeUndefined()
+
+    feedback.clear()
+    expect(feedback.shatterParticles).toHaveLength(0)
+    expect(feedback.consumeCameraShakes()).toHaveLength(0)
   })
 })

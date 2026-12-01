@@ -62,6 +62,8 @@ export function applyDamage(target: WorldObject, damage: number, source: DamageS
   state.damageSequence = (state.damageSequence ?? 0) + 1
   state.lastDamageFromX = source.fromX
   state.lastDamageFromY = source.fromY
+  if (typeof source.dirX === 'number') state.lastDamageDirX = source.dirX
+  if (typeof source.dirY === 'number') state.lastDamageDirY = source.dirY
 
   if (state.alive && CHARACTER_ROLES.includes(String(target.metadata.role))) {
     const { nx, ny } = knockbackDirection(state, source)

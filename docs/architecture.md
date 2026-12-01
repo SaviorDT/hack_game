@@ -290,6 +290,13 @@ Once ready, `PhaserGameOutcomePanel` shows the `[RESET]` and `[TITLE]` choices b
 - **Default selection**: `[RESET]`.
 - **Effect**: `[RESET]` restarts the scene with `resumeFromSave: true` and falls back to a fresh room start when no usable save exists. `[TITLE]` starts `TitleScene` directly and leaves the Save Slot untouched.
 
+### Enemy Death Feedback
+
+When a hostile enemy (`guard`, `archer`, `boss`) or Target Dummy (`dummy`) transitions from `alive: true` to `alive: false` in the current room, `CombatFeedback` and `PhaserRoomView` play a game-time-synchronized death sequence (centralized in `presentation/deathFeedbackConstants.ts`, reusing `ShapeCollisionWorld`-resolved knockback via `stepDeathKnockback`):
+- **Knockback & Flash**: The defeated entity stays visible while knocking back away from `(lastDamageFromX, lastDamageFromY)` (with `lastDamageDirX`/`lastDamageDirY` fallback recorded in `Damage.ts`), flashing `DAMAGE_TINT` and flickering (suppressed in Command Mode) while hiding its overhead name tag immediately.
+- **Boss Overload Sequence (`kind: 'boss'`)**: After knockback, the Boss shudders in place with alternating white-hot/red overload flash and staggered blood bursts before shattering.
+- **Particle Shatter & World-Camera Micro-Shake**: Once knockback/shudder completes, the sprite hides and breaks into pixel-snapped `DeathParticle` shards rendered on `combatParticles` (`ENEMY_DEATH_PARTICLE_CONFIG.particleSize` and `bossSizeMultiplier` are directly adjustable). Kills queue `CameraShakeRequest`s triggered on `cameras.main` only (`DEATH_CAMERA_SHAKE_CONFIG`), keeping `uiCamera` HUD and command overlays unshaken. Observing an already-dead enemy in a loaded save never replays death effects.
+
 ## Class Relationships
 
 ```mermaid
@@ -366,7 +373,7 @@ src/
   commands/     mvConstants.ts, mvSerializer.ts, CommandSubmissionService.ts, CommandRegistry.ts, RegisteredCommandRegistry.ts, CommandParser.ts, VirtualCommandParser.ts, CommandRequirement.ts, CommandRequirementChecker.ts, EveryCommandRequirementChecker.ts, ParsedCommand.ts, CommandHistory.ts, CommandFeedback.ts, CommandResult.ts, executors/{base.ts, acc.ts, ls.ts, mv.ts, commandHelpers.ts}
   simulation/   SimulationClock.ts, SimulationEngine.ts, RealtimeSimulationClock.ts, TickSimulationEngine.ts, tickConstants.ts, PhysicsWorld.ts, Drive.ts, MvDrive.ts, physicsConstants.ts, physicsSerializer.ts, ContactResolver.ts, room/{RoomProcesses.ts, RangedProcesses.ts, BossProcesses.ts, MeleePreAttack.ts}
   persistence/  SaveSnapshot.ts, SaveRepository.ts, LocalStorageSaveRepository.ts, WorldStateCodec.ts, JsonWorldStateCodec.ts
-  presentation/ GameOverMenu.ts, InlineCommandInputView.ts, FeedbackView.ts, PhaserFeedbackView.ts, PhaserRoomView.ts, PhaserGameOutcomePanel.ts, PhaserGameHud.ts, MacroIndicatorView.ts, uiTheme.ts, uiTransitions.ts, InputBindings.ts, WorldObjectViewRegistry.ts
+  presentation/ GameOverMenu.ts, InlineCommandInputView.ts, FeedbackView.ts, PhaserFeedbackView.ts, PhaserRoomView.ts, CombatFeedback.ts, deathFeedbackConstants.ts, PhaserGameOutcomePanel.ts, PhaserGameHud.ts, MacroIndicatorView.ts, uiTheme.ts, uiTransitions.ts, InputBindings.ts, WorldObjectViewRegistry.ts
 assets/         fonts/, ui/, characters/{player, guard, archer}/, items/{weapons/, arrow.png}, objects/{boulder, crate, plate, plate-pressed}.png
 docs/           architecture.md, adr/0001..0016
 ```

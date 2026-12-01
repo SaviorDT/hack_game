@@ -30,6 +30,8 @@ export type CharacterCombatState = CharacterState & {
   damageSequence?: number
   lastDamageFromX?: number
   lastDamageFromY?: number
+  lastDamageDirX?: number
+  lastDamageDirY?: number
   knockbackMs?: number
   /** Remaining game-time ms in the current pre-attack wind-up, when > 0. */
   preAttackRemainingMs?: number

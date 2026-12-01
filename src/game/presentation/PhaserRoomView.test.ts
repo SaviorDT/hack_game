@@ -11,9 +11,13 @@ import {
   PLAYER_DEAD_TEXTURE_KEY,
   PLAYER_DEATH_DURATION_MS,
   PLAYER_TEXTURE_KEY,
+  ENEMY_DEATH_PARTICLE_CONFIG,
+  ENEMY_DEATH_TIMING_CONFIG,
+  DEATH_CAMERA_SHAKE_CONFIG,
   computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
-import { DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
+import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
+import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
 import { CombatService } from '../domain/CombatService.ts'
 import { NAME_TAG_FULL_HEALTH_COLOR, NAME_TAG_LOW_HEALTH_COLOR, TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
@@ -86,30 +90,41 @@ interface MockGraphics {
   strokeRect(): MockGraphics
   lineBetween(): MockGraphics
   fillStyle(): MockGraphics
-  fillRect(): MockGraphics
+  fillRect(x?: number, y?: number, w?: number, h?: number): MockGraphics
   clear(): MockGraphics
   setVisible(v: boolean): MockGraphics
   destroy(): void
+  fillRectCalls: Array<{ x: number; y: number; w: number; h: number }>
 }
 
 function createMockScene() {
   const images: MockImage[] = []
   const texts: MockText[] = []
   const graphics: MockGraphics[] = []
+  const shakeCalls: Array<{ durationMs: number; intensity: number; force?: boolean }> = []
 
   const mockScene = {
+    cameras: {
+      main: {
+        shake(durationMs = 0, intensity = 0, force?: boolean) {
+          shakeCalls.push({ durationMs, intensity, force })
+        },
+      },
+    },
     add: {
       graphics: (): MockGraphics => {
+        const fillRectCalls: Array<{ x: number; y: number; w: number; h: number }> = []
         const g: MockGraphics = {
           depth: 0,
           visible: true,
+          fillRectCalls,
           setDepth(d: number) { g.depth = d; return g },
           lineStyle() { return g },
           strokeRect() { return g },
           lineBetween() { return g },
           fillStyle() { return g },
-          fillRect() { return g },
-          clear() { return g },
+          fillRect(x = 0, y = 0, w = 0, h = 0) { fillRectCalls.push({ x, y, w, h }); return g },
+          clear() { fillRectCalls.length = 0; return g },
           setVisible(v: boolean) { g.visible = v; return g },
           destroy() { },
         }
@@ -182,7 +197,7 @@ function createMockScene() {
     },
   } as unknown as Phaser.Scene
 
-  return { mockScene, images, texts, graphics }
+  return { mockScene, images, texts, graphics, shakeCalls }
 }
 
 describe('PhaserRoomView', () => {
@@ -685,5 +700,74 @@ describe('PhaserRoomView', () => {
     view.update(state)
     expect(playerImage.texture.key).toBe(PLAYER_TEXTURE_KEY)
     expect(hackerLabel.visible).toBe(true)
+  })
+
+  it('keeps defeated enemy visible with knockback, damage tint, hidden label, and camera shake before shattering into particles', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, texts, graphics, shakeCalls } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+
+    const guard = state.worldObjects.find(o => o.id === 'guard_a')!
+    const guardState = guard.state as { x: number; y: number; health: number; alive: boolean }
+    const guardImage = images[state.worldObjects.indexOf(guard)]
+    const guardLabel = texts[state.worldObjects.indexOf(guard)]
+    const combatParticles = graphics[1]
+    const startX = guardState.x
+
+    applyDamage(guard, 999, { fromX: startX - 50, fromY: guardState.y })
+    state.simulationTick += 1
+    view.update(state)
+
+    expect(guardImage.visible).toBe(true)
+    expect(guardImage.tint).toBe(DAMAGE_TINT)
+    expect(guardLabel.visible).toBe(false)
+    expect(shakeCalls).toHaveLength(1)
+    expect(shakeCalls[0].intensity).toBe(DEATH_CAMERA_SHAKE_CONFIG.standardKill.intensity)
+
+    const halfTicks = Math.max(1, Math.floor((ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs / 2) / SIMULATION_TICK_MS))
+    state.simulationTick += halfTicks
+    view.update(state)
+    expect(guardImage.visible).toBe(true)
+    expect(guardImage.x).toBeGreaterThan(startX)
+
+    const endTicks = Math.ceil(ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs / SIMULATION_TICK_MS)
+    state.simulationTick += endTicks
+    view.update(state)
+    expect(guardImage.visible).toBe(false)
+    expect(combatParticles.fillRectCalls.length).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.standardCount)
+  })
+
+  it('renders boss overload shudder and stronger shatter camera shake before dispersing into particles', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, graphics, shakeCalls } = createMockScene()
+    const state = createInitialWorldState([
+      { id: 'player', role: 'player', x: 250, y: 420, displayWidth: 94, displayHeight: 94, maxHealth: 100 },
+      { id: 'warden', role: 'enemy', kind: 'boss', x: 1000, y: 420, displayWidth: 264, displayHeight: 264, maxHealth: 300 },
+    ])
+    view.mount(mockScene, state)
+
+    const boss = state.worldObjects.find(o => o.id === 'warden') as BasicWorldObject
+    const bossImage = images[state.worldObjects.indexOf(boss)]
+    const combatParticles = graphics[1]
+
+    applyDamage(boss, 500, { fromX: 900, fromY: 420 })
+    state.simulationTick += 1
+    view.update(state)
+    expect(shakeCalls).toHaveLength(1)
+    expect(shakeCalls[0].intensity).toBe(DEATH_CAMERA_SHAKE_CONFIG.bossKillHit.intensity)
+
+    const overloadTicks = Math.ceil((ENEMY_DEATH_TIMING_CONFIG.bossKnockbackMs + ENEMY_DEATH_TIMING_CONFIG.bossShudderMs / 2) / SIMULATION_TICK_MS)
+    state.simulationTick += overloadTicks
+    view.update(state)
+    expect(bossImage.visible).toBe(true)
+    expect(bossImage.tint).toBeDefined()
+
+    const finishTicks = Math.ceil(ENEMY_DEATH_TIMING_CONFIG.bossShudderMs / SIMULATION_TICK_MS) + 2
+    state.simulationTick += finishTicks
+    view.update(state)
+    expect(bossImage.visible).toBe(false)
+    expect(combatParticles.fillRectCalls.length).toBeGreaterThanOrEqual(ENEMY_DEATH_PARTICLE_CONFIG.bossCount)
+    expect(shakeCalls.some(c => c.intensity === DEATH_CAMERA_SHAKE_CONFIG.bossShatter.intensity)).toBe(true)
   })
 })

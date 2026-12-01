@@ -65,4 +65,14 @@ describe('applyDamage', () => {
     expect(state.vx).toBe(0)
     expect(state.knockbackMs).toBeUndefined()
   })
+
+  it('records damage direction when provided for dead-center lethal hits', () => {
+    const dummy = character('dummy2', 'object', 200, 100, { kind: 'dummy' })
+    const state = getMutableWorldObjectState<CharacterCombatState>(dummy)
+
+    expect(applyDamage(dummy, 200, { fromX: 200, fromY: 100, dirX: 300, dirY: -400 })).toBe(true)
+    expect(state.alive).toBe(false)
+    expect(state.lastDamageDirX).toBe(300)
+    expect(state.lastDamageDirY).toBe(-400)
+  })
 })

@@ -12,6 +12,9 @@ import {
   DAMAGE_TINT,
   PLAYER_DEAD_TEXTURE_KEY,
   PLAYER_DEATH_DURATION_MS,
+  ENEMY_DEATH_PARTICLE_CONFIG,
+  ENEMY_DEATH_TIMING_CONFIG,
+  DEATH_CAMERA_SHAKE_CONFIG,
 } from './CombatFeedback.ts'
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
@@ -38,6 +41,7 @@ import { isExitOpen } from '../domain/RoomTravel.ts'
 import { isPlatePressed } from '../domain/PressurePlate.ts'
 import { WorldObjectViewRegistry } from './WorldObjectViewRegistry.ts'
 import { TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
+import { SIMULATION_TICK_MS } from '../simulation/tickConstants.ts'
 
 export {
   ATTACK_ANIMATION_DURATION_MS,
@@ -49,6 +53,9 @@ export {
   DAMAGE_TINT,
   PLAYER_DEAD_TEXTURE_KEY,
   PLAYER_DEATH_DURATION_MS,
+  ENEMY_DEATH_PARTICLE_CONFIG,
+  ENEMY_DEATH_TIMING_CONFIG,
+  DEATH_CAMERA_SHAKE_CONFIG,
 }
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'
@@ -224,6 +231,11 @@ export class PhaserRoomView {
   ): void {
     this.combatFeedback.update(state, endedDeltaMs)
     const playerDeathView = this.combatFeedback.getPlayerDeathView()
+    for (const shake of this.combatFeedback.consumeCameraShakes()) {
+      if (shake.roomId === state.currentRoomId) {
+        this.scene?.cameras?.main?.shake?.(shake.durationMs, shake.intensity, true)
+      }
+    }
     this.combatParticles?.clear()
     for (const burst of this.combatFeedback.bursts) {
       if (burst.roomId !== state.currentRoomId) continue
@@ -236,6 +248,14 @@ export class PhaserRoomView {
         this.combatParticles?.fillStyle(i % 2 ? 0xa82f40 : 0xe3595b, 1 - t)
           .fillRect(x, y, i % 3 === 0 ? 6 : 3, i % 3 === 0 ? 6 : 3)
       }
+    }
+    const snap = ENEMY_DEATH_PARTICLE_CONFIG.gridSnapPx
+    for (const particle of this.combatFeedback.shatterParticles) {
+      if (particle.roomId !== state.currentRoomId) continue
+      const t = Math.min(1, particle.ageMs / particle.durationMs)
+      const px = Math.round((particle.x - particle.size / 2) / snap) * snap
+      const py = Math.round((particle.y - particle.size / 2) / snap) * snap
+      this.combatParticles?.fillStyle(particle.color, 1 - t).fillRect(px, py, particle.size, particle.size)
     }
     const currentRoom = state.rooms.find((room) => room.id === state.currentRoomId)
     this.roomTitle?.setText(currentRoom ? ROOM_NAMES[currentRoom.id] ?? currentRoom.id : 'NO ROOM')
@@ -267,9 +287,14 @@ export class PhaserRoomView {
       let shouldFlip = objectState.flipX === true || objectState.facing === 'left'
       let holderAlive = true
       const isDefeatedPlayer = worldObject.metadata.role === 'player' && !alive && playerDeathView !== undefined
+      const enemyDeathView = !alive ? this.combatFeedback.getEnemyDeathView(worldObject.id) : undefined
+      const isDyingEnemy = enemyDeathView !== undefined
       if (isDefeatedPlayer) {
         renderX = playerDeathView.x
         renderY = playerDeathView.y
+      } else if (isDyingEnemy) {
+        renderX = enemyDeathView.x + enemyDeathView.jitterX
+        renderY = enemyDeathView.y + enemyDeathView.jitterY
       }
 
       if (equipped && typeof objectState.equippedBy === 'string') {
@@ -326,7 +351,9 @@ export class PhaserRoomView {
         clearTint?: () => void
         setAlpha?: (alpha: number) => void
       }
-      if (damageAge !== undefined && damageAge < DAMAGE_RED_DURATION_MS) {
+      if (enemyDeathView?.isOverloading) {
+        spriteExt.setTint?.(Math.floor(state.simulationTick / 2) % 2 === 0 ? 0xffffff : DAMAGE_TINT)
+      } else if (damageAge !== undefined && damageAge < DAMAGE_RED_DURATION_MS) {
         spriteExt.setTint?.(DAMAGE_TINT)
       } else if (kind === 'boss') {
         spriteExt.setTint?.(BOSS_TINT)
@@ -337,21 +364,23 @@ export class PhaserRoomView {
         sprite.setAngle(typeof objectState.angle === 'number' ? objectState.angle : 0)
       }
       if (kind === 'archer') {
-        this.setTexturePreservingSize(sprite, objectState.preAttacking === true ? 'archer-pre-attack' : 'archer')
+        this.setTexturePreservingSize(sprite, !isDyingEnemy && objectState.preAttacking === true ? 'archer-pre-attack' : 'archer')
       } else if (((role === 'player' || role === 'guard') && kind === undefined) || kind === 'boss') {
         const previous = this.lastPositionById.get(worldObject.id)
-        const moving = !isDefeatedPlayer && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
+        const moving = !isDefeatedPlayer && !isDyingEnemy && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
         const step = moving ? [0, 1, 0, 2][Math.floor(state.simulationTick / 7) % 4] : 0
         const attackAge = this.combatFeedback.attacks.get(worldObject.id)
         const isGuardOrBoss = role === 'guard' || kind === 'boss'
         const texture = isDefeatedPlayer
           ? (playerDeathView.textureKey ?? PLAYER_TEXTURE_KEY)
-          : isGuardOrBoss && objectState.preAttacking === true
-            ? 'guard-pre-attack'
-            : isGuardOrBoss && attackAge !== undefined
-              ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
-              : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
-              : `${role}-step-${step === 1 ? 'a' : 'b'}`
+          : isDyingEnemy
+            ? GUARD_TEXTURE_KEY
+            : isGuardOrBoss && objectState.preAttacking === true
+              ? 'guard-pre-attack'
+              : isGuardOrBoss && attackAge !== undefined
+                ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
+                : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
+                : `${role}-step-${step === 1 ? 'a' : 'b'}`
         this.setTexturePreservingSize(sprite, texture)
         this.lastPositionById.set(worldObject.id, { x, y })
       }
@@ -362,10 +391,11 @@ export class PhaserRoomView {
       }
       sprite.setPosition(renderX, renderY)
       const visible = inCurrentRoom && alive && (!equipped || holderAlive)
-      const spriteVisible = inCurrentRoom && (alive || isDefeatedPlayer) && (!equipped || holderAlive)
+      const spriteVisible = inCurrentRoom && (alive || isDefeatedPlayer || isDyingEnemy) && (!equipped || holderAlive)
       sprite.setVisible(spriteVisible)
-      if (spriteVisible && damageAge !== undefined && inputMode !== 'command') {
-        const flickerOff = Math.floor(damageAge / DAMAGE_FLICKER_INTERVAL_MS) % 2 === 1
+      const flickerAge = damageAge ?? (enemyDeathView?.isOverloading ? state.simulationTick * SIMULATION_TICK_MS : undefined)
+      if (spriteVisible && flickerAge !== undefined && inputMode !== 'command') {
+        const flickerOff = Math.floor(flickerAge / DAMAGE_FLICKER_INTERVAL_MS) % 2 === 1
         spriteExt.setAlpha?.(flickerOff ? DAMAGE_FLICKER_ALPHA : 1)
       } else {
         spriteExt.setAlpha?.(1)

@@ -4,6 +4,7 @@ import {
   PANEL_BORDER,
   TERMINAL_FONT,
   TEXT_COLOR,
+  TYPING_SPEED_MS,
 } from './uiTheme.ts'
 
 export type CommandCompletionProvider = (
@@ -23,6 +24,7 @@ const PADDING_V = 6
 const PILL_MIN_WIDTH = 120
 const LEFT_ANCHOR_X = -PILL_MIN_WIDTH / 2
 const PROMPT = '$ '
+const AUTO_OPEN_COMMAND = 'acc '
 const OFFSET_Y = 90
 const VIEW_DEPTH = 20
 const SHIFT_DIGIT_MAP: Record<string, string> = {
@@ -70,6 +72,7 @@ export class InlineCommandInputView {
   private cursorBlock: Phaser.GameObjects.Rectangle | undefined
   private cursorGlyph: Phaser.GameObjects.Text | undefined
   private cursorBlinkEvent: Phaser.Time.TimerEvent | undefined
+  private autoTypeEvent: Phaser.Time.TimerEvent | undefined
 
   private value = ''
   private cursorIndex = 0
@@ -152,10 +155,12 @@ export class InlineCommandInputView {
     } else {
       this.cursorVisible = true
       this.render()
+      this.startAutoType(AUTO_OPEN_COMMAND)
     }
   }
 
   clearInput(): void {
+    this.clearAutoType()
     this.value = ''
     this.cursorIndex = 0
     this.historyIndex = undefined
@@ -165,6 +170,7 @@ export class InlineCommandInputView {
   }
 
   setValue(text: string): void {
+    this.clearAutoType()
     this.value = text
     this.cursorIndex = Array.from(text).length
     this.historyIndex = undefined
@@ -188,6 +194,7 @@ export class InlineCommandInputView {
   }
 
   destroy(): void {
+    this.clearAutoType()
     this.scene?.input.keyboard?.off('keydown', this.handleKeyboardEvent)
     this.cursorBlinkEvent?.remove()
     this.cursorBlinkEvent = undefined
@@ -330,6 +337,7 @@ export class InlineCommandInputView {
   }
 
   submit(): void {
+    this.clearAutoType()
     const textToSubmit = this.value
     this.value = ''
     this.cursorIndex = 0
@@ -337,6 +345,33 @@ export class InlineCommandInputView {
     this.historyDraft = ''
     this.render()
     this.onSubmit?.(textToSubmit)
+  }
+
+  private startAutoType(command: string): void {
+    this.clearAutoType()
+    if (!command || !this.scene?.time?.addEvent) {
+      return
+    }
+    let charIndex = 0
+    this.autoTypeEvent = this.scene.time.addEvent({
+      delay: TYPING_SPEED_MS,
+      repeat: command.length - 1,
+      callback: () => {
+        charIndex += 1
+        this.value = command.slice(0, charIndex)
+        this.cursorIndex = charIndex
+        this.cursorVisible = true
+        this.render()
+        if (charIndex === command.length) {
+          this.autoTypeEvent = undefined
+        }
+      },
+    })
+  }
+
+  private clearAutoType(): void {
+    this.autoTypeEvent?.remove()
+    this.autoTypeEvent = undefined
   }
 
   private navigateHistory(direction: -1 | 1): void {

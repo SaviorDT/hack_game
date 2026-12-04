@@ -3,6 +3,7 @@ import {
   InlineCommandInputView,
   resolveTypedCharacter,
 } from './InlineCommandInputView.ts'
+import { TYPING_SPEED_MS } from './uiTheme.ts'
 
 describe('InlineCommandInputView', () => {
   function setupView() {
@@ -40,12 +41,21 @@ describe('InlineCommandInputView', () => {
         },
       },
       time: {
-        addEvent: vi.fn(() => ({
-          remove: vi.fn(),
-        })),
+        addEvent: vi.fn((config: { delay: number; repeat?: number; loop?: boolean; callback: () => void }) => {
+          const timer = {
+            config,
+            remove: vi.fn(),
+          }
+          timers.push(timer)
+          return timer
+        }),
       },
     } as any
 
+    const timers: {
+      config: { delay: number; repeat?: number; loop?: boolean; callback: () => void }
+      remove: ReturnType<typeof vi.fn>
+    }[] = []
     const onSubmit = vi.fn()
     const view = new InlineCommandInputView()
     view.mount(mockScene, onSubmit)
@@ -65,7 +75,7 @@ describe('InlineCommandInputView', () => {
       return e
     }
 
-    return { view, onSubmit, dispatchKeydown }
+    return { view, onSubmit, dispatchKeydown, timers }
   }
 
   it('calls keyGate on keydown even when not visible (for movement/mode triggers)', () => {
@@ -174,6 +184,45 @@ describe('InlineCommandInputView', () => {
     expect(view.getValue()).toBe('mv')
     view.submit()
     expect(onSubmit).toHaveBeenCalledWith('mv')
+    expect(view.getValue()).toBe('')
+  })
+
+  it('automatically types acc at TYPING_SPEED_MS when opened', () => {
+    const { view, dispatchKeydown, onSubmit, timers } = setupView()
+    view.setKeyGate(() => true)
+
+    view.setVisible(true)
+
+    const autoTypeTimer = timers.find((timer) => timer.config.delay === TYPING_SPEED_MS)
+    expect(autoTypeTimer).toBeDefined()
+    expect(autoTypeTimer?.config.repeat).toBe(2)
+    expect(view.getValue()).toBe('')
+
+    autoTypeTimer!.config.callback()
+    expect(view.getValue()).toBe('a')
+    autoTypeTimer!.config.callback()
+    expect(view.getValue()).toBe('ac')
+    autoTypeTimer!.config.callback()
+    expect(view.getValue()).toBe('acc')
+
+    dispatchKeydown({ key: ' ' })
+    dispatchKeydown({ key: 'm' })
+    dispatchKeydown({ key: 'Enter' })
+    expect(onSubmit).toHaveBeenCalledWith('acc m')
+  })
+
+  it('cancels automatic typing when closed before completion', () => {
+    const { view, timers } = setupView()
+
+    view.setVisible(true)
+    const autoTypeTimer = timers.find((timer) => timer.config.delay === TYPING_SPEED_MS)
+    expect(autoTypeTimer).toBeDefined()
+
+    autoTypeTimer!.config.callback()
+    expect(view.getValue()).toBe('a')
+
+    view.setVisible(false)
+    expect(autoTypeTimer!.remove).toHaveBeenCalled()
     expect(view.getValue()).toBe('')
   })
 })

@@ -347,8 +347,6 @@ export function getHelpLines(
       '  acc <src> $mouse     Throw object towards the mouse cursor',
       '',
       '-- TYPEING TIPS --',
-      '  TAB                  Auto-complete object labels',
-      '  CTRL+BACKSPACE       Delete a whole word in prompt',
       '  UP / DOWN            Browse command history',
     ]
     : []

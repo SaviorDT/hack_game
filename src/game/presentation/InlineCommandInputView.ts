@@ -1,5 +1,15 @@
 import type Phaser from 'phaser'
 import {
+  completeCommandAtCursor,
+  deleteWordAfterCursor,
+  deleteWordBeforeCursor,
+  moveCursorByWordEnd,
+  planCompletionAnimation,
+  type CommandCompletionProvider,
+  type CompletionTrigger,
+  type EditResult,
+} from './commandInputEditing.ts'
+import {
   PANEL_BG,
   PANEL_BORDER,
   TERMINAL_FONT,
@@ -7,10 +17,7 @@ import {
   TYPING_SPEED_MS,
 } from './uiTheme.ts'
 
-export type CommandCompletionProvider = (
-  rawText: string,
-  cursorIndex: number,
-) => readonly string[]
+export type { CommandCompletionProvider }
 
 export type CommandHistoryProvider = () => readonly string[]
 
@@ -73,6 +80,7 @@ export class InlineCommandInputView {
   private cursorGlyph: Phaser.GameObjects.Text | undefined
   private cursorBlinkEvent: Phaser.Time.TimerEvent | undefined
   private autoTypeEvent: Phaser.Time.TimerEvent | undefined
+  private pendingCompletionTarget: EditResult | undefined
 
   private value = ''
   private cursorIndex = 0
@@ -235,37 +243,26 @@ export class InlineCommandInputView {
 
     if (event.key === 'Tab') {
       event.preventDefault()
-      this.completeCurrentToken()
+      this.flushCompletionOrClearAutoType()
+      this.completeCurrentToken('tab')
       return
     }
 
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
+      this.clearAutoType()
       this.navigateHistory(event.key === 'ArrowUp' ? -1 : 1)
       return
     }
 
-    const characters = Array.from(this.value)
-
     if (event.key === 'Backspace') {
       event.preventDefault()
+      this.clearAutoType()
       if (this.cursorIndex > 0) {
         this.resetHistoryNavigation()
-        if (event.ctrlKey || event.metaKey) {
-          let deleteStart = this.cursorIndex
-          while (deleteStart > 0 && /\s/.test(characters[deleteStart - 1])) {
-            deleteStart -= 1
-          }
-          while (deleteStart > 0 && !/\s/.test(characters[deleteStart - 1])) {
-            deleteStart -= 1
-          }
-          characters.splice(deleteStart, this.cursorIndex - deleteStart)
-          this.cursorIndex = deleteStart
-        } else {
-          characters.splice(this.cursorIndex - 1, 1)
-          this.cursorIndex -= 1
-        }
-        this.value = characters.join('')
+        const next = deleteWordBeforeCursor(this.value, this.cursorIndex)
+        this.value = next.value
+        this.cursorIndex = next.cursorIndex
         this.cursorVisible = true
         this.render()
       }
@@ -274,10 +271,13 @@ export class InlineCommandInputView {
 
     if (event.key === 'Delete') {
       event.preventDefault()
-      if (this.cursorIndex < characters.length) {
+      this.flushCompletionOrClearAutoType()
+      const currentChars = Array.from(this.value)
+      if (this.cursorIndex < currentChars.length) {
         this.resetHistoryNavigation()
-        characters.splice(this.cursorIndex, 1)
-        this.value = characters.join('')
+        const next = deleteWordAfterCursor(this.value, this.cursorIndex)
+        this.value = next.value
+        this.cursorIndex = next.cursorIndex
         this.cursorVisible = true
         this.render()
       }
@@ -286,7 +286,8 @@ export class InlineCommandInputView {
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault()
-      this.cursorIndex = Math.max(0, this.cursorIndex - 1)
+      this.flushCompletionOrClearAutoType()
+      this.cursorIndex = moveCursorByWordEnd(this.value, this.cursorIndex, -1)
       this.cursorVisible = true
       this.render()
       return
@@ -294,7 +295,8 @@ export class InlineCommandInputView {
 
     if (event.key === 'ArrowRight') {
       event.preventDefault()
-      this.cursorIndex = Math.min(characters.length, this.cursorIndex + 1)
+      this.flushCompletionOrClearAutoType()
+      this.cursorIndex = moveCursorByWordEnd(this.value, this.cursorIndex, 1)
       this.cursorVisible = true
       this.render()
       return
@@ -302,6 +304,7 @@ export class InlineCommandInputView {
 
     if (event.key === 'Home') {
       event.preventDefault()
+      this.flushCompletionOrClearAutoType()
       this.cursorIndex = 0
       this.cursorVisible = true
       this.render()
@@ -310,7 +313,8 @@ export class InlineCommandInputView {
 
     if (event.key === 'End') {
       event.preventDefault()
-      this.cursorIndex = characters.length
+      this.flushCompletionOrClearAutoType()
+      this.cursorIndex = Array.from(this.value).length
       this.cursorVisible = true
       this.render()
       return
@@ -324,20 +328,23 @@ export class InlineCommandInputView {
       !event.altKey
     ) {
       event.preventDefault()
+      this.flushCompletionOrClearAutoType()
       this.resetHistoryNavigation()
       const char = event.shiftKey && /^[a-zA-Z]$/.test(event.key)
         ? event.key.toLowerCase()
         : event.key
-      characters.splice(this.cursorIndex, 0, char)
+      const currentChars = Array.from(this.value)
+      currentChars.splice(this.cursorIndex, 0, char)
       this.cursorIndex += 1
-      this.value = characters.join('')
+      this.value = currentChars.join('')
+      this.completeCurrentToken('auto')
       this.cursorVisible = true
       this.render()
     }
   }
 
   submit(): void {
-    this.clearAutoType()
+    this.flushCompletionOrClearAutoType()
     const textToSubmit = this.value
     this.value = ''
     this.cursorIndex = 0
@@ -348,30 +355,64 @@ export class InlineCommandInputView {
   }
 
   private startAutoType(command: string): void {
-    this.clearAutoType()
     if (!command || !this.scene?.time?.addEvent) {
+      this.clearAutoType()
       return
     }
-    let charIndex = 0
+    this.startTypingSteps(command.length, (step) => ({
+      value: command.slice(0, step),
+      cursorIndex: step,
+    }))
+  }
+
+  private startTypingSteps(
+    totalSteps: number,
+    stepAt: (step: number) => EditResult,
+    completionTarget?: EditResult,
+  ): void {
+    this.clearAutoType()
+    if (totalSteps <= 0) {
+      return
+    }
+    if (!this.scene?.time?.addEvent) {
+      const finalState = completionTarget ?? stepAt(totalSteps)
+      this.value = finalState.value
+      this.cursorIndex = finalState.cursorIndex
+      return
+    }
+    this.pendingCompletionTarget = completionTarget
+    let step = 0
     this.autoTypeEvent = this.scene.time.addEvent({
       delay: TYPING_SPEED_MS,
-      repeat: command.length - 1,
+      repeat: totalSteps - 1,
       callback: () => {
-        charIndex += 1
-        this.value = command.slice(0, charIndex)
-        this.cursorIndex = charIndex
+        step += 1
+        const next = stepAt(step)
+        this.value = next.value
+        this.cursorIndex = next.cursorIndex
         this.cursorVisible = true
         this.render()
-        if (charIndex === command.length) {
+        if (step === totalSteps) {
           this.autoTypeEvent = undefined
+          this.pendingCompletionTarget = undefined
         }
       },
     })
   }
 
+  private flushCompletionOrClearAutoType(): void {
+    const target = this.pendingCompletionTarget
+    this.clearAutoType()
+    if (target) {
+      this.value = target.value
+      this.cursorIndex = target.cursorIndex
+    }
+  }
+
   private clearAutoType(): void {
     this.autoTypeEvent?.remove()
     this.autoTypeEvent = undefined
+    this.pendingCompletionTarget = undefined
   }
 
   private navigateHistory(direction: -1 | 1): void {
@@ -413,60 +454,32 @@ export class InlineCommandInputView {
     this.historyDraft = ''
   }
 
-  private completeCurrentToken(): void {
+  private completeCurrentToken(trigger: CompletionTrigger): void {
     if (!this.completionProvider) {
       return
     }
-
-    const characters = Array.from(this.value)
-    let tokenStart = this.cursorIndex
-    while (tokenStart > 0 && !/\s/.test(characters[tokenStart - 1])) {
-      tokenStart -= 1
-    }
-
-    let tokenEnd = this.cursorIndex
-    while (tokenEnd < characters.length && !/\s/.test(characters[tokenEnd])) {
-      tokenEnd += 1
-    }
-
-    const prefix = characters.slice(tokenStart, this.cursorIndex).join('')
-    const candidates = this.completionProvider(this.value, this.cursorIndex)
-    const matches = [...new Set(
-      candidates.filter((candidate) => candidate.toLowerCase().startsWith(prefix.toLowerCase())),
-    )]
-    if (matches.length === 0) {
+    const completed = completeCommandAtCursor(
+      this.value,
+      this.cursorIndex,
+      this.completionProvider,
+      trigger,
+    )
+    if (!completed) {
       return
     }
-
-    const commonPrefix = this.getCommonPrefix(matches)
-    if (matches.length > 1 && commonPrefix.length <= prefix.length) {
-      return
+    const plan = planCompletionAnimation(
+      this.value,
+      this.cursorIndex,
+      completed.value,
+      completed.cursorIndex,
+    )
+    this.value = plan.initial.value
+    this.cursorIndex = plan.initial.cursorIndex
+    this.startTypingSteps(plan.totalSteps, plan.stepAt, plan.target)
+    if (trigger === 'tab') {
+      this.cursorVisible = true
+      this.render()
     }
-
-    const completedToken = matches.length === 1 ? matches[0] : commonPrefix
-    const shouldAddSpace = matches.length === 1 && tokenEnd === characters.length
-    const replacement = shouldAddSpace ? `${completedToken} ` : completedToken
-    characters.splice(tokenStart, tokenEnd - tokenStart, ...Array.from(replacement))
-    this.value = characters.join('')
-    this.cursorIndex = tokenStart + Array.from(replacement).length
-    this.cursorVisible = true
-    this.render()
-  }
-
-  private getCommonPrefix(values: readonly string[]): string {
-    let prefix = values[0] ?? ''
-    for (const value of values.slice(1)) {
-      let index = 0
-      while (
-        index < prefix.length &&
-        index < value.length &&
-        prefix[index].toLowerCase() === value[index].toLowerCase()
-      ) {
-        index += 1
-      }
-      prefix = prefix.slice(0, index)
-    }
-    return prefix
   }
 
   private updateCursorVisibility(): void {

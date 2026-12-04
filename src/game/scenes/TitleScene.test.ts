@@ -430,8 +430,8 @@ describe('TitleScene', () => {
     const lines = (scene as any).getHelpLines('hold-shift')
     expect(lines).toContain('-- MOVEMENT & COMBAT --')
     expect(lines).toContain('-- TYPEING TIPS --')
-    expect(lines.some((line: string) => line.includes('TAB'))).toBe(true)
-    expect(lines.some((line: string) => line.includes('CTRL+BACKSPACE'))).toBe(true)
+    expect(lines.some((line: string) => line.includes('TAB'))).toBe(false)
+    expect(lines.some((line: string) => line.includes('CTRL+BACKSPACE'))).toBe(false)
     expect(lines.some((line: string) => line.includes('UP / DOWN'))).toBe(true)
   })
 

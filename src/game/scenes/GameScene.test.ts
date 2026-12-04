@@ -848,5 +848,63 @@ describe('GameScene key handling', () => {
       scene.update(0, PLAYER_DEATH_DURATION_MS)
       expect(mockOutcomePanel.menuActive).toBe(true)
     })
+
+    it('hides the mouse cursor during gameplay and shows it for pause, outcome, and command editor UI', () => {
+      const { scene, session, mockCommandEditor } = setupScene()
+      const setDefaultCursor = vi.fn()
+      const mockOutcomePanel = {
+        menuActive: false,
+        update: vi.fn((state: { outcome: string }, showGameOver = true) => {
+          mockOutcomePanel.menuActive = state.outcome === 'game-over' && showGameOver
+        }),
+      }
+      let editorOpen = false
+      mockCommandEditor.isOpen.mockImplementation(() => editorOpen)
+      mockCommandEditor.open.mockImplementation(() => { editorOpen = true })
+      mockCommandEditor.close.mockImplementation(() => { editorOpen = false })
+      Object.assign(scene, {
+        input: { setDefaultCursor },
+        outcomePanel: mockOutcomePanel,
+        scene: {
+          key: 'game',
+          isActive: vi.fn(() => false),
+          launch: vi.fn(),
+          pause: vi.fn(),
+          resume: vi.fn(),
+        },
+      })
+
+      scene.update(0, 16)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.openPause()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      scene.resumeFromPause()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.openCommandEditor()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      scene.closeCommandEditor()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      const worldState = session.getWorldState()
+      const player = worldState.worldObjects.find((o) => o.metadata.role === 'player')!
+      ;(player.state as { alive: boolean }).alive = false
+      worldState.outcome = 'game-over'
+      scene.update(0, 16)
+      expect(mockOutcomePanel.menuActive).toBe(false)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.update(0, PLAYER_DEATH_DURATION_MS)
+      expect(mockOutcomePanel.menuActive).toBe(true)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      mockOutcomePanel.menuActive = false
+      worldState.outcome = 'congratulations'
+      scene.update(0, 16)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+    })
   })
 })

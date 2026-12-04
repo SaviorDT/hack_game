@@ -61,6 +61,8 @@ export class GameScene extends Phaser.Scene {
     private mousePoint: MousePoint | undefined
     /** The room the player was in last frame; entering a different one is a Save Point. */
     private lastRoomId: string | null = null
+    private isPaused = false
+    private cursorVisible: boolean | undefined
 
     constructor() {
         super({ key: 'game' })
@@ -87,6 +89,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     create(): void {
+        this.isPaused = false
+        this.cursorVisible = undefined
         this.commandTypingMode = this.customCommandTypingMode ?? loadCommandTypingMode()
         this.tutorial3RecordedSlot = undefined
         this.tutorial3ExecutedSlot = undefined
@@ -165,12 +169,16 @@ export class GameScene extends Phaser.Scene {
         if (this.initialOpenCommandEditor) {
             this.commandEditor.open()
         }
+        this.syncCursorVisibility()
 
         const keyboard = this.input.keyboard
         keyboard?.on('keyup', this.handleKeyUp)
         this.game.events.on(Phaser.Core.Events.BLUR, this.handleBlur)
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.isPaused = false
+            this.setCursorVisible(true)
+            this.cursorVisible = undefined
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
                 this.handleObjectAddedToScene,
@@ -237,6 +245,7 @@ export class GameScene extends Phaser.Scene {
             this.session.inputMode,
         )
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
+        this.syncCursorVisibility()
         this.hud?.update(
             worldState,
             this.session.inputMode,
@@ -280,14 +289,17 @@ export class GameScene extends Phaser.Scene {
 
     public toggleCommandEditor(): void {
         this.commandEditor?.toggle()
+        this.syncCursorVisibility()
     }
 
     public openCommandEditor(): void {
         this.commandEditor?.open()
+        this.syncCursorVisibility()
     }
 
     public closeCommandEditor(): void {
         this.commandEditor?.close()
+        this.syncCursorVisibility()
     }
 
     public getCommandEditor(): CommandEditorOverlay | undefined {
@@ -316,13 +328,37 @@ export class GameScene extends Phaser.Scene {
         ;(this.session as unknown as {
             dependencies: { simulationClock: { setTimeScale: (scale: number) => void } }
         }).dependencies.simulationClock.setTimeScale(0)
+        this.isPaused = true
+        this.syncCursorVisibility()
         this.scene.launch('pause')
         this.scene.pause()
     }
 
     public resumeFromPause(): void {
+        this.isPaused = false
         this.scene.resume()
         this.session.syncTimeScale()
+        this.syncCursorVisibility()
+    }
+
+    private shouldShowCursor(): boolean {
+        const outcome = this.session?.getWorldState?.().outcome
+        return Boolean(
+            this.isPaused ||
+            this.isCommandEditorOpen() ||
+            this.outcomePanel?.menuActive ||
+            outcome === 'congratulations',
+        )
+    }
+
+    private setCursorVisible(visible: boolean): void {
+        if (this.cursorVisible === visible) return
+        this.cursorVisible = visible
+        this.input?.setDefaultCursor?.(visible ? '' : 'none')
+    }
+
+    private syncCursorVisibility(): void {
+        this.setCursorVisible(this.shouldShowCursor())
     }
 
     // Returns whether the command input should process the key event.
@@ -494,6 +530,7 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.configureCameraFilters()
+        this.syncCursorVisibility()
     }
 
     private getTutorialHudContext(): TutorialHudContext {

@@ -21,6 +21,13 @@ import {
   DEFAULT_GLITCH_TIME_SECTION_MODE,
   GLITCH_FADE_IN_MS,
   GLITCH_FADE_OUT_MS,
+  RESET_GLITCH_BLOCK_SIZE_MAX,
+  RESET_GLITCH_BLOCK_SIZE_MIN,
+  RESET_GLITCH_COLOR_RATE,
+  RESET_GLITCH_DURATION_MS,
+  RESET_GLITCH_SHAKE_POWER_MAX,
+  RESET_GLITCH_SHAKE_POWER_MIN,
+  RESET_GLITCH_SHAKE_SPEED,
   resolveGlitchTimeSection,
   resolveHorizontalShiftScale,
 } from './glitchShaderConstants.ts'
@@ -81,6 +88,15 @@ describe('glitchShaderConstants', () => {
     expect(DEFAULT_GLITCH_IMPULSE_END_DURATION_MS).toBeGreaterThan(0)
     expect(typeof DEFAULT_GLITCH_IMPULSE_DURATION_MS).toBe('number')
     expect(DEFAULT_GLITCH_IMPULSE_DURATION_MS).toBeGreaterThan(0)
+
+    expect(typeof RESET_GLITCH_DURATION_MS).toBe('number')
+    expect(RESET_GLITCH_DURATION_MS).toBeGreaterThan(0)
+    expect(RESET_GLITCH_SHAKE_POWER_MIN).toBeGreaterThan(0)
+    expect(RESET_GLITCH_SHAKE_POWER_MAX).toBeGreaterThanOrEqual(RESET_GLITCH_SHAKE_POWER_MIN)
+    expect(RESET_GLITCH_BLOCK_SIZE_MIN).toBeGreaterThan(0)
+    expect(RESET_GLITCH_BLOCK_SIZE_MAX).toBeGreaterThanOrEqual(RESET_GLITCH_BLOCK_SIZE_MIN)
+    expect(RESET_GLITCH_COLOR_RATE).toBeGreaterThan(0)
+    expect(RESET_GLITCH_SHAKE_SPEED).toBeGreaterThan(0)
   })
 
   it('exports valid time section duration, presets, and mode', () => {

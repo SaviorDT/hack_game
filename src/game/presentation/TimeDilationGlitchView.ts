@@ -6,6 +6,14 @@ import {
   DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_START_DURATION_MS,
   DEFAULT_GLITCH_SHAKE_COLOR_RATE,
+  DEFAULT_GLITCH_SHAKE_SPEED,
+  RESET_GLITCH_BLOCK_SIZE_MAX,
+  RESET_GLITCH_BLOCK_SIZE_MIN,
+  RESET_GLITCH_COLOR_RATE,
+  RESET_GLITCH_DURATION_MS,
+  RESET_GLITCH_SHAKE_POWER_MAX,
+  RESET_GLITCH_SHAKE_POWER_MIN,
+  RESET_GLITCH_SHAKE_SPEED,
   resolveGlitchTimeSection,
   resolveHorizontalShiftScale,
 } from './glitchShaderConstants.ts'
@@ -14,35 +22,57 @@ import {
   registerGlitchFilter,
 } from './GlitchFilterRenderNode.ts'
 
+export { RESET_GLITCH_DURATION_MS }
+
+type CameraWithFilters = Phaser.Cameras.Scene2D.Camera & {
+  filters?: { internal?: { add: (filter: unknown) => void; remove: (filter: unknown) => void } }
+}
+
 export class TimeDilationGlitchView {
   private scene?: Phaser.Scene
   private filter?: GlitchFilterController
+  private uiFilter?: GlitchFilterController
   private currentMode: InputMode = 'movement'
   private fadeTween?: Phaser.Tweens.Tween
   private impulseTween?: Phaser.Tweens.Tween
+  private resetGlitchTween?: Phaser.Tweens.Tween
   private impulseFactor = 0
+  private resetGlitchFactor = 0
   private timeAccumulator = 0
 
-  mount(scene: Phaser.Scene): void {
+  mount(scene: Phaser.Scene, uiCamera?: Phaser.Cameras.Scene2D.Camera): void {
     this.destroy()
     this.scene = scene
     this.currentMode = 'movement'
     this.timeAccumulator = 0
     this.impulseFactor = 0
+    this.resetGlitchFactor = 0
 
     const renderer = (scene as unknown as { renderer?: unknown }).renderer
-    const camera = scene.cameras?.main
-    const filterList = (camera as unknown as { filters?: { internal?: { add: (filter: unknown) => void } } })
-      ?.filters?.internal
-
-    if (!renderer || !filterList) {
+    if (!renderer) {
       return
     }
 
+    this.filter = this.attachCameraFilter(renderer, scene.cameras?.main)
+    this.uiFilter = this.attachCameraFilter(renderer, uiCamera)
+  }
+
+  private attachCameraFilter(
+    renderer: unknown,
+    camera: Phaser.Cameras.Scene2D.Camera | undefined,
+  ): GlitchFilterController | undefined {
+    const filterList = (camera as CameraWithFilters | undefined)?.filters?.internal
+    if (!camera || !filterList) return undefined
     registerGlitchFilter(renderer)
-    const filter = new GlitchFilterController(camera)
-    this.filter = filter
-    filterList.add(filter)
+    const controller = new GlitchFilterController(camera)
+    filterList.add(controller)
+    return controller
+  }
+
+  private detachCameraFilter(filter: GlitchFilterController | undefined): void {
+    if (!filter) return
+    const filterList = (filter.camera as CameraWithFilters | undefined)?.filters?.internal
+    filterList?.remove(filter)
   }
 
   setMode(mode: InputMode): void {
@@ -56,31 +86,113 @@ export class TimeDilationGlitchView {
     }
   }
 
+  /** Triggers a whole-screen (world + UI) reset glitch burst decaying over RESET_GLITCH_DURATION_MS. */
+  triggerResetGlitch(): void {
+    if (!this.filter && !this.uiFilter) return
+    this.fadeTween?.stop()
+    this.fadeTween = undefined
+    this.impulseTween?.stop()
+    this.impulseTween = undefined
+    this.resetGlitchTween?.stop()
+    this.impulseFactor = 0
+    this.resetGlitchFactor = 1.0
+
+    for (const controller of [this.filter, this.uiFilter]) {
+      if (!controller) continue
+      controller.active = true
+      controller.shakePower = 1.0
+    }
+    this.applyFilterParameters()
+
+    if (this.scene?.tweens?.add) {
+      this.resetGlitchTween = this.scene.tweens.add({
+        targets: this,
+        resetGlitchFactor: 0,
+        duration: RESET_GLITCH_DURATION_MS,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          this.applyFilterParameters()
+        },
+        onComplete: () => {
+          this.finishResetGlitch()
+        },
+      })
+    } else {
+      this.finishResetGlitch()
+    }
+  }
+
+  private finishResetGlitch(): void {
+    this.resetGlitchFactor = 0
+    if (this.uiFilter) {
+      this.uiFilter.shakePower = 0
+      this.uiFilter.active = false
+    }
+    if (this.filter && this.currentMode === 'movement') {
+      this.filter.shakePower = 0
+      this.filter.active = false
+    }
+    this.applyFilterParameters()
+  }
+
   update(delta: number): void {
-    if (!this.filter || !this.filter.active) return
+    const worldActive = Boolean(this.filter?.active)
+    const uiActive = Boolean(this.uiFilter?.active)
+    if (!worldActive && !uiActive) return
+
     this.timeAccumulator += delta * 0.001
-    this.filter.time = this.timeAccumulator
+    if (this.filter && worldActive) this.filter.time = this.timeAccumulator
+    if (this.uiFilter && uiActive) this.uiFilter.time = this.timeAccumulator
 
     this.applyFilterParameters()
   }
 
   private applyFilterParameters(): void {
-    if (!this.filter) return
     const section = resolveGlitchTimeSection(this.timeAccumulator)
     const horizontalShiftScale = resolveHorizontalShiftScale()
     const horizontalShiftImpulseMultiplier =
       1.0 + (DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER - 1.0) * this.impulseFactor
 
-    const scaledPowerMax = section.power.max * horizontalShiftScale * horizontalShiftImpulseMultiplier
-    const scaledPowerMin = Math.min(section.power.min * Math.min(1.0, horizontalShiftScale), scaledPowerMax)
-
-    this.filter.shakePowerMin = scaledPowerMin
-    this.filter.shakePowerMax = scaledPowerMax
-    this.filter.shakeBlockSizeMin = section.blockSize.min
-    this.filter.shakeBlockSizeMax = section.blockSize.max
-
+    const cmdPowerMax = section.power.max * horizontalShiftScale * horizontalShiftImpulseMultiplier
+    const cmdPowerMin = Math.min(section.power.min * Math.min(1.0, horizontalShiftScale), cmdPowerMax)
     const colorRateMultiplier = 1.0 + (DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER - 1.0) * this.impulseFactor
-    this.filter.shakeColorRate = DEFAULT_GLITCH_SHAKE_COLOR_RATE * colorRateMultiplier
+    const cmdColorRate = DEFAULT_GLITCH_SHAKE_COLOR_RATE * colorRateMultiplier
+
+    const rf = this.resetGlitchFactor
+    const resetPowerMin = RESET_GLITCH_SHAKE_POWER_MIN * rf
+    const resetPowerMax = RESET_GLITCH_SHAKE_POWER_MAX * rf
+    const resetColorRate = RESET_GLITCH_COLOR_RATE * rf
+    const resetShakeSpeed = DEFAULT_GLITCH_SHAKE_SPEED + (RESET_GLITCH_SHAKE_SPEED - DEFAULT_GLITCH_SHAKE_SPEED) * rf
+
+    if (this.uiFilter) {
+      this.uiFilter.shakePower = rf
+      this.uiFilter.shakePowerMin = resetPowerMin
+      this.uiFilter.shakePowerMax = resetPowerMax
+      this.uiFilter.shakeBlockSizeMin = RESET_GLITCH_BLOCK_SIZE_MIN
+      this.uiFilter.shakeBlockSizeMax = RESET_GLITCH_BLOCK_SIZE_MAX
+      this.uiFilter.shakeColorRate = resetColorRate
+      this.uiFilter.shakeSpeed = resetShakeSpeed
+    }
+
+    if (!this.filter) return
+
+    if (rf > 0 && this.currentMode === 'movement') {
+      this.filter.shakePower = rf
+      this.filter.shakePowerMin = resetPowerMin
+      this.filter.shakePowerMax = resetPowerMax
+      this.filter.shakeBlockSizeMin = RESET_GLITCH_BLOCK_SIZE_MIN
+      this.filter.shakeBlockSizeMax = RESET_GLITCH_BLOCK_SIZE_MAX
+      this.filter.shakeColorRate = resetColorRate
+      this.filter.shakeSpeed = resetShakeSpeed
+      return
+    }
+
+    this.filter.shakePowerMin = rf > 0 ? Math.max(cmdPowerMin, resetPowerMin) : cmdPowerMin
+    this.filter.shakePowerMax = rf > 0 ? Math.max(cmdPowerMax, resetPowerMax) : cmdPowerMax
+    this.filter.shakeBlockSizeMin = rf > 0 ? Math.min(section.blockSize.min, RESET_GLITCH_BLOCK_SIZE_MIN) : section.blockSize.min
+    this.filter.shakeBlockSizeMax = rf > 0 ? Math.min(section.blockSize.max, RESET_GLITCH_BLOCK_SIZE_MAX) : section.blockSize.max
+    this.filter.shakeColorRate = rf > 0 ? Math.max(cmdColorRate, resetColorRate) : cmdColorRate
+    this.filter.shakeSpeed = rf > 0 ? resetShakeSpeed : DEFAULT_GLITCH_SHAKE_SPEED
   }
 
   private startImpulseTween(durationMs: number): void {
@@ -124,15 +236,17 @@ export class TimeDilationGlitchView {
         duration: DEFAULT_GLITCH_IMPULSE_END_DURATION_MS,
         ease: 'Linear',
         onComplete: () => {
-          if (this.filter && this.currentMode === 'movement') {
+          if (this.filter && this.currentMode === 'movement' && this.resetGlitchFactor <= 0) {
             this.filter.active = false
             this.impulseFactor = 0
           }
         },
       })
     } else {
-      this.filter.shakePower = 0
-      this.filter.active = false
+      if (this.resetGlitchFactor <= 0) {
+        this.filter.shakePower = 0
+        this.filter.active = false
+      }
     }
   }
 
@@ -140,8 +254,12 @@ export class TimeDilationGlitchView {
     return this.filter
   }
 
+  getUiFilter(): GlitchFilterController | undefined {
+    return this.uiFilter
+  }
+
   isActive(): boolean {
-    return this.filter?.active ?? false
+    return (this.filter?.active ?? false) || (this.uiFilter?.active ?? false)
   }
 
   getShakePower(): number {
@@ -154,6 +272,10 @@ export class TimeDilationGlitchView {
 
   getImpulseFactor(): number {
     return this.impulseFactor
+  }
+
+  getResetGlitchFactor(): number {
+    return this.resetGlitchFactor
   }
 
   getShakeColorRate(): number {
@@ -169,16 +291,16 @@ export class TimeDilationGlitchView {
     this.fadeTween = undefined
     this.impulseTween?.stop()
     this.impulseTween = undefined
+    this.resetGlitchTween?.stop()
+    this.resetGlitchTween = undefined
     this.impulseFactor = 0
+    this.resetGlitchFactor = 0
 
-    if (this.filter && this.scene?.cameras?.main) {
-      const filterList = (this.scene.cameras.main as unknown as {
-        filters?: { internal?: { remove: (filter: unknown) => void } }
-      })?.filters?.internal
-      filterList?.remove(this.filter)
-    }
+    this.detachCameraFilter(this.filter)
+    this.detachCameraFilter(this.uiFilter)
 
     this.filter = undefined
+    this.uiFilter = undefined
     this.scene = undefined
     this.currentMode = 'movement'
     this.timeAccumulator = 0

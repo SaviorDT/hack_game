@@ -26,6 +26,14 @@ vi.mock('phaser', () => {
   }
 })
 
+vi.mock('../presentation/PhaserGameHud.ts', () => ({
+  PhaserGameHud: class {
+    update = vi.fn()
+    destroy = vi.fn()
+    getRoot = vi.fn()
+  },
+}))
+
 import { GameScene } from './GameScene.ts'
 import { createRoomSession } from '../content/createRoomSession.ts'
 import { INPUT_BINDINGS } from '../presentation/InputBindings.ts'
@@ -288,6 +296,32 @@ describe('GameScene key handling', () => {
       mockCommandEditor.isOpen.mockReturnValue(true)
       press(handleKeyDown)
       expect(reset).not.toHaveBeenCalled()
+    })
+
+    it('triggers whole-screen reset glitch when resetting a saved room', () => {
+      const { scene, session } = setupScene()
+      vi.spyOn(session, 'loadSavedState').mockReturnValue(true)
+      vi.spyOn((scene as unknown as { roomView: { mount: () => void } }).roomView, 'mount').mockImplementation(() => {})
+      const triggerSpy = vi.spyOn(scene.getGlitchView(), 'triggerResetGlitch')
+
+      scene.resetRoomFromMenu()
+
+      expect(triggerSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('restarts with playResetGlitch when resetting without a saved state', () => {
+      const { scene, session } = setupScene()
+      vi.spyOn(session, 'loadSavedState').mockReturnValue(false)
+      const restart = vi.fn()
+      Object.assign(scene.scene, { restart })
+
+      scene.resetRoomFromMenu()
+
+      expect(restart).toHaveBeenCalledWith({
+        resumeFromSave: false,
+        startingRoomId: undefined,
+        playResetGlitch: true,
+      })
     })
   })
 

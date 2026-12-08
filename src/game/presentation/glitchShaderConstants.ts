@@ -154,3 +154,25 @@ export const GLITCH_FADE_IN_MS = 100
 
 /** Duration in milliseconds for the shader shake_power to fade out when leaving Command Mode. */
 export const GLITCH_FADE_OUT_MS = 50
+
+
+/** Duration in milliseconds of the whole-screen glitch burst triggered on reset. */
+export const RESET_GLITCH_DURATION_MS = 450
+
+/** Minimum horizontal slice displacement during a reset glitch burst. */
+export const RESET_GLITCH_SHAKE_POWER_MIN = 1.04
+
+/** Maximum horizontal slice displacement during a reset glitch burst. */
+export const RESET_GLITCH_SHAKE_POWER_MAX = 1.35
+
+/** Minimum vertical block slice granularity during a reset glitch burst (chunky whole-screen tears). */
+export const RESET_GLITCH_BLOCK_SIZE_MIN = 10.0
+
+/** Maximum vertical block slice granularity during a reset glitch burst. */
+export const RESET_GLITCH_BLOCK_SIZE_MAX = 20.0
+
+/** Chromatic aberration RGB split distance during a reset glitch burst. */
+export const RESET_GLITCH_COLOR_RATE = 0.58
+
+/** Temporal oscillation speed during a reset glitch burst. */
+export const RESET_GLITCH_SHAKE_SPEED = 0.004

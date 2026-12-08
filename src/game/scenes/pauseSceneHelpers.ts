@@ -25,7 +25,11 @@ export {
   TERMINAL_FONT,
   TYPING_SPEED_MS,
 }
-import { SCROLL_SPEED_MS } from '../presentation/uiTransitions.ts'
+import {
+  offsetDisplayObject,
+  SCROLL_SPEED_MS,
+  tweenPointScale,
+} from '../presentation/uiTransitions.ts'
 export { SCROLL_SPEED_MS, scrollTransition } from '../presentation/uiTransitions.ts'
 const LEGACY_DIM = '#555555'
 const LEGACY_PROMPT = '#888888'
@@ -196,29 +200,6 @@ function wrapChildrenAtPoint(
   return pivot
 }
 
-function tweenPointScale(
-  scene: Phaser.Scene,
-  pivot: Phaser.GameObjects.Container,
-  scale: number,
-  duration: number,
-  ease: string,
-  onComplete: () => void,
-): void {
-  if (scene.tweens?.add) {
-    scene.tweens.add({
-      targets: pivot,
-      scaleX: scale,
-      scaleY: scale,
-      duration,
-      ease,
-      onComplete,
-    })
-  } else {
-    pivot.setScale(scale)
-    onComplete()
-  }
-}
-
 function restoreChildrenAtOrigin(
   pivot: Phaser.GameObjects.Container,
   offsetX: number,
@@ -228,17 +209,6 @@ function restoreChildrenAtOrigin(
     offsetDisplayObject(child, offsetX, offsetY)
   }
   pivot.setPosition(0, 0)
-}
-
-function offsetDisplayObject(child: Phaser.GameObjects.GameObject, offsetX: number, offsetY: number): void {
-  const displayObject = child as Phaser.GameObjects.GameObject & {
-    x?: number
-    y?: number
-    setPosition?: (x: number, y: number) => void
-  }
-  if (displayObject.x !== undefined && displayObject.y !== undefined && displayObject.setPosition) {
-    displayObject.setPosition(displayObject.x + offsetX, displayObject.y + offsetY)
-  }
 }
 
 export function buildSubscreenChrome(

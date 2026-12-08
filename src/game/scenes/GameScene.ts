@@ -45,6 +45,7 @@ export class GameScene extends Phaser.Scene {
     private resumeFromSave = false
     private startingRoomId?: string
     private initialOpenCommandEditor = false
+    private playResetGlitch = false
     private commandTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
     private customCommandTypingMode?: CommandTypingMode
     private enteredByShift = false
@@ -70,11 +71,13 @@ export class GameScene extends Phaser.Scene {
         startingRoomId?: string
         openCommandEditor?: boolean
         commandTypingMode?: CommandTypingMode
+        playResetGlitch?: boolean
     }): void {
         this.resumeFromSave = data?.resumeFromSave === true
         this.startingRoomId = data?.startingRoomId
         this.initialOpenCommandEditor = data?.openCommandEditor === true
         this.customCommandTypingMode = data?.commandTypingMode
+        this.playResetGlitch = data?.playResetGlitch === true
     }
 
     preload(): void {
@@ -117,6 +120,7 @@ export class GameScene extends Phaser.Scene {
                     this.scene.restart({
                         resumeFromSave: true,
                         startingRoomId: this.startingRoomId,
+                        playResetGlitch: true,
                     })
                 } else {
                     this.scene.start('title')
@@ -153,8 +157,12 @@ export class GameScene extends Phaser.Scene {
         this.commandEditor = new CommandEditorOverlay(this, this.session)
         this.commandEditor.mount()
         this.macroIndicatorView.mount(this)
-        this.glitchView.mount(this)
+        this.glitchView.mount(this, this.uiCamera)
         this.configureCameraFilters()
+        if (this.playResetGlitch) {
+            this.playResetGlitch = false
+            this.glitchView.triggerResetGlitch()
+        }
         this.events.on(
             Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
             this.handleObjectAddedToScene,
@@ -455,7 +463,11 @@ export class GameScene extends Phaser.Scene {
     // rewriting it. With no record yet, this is a fresh start like the RESET choice.
     private resetRoom(): void {
         if (!this.session.loadSavedState()) {
-            this.scene.restart({ resumeFromSave: false, startingRoomId: this.startingRoomId })
+            this.scene.restart({
+                resumeFromSave: false,
+                startingRoomId: this.startingRoomId,
+                playResetGlitch: true,
+            })
             return
         }
         this.slotHoldTimer?.remove()
@@ -486,6 +498,7 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.configureCameraFilters()
+        this.glitchView.triggerResetGlitch()
     }
 
     private getTutorialHudContext(): TutorialHudContext {

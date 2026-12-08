@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fadeOut, SCROLL_SPEED_MS, scrollTransition } from './uiTransitions.ts'
+import {
+  fadeOut,
+  GAME_OVER_SHRINK_MS,
+  SCROLL_SPEED_MS,
+  scrollTransition,
+  shrinkContainerToPoint,
+} from './uiTransitions.ts'
 import { POPUP_FADE_DURATION_MS } from './uiTheme.ts'
 
 describe('UI transitions', () => {
@@ -56,6 +62,34 @@ describe('UI transitions', () => {
     const onComplete = vi.fn()
 
     expect(fadeOut({} as any, {} as any, onComplete)).toBeUndefined()
+    expect(onComplete).toHaveBeenCalledOnce()
+  })
+
+  it('shrinks a container toward a target point using the provided duration', () => {
+    const child = { x: 1000, y: 500, setPosition: vi.fn((nx: number, ny: number) => { child.x = nx; child.y = ny }) }
+    const container = {
+      list: [child],
+      setPosition: vi.fn().mockReturnThis(),
+      setScale: vi.fn().mockReturnThis(),
+    }
+    const onComplete = vi.fn()
+    const add = vi.fn((cfg: { onComplete?: () => void }) => {
+      cfg.onComplete?.()
+    })
+    const scene = { tweens: { add } } as any
+
+    expect(GAME_OVER_SHRINK_MS).toBeGreaterThan(0)
+    shrinkContainerToPoint(scene, container as any, 960, 410, GAME_OVER_SHRINK_MS, onComplete)
+
+    expect(child.setPosition).toHaveBeenCalledWith(40, 90)
+    expect(container.setPosition).toHaveBeenCalledWith(960, 410)
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({
+      targets: container,
+      scaleX: 0,
+      scaleY: 0,
+      duration: GAME_OVER_SHRINK_MS,
+      ease: 'Quad.easeIn',
+    }))
     expect(onComplete).toHaveBeenCalledOnce()
   })
 })

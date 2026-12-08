@@ -3,6 +3,10 @@ import type { WorldState } from '../domain/WorldState.ts'
 import { GameOverMenu } from './GameOverMenu.ts'
 import type { GameOverChoice } from './GameOverMenu.ts'
 import {
+  GAME_OVER_SHRINK_MS,
+  shrinkContainerToPoint,
+} from './uiTransitions.ts'
+import {
   COLOR_DIM,
   TEXT_COLOR,
   TERMINAL_FONT,
@@ -13,12 +17,16 @@ import {
   PANEL_BORDER_WIDTH,
 } from './uiTheme.ts'
 
+export { GAME_OVER_SHRINK_MS }
+
 const MENU_LABELS: Record<GameOverChoice, string> = {
   reset: 'RESET',
   title: 'TITLE',
 }
 const MENU_Y = 545
 const MENU_X: Record<GameOverChoice, number> = { reset: 760, title: 1160 }
+const GAME_OVER_PANEL_CENTER_X = 960
+const GAME_OVER_PANEL_CENTER_Y = 410
 
 interface MenuButton {
   readonly choice: GameOverChoice
@@ -26,16 +34,19 @@ interface MenuButton {
 }
 
 export class PhaserGameOutcomePanel {
+  private readonly scene: Phaser.Scene
   private readonly gameOverPanel: Phaser.GameObjects.Container
   private readonly congratulationsPanel: Phaser.GameObjects.Container
   private readonly buttons: MenuButton[] = []
   private menu: GameOverMenu | undefined
+  private dismissing = false
   private readonly onChoice: (choice: GameOverChoice) => void
 
   constructor(
     scene: Phaser.Scene,
     onChoice: (choice: GameOverChoice) => void,
   ) {
+    this.scene = scene
     this.onChoice = onChoice
     this.gameOverPanel = this.createPanel(
       scene,
@@ -52,9 +63,11 @@ export class PhaserGameOutcomePanel {
   }
 
   update(state: WorldState, showGameOver = true): void {
+    this.congratulationsPanel.setVisible(state.outcome === 'congratulations')
+    if (this.dismissing) return
+
     const gameOver = state.outcome === 'game-over' && showGameOver
     this.gameOverPanel.setVisible(gameOver)
-    this.congratulationsPanel.setVisible(state.outcome === 'congratulations')
 
     if (!gameOver) {
       this.menu = undefined
@@ -65,18 +78,36 @@ export class PhaserGameOutcomePanel {
   }
 
   get menuActive(): boolean {
-    return this.menu !== undefined
+    return !this.dismissing && this.menu !== undefined
   }
 
   moveSelection(direction: -1 | 1): void {
+    if (this.dismissing) return
     this.menu?.move(direction)
     this.refreshButtons()
   }
 
   confirmSelection(): void {
-    if (this.menu) {
-      this.onChoice(this.menu.confirm())
+    if (this.dismissing || !this.menu) return
+    this.selectChoice(this.menu.confirm())
+  }
+
+  private selectChoice(choice: GameOverChoice): void {
+    if (this.dismissing) return
+    if (choice === 'reset') {
+      this.dismissing = true
+      this.menu = undefined
+      shrinkContainerToPoint(
+        this.scene,
+        this.gameOverPanel,
+        GAME_OVER_PANEL_CENTER_X,
+        GAME_OVER_PANEL_CENTER_Y,
+        GAME_OVER_SHRINK_MS,
+        () => this.onChoice('reset'),
+      )
+      return
     }
+    this.onChoice(choice)
   }
 
   private createMenuButtons(scene: Phaser.Scene): void {
@@ -91,13 +122,15 @@ export class PhaserGameOutcomePanel {
 
       label.setInteractive({ useHandCursor: true })
       label.on('pointerover', () => {
+        if (this.dismissing) return
         this.menu?.select(choice)
         this.refreshButtons()
       })
       label.on('pointerdown', () => {
+        if (this.dismissing) return
         if (this.menu?.isEnabled(choice)) {
           this.menu.select(choice)
-          this.onChoice(choice)
+          this.selectChoice(choice)
         }
       })
 

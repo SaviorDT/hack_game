@@ -19,6 +19,7 @@ describe('GlitchFilterRenderNode & Controller', () => {
     expect(GLITCH_FRAGMENT_SHADER).toContain('uniform float shake_color_rate;')
     expect(GLITCH_FRAGMENT_SHADER).toContain('uniform sampler2D uMainSampler;')
     expect(GLITCH_FRAGMENT_SHADER).toContain('varying vec2 outTexCoord;')
+    expect(GLITCH_FRAGMENT_SHADER).toContain('pixel_color.a = max(pixel_color.a,')
     expect(GLITCH_FRAGMENT_SHADER).toContain('gl_FragColor = pixel_color;')
   })
 

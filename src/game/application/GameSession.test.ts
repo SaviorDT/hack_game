@@ -540,6 +540,29 @@ describe('saved state', () => {
     expect(session.getCommandSlot(8)).toBe('acc dagger guard_a')
   })
 
+  it('keeps command history submitted in the level when the Save Slot record is restored', () => {
+    const storage = storageStub()
+    const session = createRoomSession({ movementBindings: bindings, storage })
+    session.saveCurrentState()
+
+    session.submitCommand('acc dagger guard_a')
+    session.submitCommand('mv crate 100 100')
+
+    expect(session.loadSavedState()).toBe(true)
+    expect(session.getWorldState().commandHistory).toEqual([
+      'acc dagger guard_a',
+      'mv crate 100 100',
+    ])
+
+    // Also survives scene restart (a fresh session loading from the same storage)
+    const restartedSession = createRoomSession({ movementBindings: bindings, storage })
+    expect(restartedSession.loadSavedState()).toBe(true)
+    expect(restartedSession.getWorldState().commandHistory).toEqual([
+      'acc dagger guard_a',
+      'mv crate 100 100',
+    ])
+  })
+
   it('restores the simulation tick with the saved world, and leaves the record in place', () => {
     const storage = storageStub()
     const session = createRoomSession({ movementBindings: bindings, storage })

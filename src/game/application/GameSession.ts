@@ -136,6 +136,7 @@ export class GameSession {
 
   submitCommand(rawText: string, context?: CommandContext): CommandResult {
     this.dependencies.worldState.commandHistory.push(rawText)
+    this.persistCommandHistory()
     const result = this.dependencies.commandSubmission.submit(rawText, this.dependencies.worldState, context)
     this.dependencies.inputMode.finishCommand(result.inputAfter)
     this.syncTimeScale()
@@ -204,6 +205,20 @@ export class GameSession {
     this.dependencies.inputMode.releaseAll()
     this.enterMovementMode()
     return true
+  }
+
+  private persistCommandHistory(): void {
+    const snapshot = this.readSavedSnapshot()
+    if (!snapshot) {
+      return
+    }
+    this.dependencies.saveRepository.save({
+      ...snapshot,
+      worldState: {
+        ...snapshot.worldState,
+        commandHistory: [...this.dependencies.worldState.commandHistory],
+      },
+    })
   }
 
   private readSavedSnapshot(): SaveSnapshot | null {

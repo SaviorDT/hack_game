@@ -1,6 +1,6 @@
 import { wallFromEdges } from '../domain/Room.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
-import { archer, boulder, crate, dagger, guard, plate, type RoomDefinition } from './roomPieces.ts'
+import { archer, boulder, crate, dagger, guard, plate, spear, type RoomDefinition } from './roomPieces.ts'
 
 /**
  * The first area after the tutorial, played before room. The only hint banner is yard's, which names the R and Space shortcuts: each room poses one
@@ -42,7 +42,7 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
       wallFromEdges(1300, 220, 1380, 300),
       wallFromEdges(1300, 520, 1380, 600),
     ],
-    objects: [dagger('yarddagger', 430, 600), crate('yardcrate', 830, 420), archer('yardarcher', 1620, 420)],
+    objects: [spear('yardspear', 430, 600), crate('yardcrate', 830, 420), archer('yardarcher', 1620, 420)],
     exit: {
       targetRoomId: HOME_AREA_IDS.lane,
       label: HOME_AREA_IDS.lane,

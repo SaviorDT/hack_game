@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import {
+  COLOR_DIM,
   PANEL_BG,
   PANEL_BORDER,
   TERMINAL_FONT,
@@ -69,12 +70,15 @@ export class InlineCommandInputView {
   private container: Phaser.GameObjects.Container | undefined
   private pillBg: Phaser.GameObjects.Rectangle | undefined
   private textObject: Phaser.GameObjects.Text | undefined
+  private ghostTextObject: Phaser.GameObjects.Text | undefined
+  private afterTextObject: Phaser.GameObjects.Text | undefined
   private cursorBlock: Phaser.GameObjects.Rectangle | undefined
   private cursorGlyph: Phaser.GameObjects.Text | undefined
   private cursorBlinkEvent: Phaser.Time.TimerEvent | undefined
   private autoTypeEvent: Phaser.Time.TimerEvent | undefined
 
   private value = ''
+  private currentGhostSuffix = ''
   private cursorIndex = 0
   private historyIndex: number | undefined
   private historyDraft = ''
@@ -113,6 +117,22 @@ export class InlineCommandInputView {
       })
       .setOrigin(0, 0.5)
 
+    this.ghostTextObject = scene.add
+      .text(LEFT_ANCHOR_X + PADDING_H, 0, '', {
+        fontFamily: FONT_FAMILY,
+        fontSize: FONT_SIZE,
+        color: COLOR_DIM,
+      })
+      .setOrigin(0, 0.5)
+
+    this.afterTextObject = scene.add
+      .text(LEFT_ANCHOR_X + PADDING_H, 0, '', {
+        fontFamily: FONT_FAMILY,
+        fontSize: FONT_SIZE,
+        color: TEXT_COLOR,
+      })
+      .setOrigin(0, 0.5)
+
     this.cursorBlock = scene.add
       .rectangle(LEFT_ANCHOR_X + PADDING_H, 0, this.charWidth, FONT_SIZE, CURSOR_COLOR)
       .setOrigin(0, 0.5)
@@ -125,7 +145,14 @@ export class InlineCommandInputView {
       })
       .setOrigin(0, 0.5)
 
-    this.container.add([this.pillBg, this.textObject, this.cursorBlock, this.cursorGlyph])
+    this.container.add([
+      this.pillBg,
+      this.textObject,
+      this.ghostTextObject,
+      this.afterTextObject,
+      this.cursorBlock,
+      this.cursorGlyph,
+    ])
 
     const keyboard = scene.input.keyboard
     if (keyboard) {
@@ -203,6 +230,8 @@ export class InlineCommandInputView {
     this.container = undefined
     this.pillBg = undefined
     this.textObject = undefined
+    this.ghostTextObject = undefined
+    this.afterTextObject = undefined
     this.cursorBlock = undefined
     this.cursorGlyph = undefined
 
@@ -212,6 +241,7 @@ export class InlineCommandInputView {
     this.historyProvider = undefined
     this.keyGate = undefined
     this.value = ''
+    this.currentGhostSuffix = ''
     this.cursorIndex = 0
     this.historyIndex = undefined
     this.historyDraft = ''
@@ -413,9 +443,17 @@ export class InlineCommandInputView {
     this.historyDraft = ''
   }
 
-  private completeCurrentToken(): void {
+  private resolveTokenCompletion():
+    | {
+        tokenStart: number
+        tokenEnd: number
+        prefix: string
+        completedToken: string
+        isUniqueMatch: boolean
+      }
+    | undefined {
     if (!this.completionProvider) {
-      return
+      return undefined
     }
 
     const characters = Array.from(this.value)
@@ -431,24 +469,57 @@ export class InlineCommandInputView {
 
     const prefix = characters.slice(tokenStart, this.cursorIndex).join('')
     const candidates = this.completionProvider(this.value, this.cursorIndex)
-    const matches = [...new Set(
-      candidates.filter((candidate) => candidate.toLowerCase().startsWith(prefix.toLowerCase())),
-    )]
+    const matches = [
+      ...new Set(
+        candidates.filter((candidate) => candidate.toLowerCase().startsWith(prefix.toLowerCase())),
+      ),
+    ]
     if (matches.length === 0) {
-      return
+      return undefined
     }
 
     const commonPrefix = this.getCommonPrefix(matches)
     if (matches.length > 1 && commonPrefix.length <= prefix.length) {
+      return undefined
+    }
+
+    return {
+      tokenStart,
+      tokenEnd,
+      prefix,
+      completedToken: matches.length === 1 ? matches[0] : commonPrefix,
+      isUniqueMatch: matches.length === 1,
+    }
+  }
+
+  private getGhostCompletionSuffix(): string {
+    const completion = this.resolveTokenCompletion()
+    if (!completion || this.cursorIndex < completion.tokenEnd) {
+      return ''
+    }
+    const prefixLength = Array.from(completion.prefix).length
+    return Array.from(completion.completedToken).slice(prefixLength).join('')
+  }
+
+  private completeCurrentToken(): void {
+    const completion = this.resolveTokenCompletion()
+    if (!completion) {
       return
     }
 
-    const completedToken = matches.length === 1 ? matches[0] : commonPrefix
-    const shouldAddSpace = matches.length === 1 && tokenEnd === characters.length
-    const replacement = shouldAddSpace ? `${completedToken} ` : completedToken
-    characters.splice(tokenStart, tokenEnd - tokenStart, ...Array.from(replacement))
+    const characters = Array.from(this.value)
+    const shouldAddSpace =
+      completion.isUniqueMatch && completion.tokenEnd === characters.length
+    const replacement = shouldAddSpace
+      ? `${completion.completedToken} `
+      : completion.completedToken
+    characters.splice(
+      completion.tokenStart,
+      completion.tokenEnd - completion.tokenStart,
+      ...Array.from(replacement),
+    )
     this.value = characters.join('')
-    this.cursorIndex = tokenStart + Array.from(replacement).length
+    this.cursorIndex = completion.tokenStart + Array.from(replacement).length
     this.cursorVisible = true
     this.render()
   }
@@ -472,23 +543,35 @@ export class InlineCommandInputView {
   private updateCursorVisibility(): void {
     const show = this.visible && this.cursorVisible
     this.cursorBlock?.setVisible(show)
-    const hasCharUnderCursor = this.cursorIndex < Array.from(this.value).length
+    const hasCharUnderCursor =
+      this.currentGhostSuffix.length > 0 || this.cursorIndex < Array.from(this.value).length
     this.cursorGlyph?.setVisible(show && hasCharUnderCursor)
   }
 
   private render(): void {
-    if (!this.textObject || !this.pillBg || !this.cursorBlock || !this.cursorGlyph) {
+    if (
+      !this.textObject ||
+      !this.ghostTextObject ||
+      !this.afterTextObject ||
+      !this.pillBg ||
+      !this.cursorBlock ||
+      !this.cursorGlyph
+    ) {
       return
     }
 
-    const fullLine = `${PROMPT}${this.value}`
-    this.textObject.setText(fullLine)
+    const characters = Array.from(this.value)
+    const ghostSuffix = this.getGhostCompletionSuffix()
+    this.currentGhostSuffix = ghostSuffix
+    const beforeCursor = characters.slice(0, this.cursorIndex).join('')
+    const afterCursor = characters.slice(this.cursorIndex).join('')
+    const splitAtCursor = ghostSuffix.length > 0 && afterCursor.length > 0
 
-    const textWidth = Math.max(10, this.textObject.width)
-    const totalWidth = Math.max(PILL_MIN_WIDTH, textWidth + PADDING_H * 2)
-    const totalHeight = FONT_SIZE + PADDING_V * 2
-
-    this.pillBg.setSize(totalWidth, totalHeight)
+    this.textObject.setText(`${PROMPT}${splitAtCursor ? beforeCursor : this.value}`)
+    this.ghostTextObject.setText(ghostSuffix).setVisible(this.visible && ghostSuffix.length > 0)
+    this.afterTextObject
+      .setText(splitAtCursor ? afterCursor : '')
+      .setVisible(this.visible && splitAtCursor)
 
     const startX = LEFT_ANCHOR_X + PADDING_H
     this.textObject.setPosition(startX, 0)
@@ -496,10 +579,27 @@ export class InlineCommandInputView {
     const cursorCharPos = Array.from(PROMPT).length + this.cursorIndex
     const cursorX = startX + cursorCharPos * this.charWidth
 
+    this.ghostTextObject.setPosition(cursorX, 0)
+    this.afterTextObject.setPosition(
+      cursorX + Array.from(ghostSuffix).length * this.charWidth,
+      0,
+    )
+
+    const combinedWidth =
+      this.textObject.width +
+      (ghostSuffix.length > 0 ? this.ghostTextObject.width : 0) +
+      (splitAtCursor ? this.afterTextObject.width : 0)
+    const textWidth = Math.max(10, combinedWidth)
+    const totalWidth = Math.max(PILL_MIN_WIDTH, textWidth + PADDING_H * 2)
+    const totalHeight = FONT_SIZE + PADDING_V * 2
+
+    this.pillBg.setSize(totalWidth, totalHeight)
+
     this.cursorBlock.setPosition(cursorX, 0).setSize(this.charWidth, FONT_SIZE)
     this.cursorGlyph.setPosition(cursorX, 0)
 
-    const charUnderCursor = Array.from(this.value)[this.cursorIndex] ?? ''
+    const charUnderCursor =
+      Array.from(ghostSuffix)[0] ?? characters[this.cursorIndex] ?? ''
     this.cursorGlyph.setText(charUnderCursor)
 
     this.updateCursorVisibility()

@@ -248,6 +248,9 @@ function bossStartState(bossId: string) {
     bladeIds: bladeIdsFor(bossId),
     bossMode: 'chase',
     bossModeElapsedMs: 0,
+    /** Rolled on the Boss's first chasing tick. */
+    chaseRemainingMs: null as number | null,
+    phaseDiff: 0,
     wavesFired: 0,
     volleyRules: [] as string[],
     dashDirX: 1,

@@ -30,6 +30,10 @@ type BossState = CharacterCombatState & {
   bossMode: BossMode
   /** Game time spent in the current mode. */
   bossModeElapsedMs: number
+  /** Chase time left before the next attack; unset until rolled on the first chasing tick (saves may lack it). */
+  chaseRemainingMs?: number | null
+  /** Retreat-and-dash starts minus volley starts, kept within ±`BOSS_CONFIG.maxPhaseDiff`. */
+  phaseDiff?: number
   wavesFired: number
   /** The naming rule of each wave of the current volley. */
   volleyRules: string[]
@@ -71,9 +75,24 @@ function pickRules(random: () => number, count: number): string[] {
 }
 
 /**
- * The Boss alternates between three attacks. It chases and strikes; each tick it has a small chance to start a
- * volley (stand still, then fan out Blades) or a retreat followed by a straight dash. Each ends by itself and
- * returns it to the chase; a dash that hits a wall or Obstacle leaves it stunned for a moment first.
+ * Which attack ends a chase: the volley or the retreat and dash, at even odds, except that once the retreat-and-dash
+ * starts lead the volley starts by `maxPhaseDiff` (or trail by it) the other attack is forced.
+ */
+export function pickNextAttack(phaseDiff: number, random: () => number, maxPhaseDiff: number): 'volley' | 'retreat' {
+  if (phaseDiff >= maxPhaseDiff) {
+    return 'volley'
+  }
+  if (phaseDiff <= -maxPhaseDiff) {
+    return 'retreat'
+  }
+  return random() < 0.5 ? 'volley' : 'retreat'
+}
+
+/**
+ * The Boss alternates between three attacks. It chases and strikes; each chase lasts a random 5 to 15 s of game
+ * time (not counting strike wind-ups), then it starts a volley (stand still, then fan out Blades) or a retreat
+ * followed by a straight dash. Each ends by itself and returns it to the chase; a dash that hits a wall or Obstacle
+ * leaves it stunned for a moment first.
  */
 export class BossProcess implements WorldObjectProcess {
   readonly id = PROCESS_IDS.boss
@@ -114,22 +133,38 @@ export class BossProcess implements WorldObjectProcess {
   private enter(boss: BossState, mode: BossMode): void {
     boss.bossMode = mode
     boss.bossModeElapsedMs = 0
+    if (mode === 'chase') {
+      boss.chaseRemainingMs = null
+    }
     resetMeleePreAttack(boss)
   }
 
+  /** Counts the chase down; once it has run out, starts the next attack and returns true. */
+  private chaseRunsOut(boss: BossState, tickDurationMs: number): boolean {
+    if (boss.chaseRemainingMs == null) {
+      const { chaseMinMs, chaseMaxMs } = BOSS_CONFIG
+      boss.chaseRemainingMs = chaseMinMs + this.random() * (chaseMaxMs - chaseMinMs)
+    }
+    boss.chaseRemainingMs -= tickDurationMs
+    if (boss.chaseRemainingMs > 0) {
+      return false
+    }
+    const phaseDiff = boss.phaseDiff ?? 0
+    if (pickNextAttack(phaseDiff, this.random, BOSS_CONFIG.maxPhaseDiff) === 'volley') {
+      boss.phaseDiff = phaseDiff - 1
+      boss.wavesFired = 0
+      boss.volleyRules = pickRules(this.random, BOSS_CONFIG.waves)
+      this.enter(boss, 'volley')
+    } else {
+      boss.phaseDiff = phaseDiff + 1
+      this.enter(boss, 'retreat')
+    }
+    return true
+  }
+
   private chase(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
-    if (!boss.preAttacking) {
-      const roll = this.random()
-      if (roll < BOSS_CONFIG.volleyChancePerTick) {
-        boss.wavesFired = 0
-        boss.volleyRules = pickRules(this.random, BOSS_CONFIG.waves)
-        this.enter(boss, 'volley')
-        return
-      }
-      if (roll < BOSS_CONFIG.volleyChancePerTick + BOSS_CONFIG.retreatChancePerTick) {
-        this.enter(boss, 'retreat')
-        return
-      }
+    if (!boss.preAttacking && this.chaseRunsOut(boss, context.tickDurationMs)) {
+      return
     }
 
     const reach = weaponFor(boss.weaponId).reach

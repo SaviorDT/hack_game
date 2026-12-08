@@ -11,15 +11,17 @@ import { colliderTagsOf } from '../domain/ColliderTag.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
+import { pickNextAttack } from '../simulation/room/BossProcesses.ts'
 
 const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], right: ['arrowright'] }
 const memoryStorage = { getItem: () => null, setItem: () => undefined } as unknown as Storage
 
-/** Rolls that leave the Boss chasing, that start a volley, and that start the retreat and dash. */
 const BLADE_NAME = /^(dagger|knife|blade|shiv)\d+$/
+/** A roll that gives a mid-length chase (and, when picking the next attack, the retreat and dash). */
 const NO_SWITCH = 0.5
+/** Rolls that, when a chase runs out, pick the volley and the retreat and dash. */
 const START_VOLLEY = 0
-const START_RETREAT = (BOSS_CONFIG.volleyChancePerTick + BOSS_CONFIG.retreatChancePerTick) / 2 + BOSS_CONFIG.volleyChancePerTick / 2
+const START_RETREAT = 0.99
 
 interface Body {
   x: number
@@ -34,6 +36,8 @@ interface Body {
   bossMode?: string
   wavesFired?: number
   preAttacking?: boolean
+  chaseRemainingMs?: number | null
+  phaseDiff?: number
 }
 
 function arenaSession(): GameSession {
@@ -66,9 +70,10 @@ function liveBlades(session: GameSession): WorldObject[] {
     .worldObjects.filter((worldObject) => worldObject.metadata.kind === 'blade' && (worldObject.state as unknown as Body).alive)
 }
 
-/** Makes the Boss's next roll the given value, and every later one a non-event. */
-function rollNext(value: number): void {
-  vi.spyOn(Math, 'random').mockReturnValueOnce(value).mockReturnValue(NO_SWITCH)
+/** Ends the Boss's chase on the next tick with the given pick of attack; every later roll is `NO_SWITCH`. */
+function startNext(session: GameSession, pick: number): void {
+  body(session, ARENA_IDS.boss).chaseRemainingMs = SIMULATION_TICK_MS / 2
+  vi.spyOn(Math, 'random').mockReturnValueOnce(pick).mockReturnValue(NO_SWITCH)
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -155,8 +160,8 @@ describe('arena floor', () => {
 
 describe('boss volley', () => {
   it('stands still, then fires three waves of 13 Blades fanned around the player, one naming rule per wave', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     const boss = body(session, ARENA_IDS.boss)
     const start = { x: boss.x, y: boss.y }
 
@@ -195,8 +200,8 @@ describe('boss volley', () => {
   })
 
   it('does not hurt the Boss with its own Blades, and ends every Blade at a wall or outside the room', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 3 * BOSS_CONFIG.waveIntervalMs)
     expect(body(session, ARENA_IDS.boss).health).toBe(300)
     runFor(session, 6000)
@@ -207,8 +212,8 @@ describe('boss volley', () => {
   })
 
   it('hurts the player, in proportion to the Blade speed', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     const player = body(session, 'player')
     Object.assign(player, { x: 1100, y: 365 })
     runFor(session, BOSS_CONFIG.volleyWindUpMs + BOSS_CONFIG.waveIntervalMs + 1000)
@@ -217,8 +222,8 @@ describe('boss volley', () => {
   })
 
   it('cannot be picked up', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 100)
     const blade = liveBlades(session)[0]
     expect(colliderTagsOf(blade)).toEqual([{ class: 'weapon', impactDamageRate: BOSS_CONFIG.bladeImpactDamageRate }])
@@ -227,8 +232,8 @@ describe('boss volley', () => {
   })
 
   it('survives two Blades with the same name when one is named literally', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 100)
     const [first, second] = liveBlades(session)
     second.rename(first.metadata.name as string)
@@ -237,8 +242,8 @@ describe('boss volley', () => {
   })
 
   it('can be sent back with acc: it hurts the Boss but not the player, and a Wildcard reaches same-named Blades', () => {
-    rollNext(START_VOLLEY)
     const session = arenaSession()
+    startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 100)
     const [first, second] = liveBlades(session)
     // Two Blades sharing a name is unlikely in play but must not break anything.
@@ -266,8 +271,8 @@ describe('boss retreat and dash', () => {
   }
 
   it('backs away slowly for a second, then dashes straight at the player and kills them on touch', () => {
-    rollNext(START_RETREAT)
     const session = arenaSession()
+    startNext(session, START_RETREAT)
     placeFacing(session)
     const boss = body(session, ARENA_IDS.boss)
     const player = body(session, 'player')
@@ -289,8 +294,8 @@ describe('boss retreat and dash', () => {
   })
 
   it('does not turn: a player who steps aside is missed, and the wall stuns the Boss', () => {
-    rollNext(START_RETREAT)
     const session = arenaSession()
+    startNext(session, START_RETREAT)
     placeFacing(session)
     const boss = body(session, ARENA_IDS.boss)
     const player = body(session, 'player')
@@ -323,5 +328,74 @@ describe('boss retreat and dash', () => {
     runFor(session, ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs + 50)
     expect(boss.preAttacking).toBe(false)
     expect(player.health).toBeLessThan(100)
+  })
+})
+
+describe('boss chase timer', () => {
+  it('chases for a random time on entering the room, then starts an attack and rolls a new chase after it', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    Object.assign(body(session, 'player'), { x: 100, y: 365 })
+    expect(boss.chaseRemainingMs).toBeNull()
+
+    runFor(session, BOSS_CONFIG.chaseMinMs - 2 * SIMULATION_TICK_MS)
+    expect(boss.bossMode).toBe('chase')
+    runFor(session, 2 * SIMULATION_TICK_MS)
+    expect(boss.bossMode).toBe('volley')
+    expect(boss.phaseDiff).toBe(-1)
+
+    runFor(session, BOSS_CONFIG.volleyWindUpMs + BOSS_CONFIG.waves * BOSS_CONFIG.waveIntervalMs)
+    expect(boss.bossMode).toBe('chase')
+    expect(boss.chaseRemainingMs).toBeGreaterThan(BOSS_CONFIG.chaseMinMs - 2 * BOSS_CONFIG.waveIntervalMs)
+  })
+
+  it('rolls the chase length uniformly between the bounds', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const session = arenaSession()
+    runFor(session, SIMULATION_TICK_MS)
+    const expected = (BOSS_CONFIG.chaseMinMs + BOSS_CONFIG.chaseMaxMs) / 2 - SIMULATION_TICK_MS
+    expect(body(session, ARENA_IDS.boss).chaseRemainingMs).toBeCloseTo(expected)
+  })
+
+  it('does not count down while winding up a strike', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    Object.assign(boss, { x: 1000, y: 365, chaseRemainingMs: 3000 })
+    Object.assign(body(session, 'player'), { x: 890, y: 365 })
+
+    runFor(session, SIMULATION_TICK_MS)
+    expect(boss.preAttacking).toBe(true)
+    const remaining = boss.chaseRemainingMs
+    runFor(session, ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs / 2)
+    expect(boss.preAttacking).toBe(true)
+    expect(boss.chaseRemainingMs).toBe(remaining)
+  })
+
+  it('forces the volley once the retreat and dash lead by the limit, and counts it', () => {
+    const session = arenaSession()
+    body(session, ARENA_IDS.boss).phaseDiff = BOSS_CONFIG.maxPhaseDiff
+    startNext(session, START_RETREAT)
+    runFor(session, SIMULATION_TICK_MS)
+    expect(body(session, ARENA_IDS.boss).bossMode).toBe('volley')
+    expect(body(session, ARENA_IDS.boss).phaseDiff).toBe(BOSS_CONFIG.maxPhaseDiff - 1)
+  })
+
+  it('counts a retreat and dash start up by one', () => {
+    const session = arenaSession()
+    startNext(session, START_RETREAT)
+    runFor(session, SIMULATION_TICK_MS)
+    expect(body(session, ARENA_IDS.boss).bossMode).toBe('retreat')
+    expect(body(session, ARENA_IDS.boss).phaseDiff).toBe(1)
+  })
+
+  it('picks at even odds inside the limit, and only the lagging attack at it', () => {
+    const max = BOSS_CONFIG.maxPhaseDiff
+    expect(pickNextAttack(0, () => 0.49, max)).toBe('volley')
+    expect(pickNextAttack(0, () => 0.5, max)).toBe('retreat')
+    expect(pickNextAttack(max - 1, () => 0.99, max)).toBe('retreat')
+    expect(pickNextAttack(max, () => 0.99, max)).toBe('volley')
+    expect(pickNextAttack(-max, () => 0, max)).toBe('retreat')
   })
 })

@@ -295,6 +295,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
             frictionAcceleration: obj.speed.frictionAcceleration ?? 1200,
             turnaroundAcceleration: obj.speed.turnaroundAcceleration,
             maxSpeed: obj.speed.maxSpeed,
+            ...(obj.speed.movementMode !== undefined ? { movementMode: obj.speed.movementMode } : {}),
           }
           : obj.speed !== undefined
             ? obj.speed
@@ -401,7 +402,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
     [alwaysActiveRule(enemyProcessId(obj))],
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
-      speed: obj.speed ?? 210,
+      speed: typeof obj.speed === 'number' ? obj.speed : 210,
       health: obj.maxHealth ?? MAX_HEALTH,
       maxHealth: obj.maxHealth ?? MAX_HEALTH,
       alive: true,

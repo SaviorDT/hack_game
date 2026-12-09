@@ -4,12 +4,14 @@ import {
   inferPrefabId,
 } from '../domain/Prefab.ts'
 
+export type PlayerMovementMode = 'acceleration' | 'constant'
+
 export interface PlayerSpeedConfig {
   acceleration: number
   frictionAcceleration: number
   turnaroundAcceleration: number
   maxSpeed: number
-  [key: string]: number
+  movementMode?: PlayerMovementMode
 }
 
 /** Per-object physics values; unset fields fall back to the global defaults. */
@@ -48,7 +50,7 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   passive?: boolean
   /** How many more times it can be the source of an `acc` Throw; `-1` is unlimited. Defaults: 1 for a Weapon, else -1. */
   mvLimit?: number
-  /** Health a guard's melee hit takes from its target (Strike Damage); defaults to the guard-strike weapon's damage. */
+  /** Health a guard's melee hit takes from its target; defaults to the guard-strike weapon's damage. */
   strikeDamage?: number
   /** A special object: a pushable `crate`, a pressure `plate`, an `archer` enemy, a Target `dummy`, or a `boss`. */
   kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear'
@@ -67,9 +69,9 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleX: 0.53,
     scaleY: 0.53,
     speed: {
-      acceleration: 4000,
-      frictionAcceleration: 3000,
-      turnaroundAcceleration: 10000,
+      acceleration: 40000,
+      frictionAcceleration: 6000,
+      turnaroundAcceleration: 6000,
       maxSpeed: 500,
     },
     maxHealth: 100,
@@ -118,10 +120,10 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleY: 1,
     speed: 210,
     maxHealth: 200,
-    strikeDamage: 40,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_a",
+    strikeDamage: 40,
   },
   {
     id: "guard_b",
@@ -134,10 +136,10 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleY: 1,
     speed: 210,
     maxHealth: 200,
-    strikeDamage: 40,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_b",
+    strikeDamage: 40,
   },
   {
     id: "guard_c",
@@ -150,10 +152,10 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleY: 1,
     speed: 210,
     maxHealth: 200,
-    strikeDamage: 40,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_c",
+    strikeDamage: 40,
   },
 ] as RoomObjectConfig[]).map((obj) => {
   const prefab = DEFAULT_PREFABS.find((p) => p.id === inferPrefabId(obj))

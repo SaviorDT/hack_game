@@ -58,6 +58,29 @@ describe('SpeedEditorScene', () => {
       const speed = getPlayerSpeedFromObjects(objects)
       expect(speed).toEqual(DEFAULT_SPEED_CONFIG)
     })
+
+    it('preserves movementMode when set on player speed config', () => {
+      const objects: RoomObjectConfig[] = [
+        {
+          id: 'player',
+          role: 'player',
+          x: 100,
+          y: 200,
+          displayWidth: 127,
+          displayHeight: 127,
+          speed: {
+            acceleration: 2500,
+            frictionAcceleration: 3000,
+            turnaroundAcceleration: 1600,
+            maxSpeed: 300,
+            movementMode: 'constant',
+          },
+        },
+      ]
+
+      const speed = getPlayerSpeedFromObjects(objects)
+      expect(speed.movementMode).toBe('constant')
+    })
   })
 
   describe('getTuningConfig', () => {
@@ -202,6 +225,29 @@ describe('SpeedEditorScene', () => {
 
       // Velocity should have reversed or dropped sharply toward negative
       expect((state.vx as number)).toBeLessThan(50)
+    })
+
+    it('moves at constant velocity and stops directly on key release in constant movementMode', () => {
+      const { session, worldState } = createSpeedEditorSession({
+        playerSpeed: {
+          acceleration: 500,
+          frictionAcceleration: 500,
+          turnaroundAcceleration: 500,
+          maxSpeed: 320,
+          movementMode: 'constant',
+        },
+      })
+
+      const player = worldState.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.player)
+      const state = player!.state as Record<string, unknown>
+
+      session.keyDown('d')
+      session.update(16.67)
+      expect(state.vx as number).toBeCloseTo(320, 1)
+
+      session.keyUp('d')
+      session.update(16.67)
+      expect(state.vx as number).toBeCloseTo(0, 1)
     })
 
     it('disables room exits so player does not trigger congratulations outcome during testing', () => {

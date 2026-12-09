@@ -5,9 +5,16 @@ import {
 } from '../content/roomConstants.ts'
 import {
   ROOM_OBJECTS,
+  type PlayerMovementMode,
   type PlayerSpeedConfig,
 } from '../content/room.ts'
 import { generateRoomSource } from '../content/roomSerializer.ts'
+import {
+  getActiveRoomIds,
+  getRoomContentSnapshot,
+  getUnusedRoomIds,
+} from '../content/roomRegistry.ts'
+import { generateRoomSequenceSource } from '../content/roomSequenceSerializer.ts'
 import { GameSession } from '../application/GameSession.ts'
 import {
   PhaserRoomView,
@@ -30,9 +37,11 @@ import {
 } from './editorTheme.ts'
 
 const PANEL_X = 96
-const PANEL_Y = 720
+const PANEL_Y = 700
 const PANEL_WIDTH = 1728
-const PANEL_HEIGHT = 295
+const PANEL_HEIGHT = 336
+
+type NumericSpeedProperty = 'maxSpeed' | 'acceleration' | 'frictionAcceleration' | 'turnaroundAcceleration'
 
 export class SpeedEditorScene extends Phaser.Scene {
   private session!: GameSession
@@ -45,7 +54,8 @@ export class SpeedEditorScene extends Phaser.Scene {
   private instructionText: Phaser.GameObjects.Text | undefined
   private saveButton: Phaser.GameObjects.Container | undefined
 
-  private speedFields: Map<keyof PlayerSpeedConfig, Phaser.GameObjects.Text> = new Map()
+  private speedFields: Map<NumericSpeedProperty, Phaser.GameObjects.Text> = new Map()
+  private movementModeText: Phaser.GameObjects.Text | undefined
   private telemetrySpeedText: Phaser.GameObjects.Text | undefined
   private telemetryVelocityText: Phaser.GameObjects.Text | undefined
   private telemetryInputText: Phaser.GameObjects.Text | undefined
@@ -68,6 +78,8 @@ export class SpeedEditorScene extends Phaser.Scene {
     this.speedFields.clear()
     this.isPromptOpen = false
 
+    // Ensure room registry snapshot is hydrated before reading ROOM_OBJECTS
+    getActiveRoomIds()
     // Initialize player speed
     this.playerSpeed = getPlayerSpeedFromObjects(ROOM_OBJECTS)
 
@@ -205,6 +217,7 @@ export class SpeedEditorScene extends Phaser.Scene {
       [-250, -50, 50, 250],
       items,
     )
+    this.buildMovementModeRow(278, items)
 
     // ─── Column 2: Live Telemetry & Speedometer ───
     const col2Title = this.add
@@ -307,8 +320,45 @@ export class SpeedEditorScene extends Phaser.Scene {
     this.refreshSpeedPanelFields()
   }
 
+  private buildMovementModeRow(y: number, containerItems: Phaser.GameObjects.GameObject[]): void {
+    const label = this.add
+      .text(24, y, 'MOVEMENT MODE', {
+        fontFamily: FONT_FAMILY,
+        fontSize: 11,
+        color: TEXT_COLOR,
+      })
+      .setOrigin(0, 0)
+
+    const desc = this.add
+      .text(24, y + 17, 'Accel/friction vs constant velocity + instant stop', {
+        fontFamily: FONT_FAMILY,
+        fontSize: 9,
+        color: DIM_COLOR,
+      })
+      .setOrigin(0, 0)
+
+    const toggleText = this.add
+      .text(360, y + 8, '[ ACCEL / FRICTION ]', {
+        fontFamily: FONT_FAMILY,
+        fontSize: 11,
+        color: VALUE_COLOR,
+        backgroundColor: '#262626',
+        padding: { x: 8, y: 5 },
+      })
+      .setOrigin(0, 0.5)
+      .setInteractive({ useHandCursor: true })
+
+    toggleText.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      pointer.event?.stopPropagation?.()
+      this.toggleMovementMode()
+    })
+
+    this.movementModeText = toggleText
+    containerItems.push(label, desc, toggleText)
+  }
+
   private buildSpeedControlRow(
-    property: keyof PlayerSpeedConfig,
+    property: NumericSpeedProperty,
     title: string,
     subtitle: string,
     y: number,
@@ -443,6 +493,9 @@ export class SpeedEditorScene extends Phaser.Scene {
       const val = this.playerSpeed[key]
       field.setText(val.toString())
     }
+    const isConstant = (this.playerSpeed.movementMode ?? 'acceleration') === 'constant'
+    this.movementModeText?.setText(isConstant ? '[ CONSTANT (INSTANT STOP) ]' : '[ ACCEL / FRICTION ]')
+    this.movementModeText?.setColor(isConstant ? ACCENT_COLOR : VALUE_COLOR)
   }
 
   private updateTelemetry(): void {
@@ -508,7 +561,13 @@ export class SpeedEditorScene extends Phaser.Scene {
     this.refreshSpeedPanelFields()
   }
 
-  public adjustSpeed(property: keyof PlayerSpeedConfig, delta: number): void {
+  public toggleMovementMode(): void {
+    const current: PlayerMovementMode = this.playerSpeed.movementMode ?? 'acceleration'
+    const next: PlayerMovementMode = current === 'constant' ? 'acceleration' : 'constant'
+    this.setPlayerSpeed({ movementMode: next })
+  }
+
+  public adjustSpeed(property: NumericSpeedProperty, delta: number): void {
     const current = this.playerSpeed[property]
     const min = property === 'maxSpeed' ? 10 : 50
     const next = Math.max(min, Math.round(current + delta))
@@ -517,7 +576,7 @@ export class SpeedEditorScene extends Phaser.Scene {
     }
   }
 
-  public promptSpeed(property: keyof PlayerSpeedConfig): void {
+  public promptSpeed(property: NumericSpeedProperty): void {
     this.isPromptOpen = true
     this.session.releaseAllKeys()
     const current = this.playerSpeed[property]
@@ -534,7 +593,7 @@ export class SpeedEditorScene extends Phaser.Scene {
   }
 
   public resetDefaults(): void {
-    this.setPlayerSpeed(DEFAULT_SPEED_CONFIG)
+    this.setPlayerSpeed({ ...DEFAULT_SPEED_CONFIG, movementMode: 'acceleration' })
   }
 
   public resetPlayerPosition(): void {
@@ -566,31 +625,40 @@ export class SpeedEditorScene extends Phaser.Scene {
     this.session.releaseAllKeys()
   }
 
+  private async postSave(endpoint: string, content: string, label: string): Promise<void> {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    })
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status} on ${label}: ${response.statusText}`)
+    }
+    const result = await response.json()
+    if (!result.success) {
+      throw new Error(result.error ?? `Unknown ${label} error`)
+    }
+  }
+
   public async saveSpeed(): Promise<boolean> {
+    const activeRoomIds = getActiveRoomIds()
     const player = ROOM_OBJECTS.find((o) => o.role === 'player' || o.id === WORLD_OBJECT_IDS.player)
     if (player) {
       player.speed = { ...this.playerSpeed }
     }
 
     const roomSource = generateRoomSource(ROOM_OBJECTS)
+    const sequenceSource = generateRoomSequenceSource(
+      activeRoomIds,
+      getUnusedRoomIds(),
+      getRoomContentSnapshot(),
+    )
     const bg = this.saveButton?.getAt(0) as Phaser.GameObjects.Rectangle | undefined
     const label = this.saveButton?.getAt(1) as Phaser.GameObjects.Text | undefined
 
     try {
-      const roomResponse = await fetch('/api/save-room', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: roomSource }),
-      })
-
-      if (!roomResponse.ok) {
-        throw new Error(`Server returned ${roomResponse.status} on save-room: ${roomResponse.statusText}`)
-      }
-
-      const roomResult = await roomResponse.json()
-      if (!roomResult.success) {
-        throw new Error(roomResult.error ?? 'Unknown save-room error')
-      }
+      await this.postSave('/api/save-room', roomSource, 'save-room')
+      await this.postSave('/api/save-room-sequence', sequenceSource, 'save-room-sequence')
 
       if (bg && label) {
         bg.setFillStyle(0x66bb6a, 1)

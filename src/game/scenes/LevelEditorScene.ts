@@ -2760,11 +2760,14 @@ export class LevelEditorScene extends Phaser.Scene {
           (typeof obj.speed === 'object' && obj.speed !== null
             ? obj.speed.turnaroundAcceleration
             : 1600)
+        const existingMovementMode =
+          typeof obj.speed === 'object' && obj.speed !== null ? obj.speed.movementMode : undefined
         speed = {
           acceleration,
           frictionAcceleration,
           turnaroundAcceleration,
           maxSpeed,
+          ...(existingMovementMode ? { movementMode: existingMovementMode } : {}),
         }
       } else if (obj.role === 'guard' || obj.role === 'enemy') {
         speed = typeof obj.speed === 'number' ? obj.speed : (obj.maxSpeed ?? 210)

@@ -31,6 +31,9 @@ export function generateRoomSource(objects: RoomObjectConfig[]): string {
         lines.push(`      frictionAcceleration: ${speed.frictionAcceleration},`)
         lines.push(`      turnaroundAcceleration: ${speed.turnaroundAcceleration},`)
         lines.push(`      maxSpeed: ${speed.maxSpeed},`)
+        if (speed.movementMode && speed.movementMode !== 'acceleration') {
+          lines.push(`      movementMode: ${JSON.stringify(speed.movementMode)},`)
+        }
         lines.push('    },')
       }
     }
@@ -90,12 +93,14 @@ export function generateRoomSource(objects: RoomObjectConfig[]): string {
   inferPrefabId,
 } from '../domain/Prefab.ts'
 
+export type PlayerMovementMode = 'acceleration' | 'constant'
+
 export interface PlayerSpeedConfig {
   acceleration: number
   frictionAcceleration: number
   turnaroundAcceleration: number
   maxSpeed: number
-  [key: string]: number
+  movementMode?: PlayerMovementMode
 }
 
 /** Per-object physics values; unset fields fall back to the global defaults. */

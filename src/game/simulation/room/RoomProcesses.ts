@@ -31,7 +31,7 @@ import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEn
 import { resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
 
 interface PlayerState extends CharacterState {
-  speed: number | PlayerSpeedConfig
+  speed: number | { [key: string]: number | string }
   moveX: number
   moveY: number
   vx: number
@@ -96,33 +96,23 @@ const DEFAULT_PLAYER_SPEED: PlayerSpeedConfig = {
 const TOP_SPEED_TOLERANCE = 0.01
 
 /**
- * The velocity one axis should have after this tick's drive, or null when the drive does not act:
- * it speeds up towards `input × maxSpeed` (`turnaroundAcceleration` when reversing), brakes with
- * `frictionAcceleration` without input, and, like any drive, only works up to `maxSpeed`. A body
- * knocked beyond it is neither braked, turned around nor pushed further; ground friction slows it.
+ * The velocity one axis should have after this tick's drive when the player is within `maxSpeed`:
+ * speeds up towards `input × maxSpeed` (`turnaroundAcceleration` when reversing), or brakes with
+ * `frictionAcceleration` without input.
  */
 function walkingTarget(
   velocity: number,
   input: number,
   speed: PlayerSpeedConfig,
   dt: number,
-  belowTopSpeed: boolean,
-): number | null {
+): number {
   if (input === 0) {
-    if (!belowTopSpeed) {
-      return null
-    }
     const friction = (speed.frictionAcceleration ?? speed.acceleration) * dt
     return velocity > 0 ? Math.max(0, velocity - friction) : Math.min(0, velocity + friction)
   }
 
   const target = input * speed.maxSpeed
-  const beyondTarget = input > 0 ? velocity > target + TOP_SPEED_TOLERANCE : velocity < target - TOP_SPEED_TOLERANCE
   const isOpposing = (input > 0 && velocity < 0) || (input < 0 && velocity > 0)
-  if (beyondTarget || (isOpposing && !belowTopSpeed)) {
-    return null
-  }
-
   const turnaround = speed.turnaroundAcceleration ?? speed.acceleration * 2
   const limit = (isOpposing ? turnaround : speed.acceleration) * dt
   return velocity + Math.sign(target - velocity) * Math.min(Math.abs(target - velocity), limit)
@@ -151,18 +141,37 @@ export class PlayerMovementProcess implements WorldObjectProcess {
 
     const speed: PlayerSpeedConfig =
       typeof player.speed === 'object' && player.speed !== null
-        ? (player.speed as PlayerSpeedConfig)
+        ? (player.speed as unknown as PlayerSpeedConfig)
         : { ...DEFAULT_PLAYER_SPEED, maxSpeed: typeof player.speed === 'number' ? player.speed : 240 }
     const dt = context.tickDurationMs / 1000
     const vx = (player.vx as number) ?? 0
     const vy = (player.vy as number) ?? 0
 
     // Walking is a Force that adds to whatever else is pushing the player (a Throw, a Collision).
+    // Like any drive, it only acts when the player is not already knocked beyond maxSpeed.
     const belowTopSpeed = Math.hypot(vx, vy) <= speed.maxSpeed + TOP_SPEED_TOLERANCE
+    if (!belowTopSpeed) {
+      return
+    }
+
+    let targetVx = speed.movementMode === 'constant'
+      ? player.moveX * speed.maxSpeed
+      : walkingTarget(vx, player.moveX, speed, dt)
+    let targetVy = speed.movementMode === 'constant'
+      ? player.moveY * speed.maxSpeed
+      : walkingTarget(vy, player.moveY, speed, dt)
+
+    const targetSpeed = Math.hypot(targetVx, targetVy)
+    if (targetSpeed > speed.maxSpeed && targetSpeed > 0) {
+      const scale = speed.maxSpeed / targetSpeed
+      targetVx *= scale
+      targetVy *= scale
+    }
+
     accelerateToward(
       context.worldObject,
-      walkingTarget(vx, player.moveX, speed, dt, belowTopSpeed),
-      walkingTarget(vy, player.moveY, speed, dt, belowTopSpeed),
+      targetVx,
+      targetVy,
       Number.POSITIVE_INFINITY,
       context.tickDurationMs,
     )

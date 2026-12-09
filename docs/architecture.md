@@ -504,15 +504,17 @@ The Command Editor directly overlays the active gameplay level and reuses its li
 | `acceleration` | 2500 | px/s² | Speed-up rate toward input direction |
 | `frictionAcceleration` | 3000 | px/s² | Braking deceleration when movement input stops |
 | `turnaroundAcceleration` | 1600 | px/s² | Snappy reversal acceleration opposing velocity |
+| `movementMode` | `'acceleration'` | mode | `'acceleration'` (accel/friction/turnaround) or `'constant'` (instant constant `maxSpeed` when pressed, instant stop on release) |
 
 ### Features & Runtime Behavior
 
 - **Live Tuning While Moving**: Keyboard movement (Arrows) runs continuously during mouse interaction, giving immediate tactile feedback on physics changes.
 - **Step & Direct Input**: Parameter buttons (`+` / `−` with step sizes, Shift: 5x multiplier) or click value for exact number prompt. Clamped to minimum safe values.
+- **Movement Mode Toggle**: Toggles `movementMode` between `[ ACCEL / FRICTION ]` and `[ CONSTANT (INSTANT STOP) ]` in Column 1, immediately updating live simulation and saving with `SAVE CHANGES` to `src/game/content/room.ts`.
 - **Live Telemetry & Speedometer**: Displays real-time player speed (`px/s`), velocity vectors (`vx`, `vy`), input direction (`moveX`, `moveY`), and dynamic visual speedometer gauge bar.
 - **Reset Position**: **R** (or `RESET POSITIONS (R)` button) snaps player and dagger back to start coordinates with zero velocity for clean trials.
 - **Reset Defaults**: Restores default player movement physics values.
-- **Save Changes**: `SAVE CHANGES` button writes updated player speed directly to `src/game/content/room.ts` via `/api/save-room` (`ROOM_OBJECTS`).
+- **Save Changes**: `SAVE CHANGES` button writes updated player speed to both `src/game/content/room.ts` (`/api/save-room`) and `src/game/content/roomSequence.ts` (`/api/save-room-sequence`) so `ROOM_CONTENT_SNAPSHOT` hydration preserves the saved speed on reload.
 - **Navigation**: Accessible from anywhere via **F3**; **F3** exits to the current active playable scene (`'game'`), **F1** opens Command Editor, **F2** opens Level Editor, **F4** opens AI Editor.
 
 ## Behavior Tree & AI System

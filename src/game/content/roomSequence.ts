@@ -32,10 +32,11 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.53,
         "scaleY": 0.53,
         "speed": {
-          "acceleration": 4000,
-          "frictionAcceleration": 3000,
-          "turnaroundAcceleration": 10000,
-          "maxSpeed": 500
+          "acceleration": 40000,
+          "frictionAcceleration": 6000,
+          "turnaroundAcceleration": 6000,
+          "maxSpeed": 500,
+          "movementMode": "acceleration"
         },
         "maxHealth": 100,
         "colliderWidth": 50,
@@ -182,6 +183,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "runner",
         "role": "enemy",
         "name": "guard",
+        "strikeDamage": 100,
         "x": 1550,
         "y": 420,
         "displayWidth": 176,
@@ -190,7 +192,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 380,
         "maxHealth": 30,
-        "strikeDamage": 100,
         "colliderWidth": 110,
         "colliderHeight": 160
       }
@@ -245,6 +246,17 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "exit": {
       "targetRoomId": "tutorial5",
       "label": "tutorial5",
+      "endsGame": false
+    }
+  },
+  "tutorial5": {
+    "id": "tutorial5",
+    "hint": "You can throw yourself too. Try: acc hacker bl, then acc hacker storage",
+    "goal": "Throw yourself to the exit.",
+    "objects": [],
+    "exit": {
+      "targetRoomId": "storage",
+      "label": "storage",
       "endsGame": false
     }
   },
@@ -728,10 +740,11 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.53,
         "scaleY": 0.53,
         "speed": {
-          "acceleration": 4000,
-          "frictionAcceleration": 3000,
-          "turnaroundAcceleration": 10000,
-          "maxSpeed": 500
+          "acceleration": 40000,
+          "frictionAcceleration": 6000,
+          "turnaroundAcceleration": 6000,
+          "maxSpeed": 500,
+          "movementMode": "acceleration"
         },
         "maxHealth": 100,
         "colliderWidth": 50,

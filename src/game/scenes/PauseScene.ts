@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import {
   loadCommandTypingMode,
   saveCommandTypingMode,
@@ -236,10 +237,16 @@ export class PauseScene extends Phaser.Scene {
       event.preventDefault()
       this.confirmIndex = this.confirmIndex === 0 ? 1 : 0
       this.updateConfirmSelection()
+      gameSoundEngine.play('uiMove')
     } else if (key === 'ENTER') {
       event.preventDefault()
-      if (this.getConfirmChoice() === 'YES') this.returnToTitle()
-      else this.cancelTitleConfirm()
+      if (this.getConfirmChoice() === 'YES') {
+        gameSoundEngine.play('uiConfirm')
+        this.returnToTitle()
+      } else {
+        gameSoundEngine.play('uiCancel')
+        this.cancelTitleConfirm()
+      }
     }
   }
 
@@ -306,9 +313,11 @@ export class PauseScene extends Phaser.Scene {
     if (this.inHelp || this.inSettings || this.inConfirm || this.isTransitioning) return
     this.selectedIndex = (this.selectedIndex + delta + PAUSE_MENU_ITEMS.length) % PAUSE_MENU_ITEMS.length
     this.updateSelection()
+    gameSoundEngine.play('uiMove')
   }
 
   private confirmSelection(): void {
+    gameSoundEngine.play('uiConfirm')
     if (this.getSelectedChoice() === 'RESUME') this.resumeWithAnimation()
     if (this.getSelectedChoice() === 'ROOM RESET') this.resumeWithAnimation(() => this.resetRoomOnGameScene())
     if (this.getSelectedChoice() === 'SETTING') this.showSettings()

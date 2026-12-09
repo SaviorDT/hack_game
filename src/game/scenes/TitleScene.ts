@@ -8,6 +8,7 @@ import {
 } from '../application/gameSettings.ts'
 import { LocalStorageSaveRepository } from '../persistence/LocalStorageSaveRepository.ts'
 import { SAVE_SCHEMA_VERSION } from '../application/GameSession.ts'
+import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { getTutorialFeatureUnlocks, type TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 import {
   focusForMode,
@@ -203,6 +204,7 @@ export class TitleScene extends Phaser.Scene {
 
   public confirmSelection(): TitleMenuItem {
     const choice = this.getSelectedChoice()
+    gameSoundEngine.play('uiConfirm')
     console.log(`[TitleScene] selected: ${choice}`)
     if (choice === 'RESTART') {
       this.showRestartConfirm()
@@ -529,12 +531,15 @@ export class TitleScene extends Phaser.Scene {
       event.preventDefault()
       this.confirmIndex = this.confirmIndex === 0 ? 1 : 0
       this.confirmDialog?.updateSelection(this.confirmIndex)
+      gameSoundEngine.play('uiMove')
     } else if (key === 'ENTER') {
       event.preventDefault()
       if (this.getConfirmChoice() === 'YES') {
+        gameSoundEngine.play('uiConfirm')
         this.cancelRestartConfirm()
         this.startWithAnimation()
       } else {
+        gameSoundEngine.play('uiCancel')
         this.cancelRestartConfirm()
       }
     }
@@ -545,6 +550,7 @@ export class TitleScene extends Phaser.Scene {
     const count = this.menuItems.length
     this.selectedIndex = (this.selectedIndex + delta + count) % count
     this.updateSelection()
+    gameSoundEngine.play('uiMove')
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {

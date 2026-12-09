@@ -1,0 +1,147 @@
+import {
+  DEFAULT_SOUND_MUTED,
+  SOUND_ENV_FLOOR,
+  SOUND_MASTER_VOLUME,
+  SOUND_RECIPES,
+  type NoiseStep,
+  type SoundId,
+  type ToneStep,
+} from './soundConstants.ts'
+
+export interface SoundPlayer {
+  play(id: SoundId): void
+}
+
+type AudioContextConstructor = new () => AudioContext
+export type AudioContextFactory = () => AudioContext | null
+
+function createDefaultAudioContext(): AudioContext | null {
+  if (typeof globalThis === 'undefined') return null
+  const scope = globalThis as unknown as {
+    AudioContext?: AudioContextConstructor
+    webkitAudioContext?: AudioContextConstructor
+  }
+  const Ctor = scope.AudioContext ?? scope.webkitAudioContext
+  if (!Ctor) return null
+  try {
+    return new Ctor()
+  } catch {
+    return null
+  }
+}
+
+export class SoundEngine implements SoundPlayer {
+  private context: AudioContext | null = null
+  private noiseBuffer: AudioBuffer | null = null
+  private muted = DEFAULT_SOUND_MUTED
+  private masterVolume = SOUND_MASTER_VOLUME
+  private readonly createContext: AudioContextFactory
+
+  constructor(createContext: AudioContextFactory = createDefaultAudioContext) {
+    this.createContext = createContext
+  }
+
+  play(id: SoundId): void {
+    if (this.muted || this.masterVolume <= 0) return
+    const recipe = SOUND_RECIPES[id]
+    if (!recipe) return
+    const ctx = this.ensureContext()
+    if (!ctx) return
+
+    const now = ctx.currentTime
+    if (recipe.tones) {
+      for (const step of recipe.tones) {
+        this.scheduleTone(ctx, step, now)
+      }
+    }
+    if (recipe.noises) {
+      for (const step of recipe.noises) {
+        this.scheduleNoise(ctx, step, now)
+      }
+    }
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted
+  }
+
+  isMuted(): boolean {
+    return this.muted
+  }
+
+  setMasterVolume(volume: number): void {
+    this.masterVolume = Math.max(0, Math.min(1, volume))
+  }
+
+  getMasterVolume(): number {
+    return this.masterVolume
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (!this.context) {
+      this.context = this.createContext()
+    }
+    if (!this.context) return null
+    if (this.context.state === 'suspended') {
+      void this.context.resume?.().catch(() => {})
+    }
+    return this.context
+  }
+
+  private scheduleTone(ctx: AudioContext, step: ToneStep, baseTime: number): void {
+    const start = baseTime + step.offsetSec
+    const end = start + step.durationSec
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = step.wave
+    osc.frequency.setValueAtTime(step.startHz, start)
+    if (step.endHz !== undefined && step.endHz !== step.startHz) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, step.endHz), end)
+    }
+
+    const peak = Math.max(SOUND_ENV_FLOOR, step.gain * this.masterVolume)
+    gain.gain.setValueAtTime(peak, start)
+    gain.gain.exponentialRampToValueAtTime(SOUND_ENV_FLOOR, end)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(start)
+    osc.stop(end + 0.005)
+  }
+
+  private scheduleNoise(ctx: AudioContext, step: NoiseStep, baseTime: number): void {
+    const buffer = this.getNoiseBuffer(ctx)
+    if (!buffer) return
+    const start = baseTime + step.offsetSec
+    const end = start + step.durationSec
+    const source = ctx.createBufferSource()
+    const gain = ctx.createGain()
+
+    source.buffer = buffer
+    const peak = Math.max(SOUND_ENV_FLOOR, step.gain * this.masterVolume)
+    gain.gain.setValueAtTime(peak, start)
+    gain.gain.exponentialRampToValueAtTime(SOUND_ENV_FLOOR, end)
+
+    source.connect(gain)
+    gain.connect(ctx.destination)
+    source.start(start)
+    source.stop(end + 0.005)
+  }
+
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+    if (this.noiseBuffer) return this.noiseBuffer
+    if (typeof ctx.createBuffer !== 'function') return null
+    const sampleRate = ctx.sampleRate || 44100
+    const length = Math.max(1, Math.floor(sampleRate * 0.25))
+    const buffer = ctx.createBuffer(1, length, sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1
+    }
+    this.noiseBuffer = buffer
+    return buffer
+  }
+}
+
+export const gameSoundEngine = new SoundEngine()

@@ -10,6 +10,8 @@ import { PhaserGameOutcomePanel } from '../presentation/PhaserGameOutcomePanel.t
 import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/PhaserRoomView.ts'
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
+import { GameAudioView } from '../presentation/GameAudioView.ts'
+import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
@@ -40,6 +42,7 @@ export class GameScene extends Phaser.Scene {
     private hud: PhaserGameHud | undefined
     private commandEditor: CommandEditorOverlay | undefined
     private readonly glitchView = new TimeDilationGlitchView()
+    private readonly audioView = new GameAudioView()
     private uiCamera?: Phaser.Cameras.Scene2D.Camera
 
     private resumeFromSave = false
@@ -106,6 +109,7 @@ export class GameScene extends Phaser.Scene {
         }
         this.uiCamera = createUiCamera(this)
         this.roomView.mount(this, worldState, false)
+        this.audioView.reset(worldState, this.session.inputMode)
         this.hud = new PhaserGameHud(this)
         this.hud.update(
             worldState,
@@ -144,7 +148,8 @@ export class GameScene extends Phaser.Scene {
                     this.enteredByShift = false
                     return
                 }
-                this.session.submitCommand(rawText, { mouse: this.mousePoint })
+                const result = this.session.submitCommand(rawText, { mouse: this.mousePoint })
+                this.audioView.playCommandResult(result.status === 'success')
                 inlineCommandInputView.setVisible(false)
                 this.enteredByShift = false
             },
@@ -162,6 +167,7 @@ export class GameScene extends Phaser.Scene {
         if (this.playResetGlitch) {
             this.playResetGlitch = false
             this.glitchView.triggerResetGlitch()
+            this.audioView.playReset()
         }
         this.events.on(
             Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
@@ -192,6 +198,7 @@ export class GameScene extends Phaser.Scene {
             this.slotHoldTimer = undefined
             this.macroIndicatorView.destroy()
             this.glitchView.destroy()
+            this.audioView.clear()
             inlineCommandInputView.destroy()
             this.roomView.destroy()
             this.hud?.destroy()
@@ -241,6 +248,7 @@ export class GameScene extends Phaser.Scene {
             delta,
             this.session.inputMode,
         )
+        this.audioView.update(worldState, this.session.inputMode)
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
         this.hud?.update(
             worldState,
@@ -344,9 +352,12 @@ export class GameScene extends Phaser.Scene {
             event.preventDefault()
             if (key === 'arrowleft' || key === 'a' || key === 'arrowup' || key === 'w') {
                 this.outcomePanel.moveSelection(-1)
+                gameSoundEngine.play('uiMove')
             } else if (key === 'arrowright' || key === 'd' || key === 'arrowdown' || key === 's') {
                 this.outcomePanel.moveSelection(1)
+                gameSoundEngine.play('uiMove')
             } else if (key === 'enter' && !event.repeat) {
+                gameSoundEngine.play('uiConfirm')
                 this.outcomePanel.confirmSelection()
             }
             return false
@@ -498,6 +509,8 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.configureCameraFilters()
+        this.audioView.reset(worldState, this.session.inputMode)
+        this.audioView.playReset()
         this.glitchView.triggerResetGlitch()
     }
 

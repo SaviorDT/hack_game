@@ -64,18 +64,18 @@ describe('gameSettings', () => {
     expect(storage.getItem(COMMAND_TYPING_MODE_KEY)).toBe('hold-shift')
   })
 
-  it('defaults sound to disabled and persists sound toggle', () => {
+  it('defaults sound to enabled and persists sound toggle', () => {
     const storage = createMockStorage()
     expect(loadSoundEnabled(storage)).toBe(DEFAULT_SOUND_ENABLED)
-    expect(DEFAULT_SOUND_ENABLED).toBe(false)
-
-    saveSoundEnabled(true, storage)
-    expect(storage.getItem(SOUND_ENABLED_KEY)).toBe('true')
-    expect(loadSoundEnabled(storage)).toBe(true)
+    expect(DEFAULT_SOUND_ENABLED).toBe(true)
 
     saveSoundEnabled(false, storage)
     expect(storage.getItem(SOUND_ENABLED_KEY)).toBe('false')
     expect(loadSoundEnabled(storage)).toBe(false)
+
+    saveSoundEnabled(true, storage)
+    expect(storage.getItem(SOUND_ENABLED_KEY)).toBe('true')
+    expect(loadSoundEnabled(storage)).toBe(true)
   })
 
   it('handles missing or throwing storage gracefully', () => {

@@ -70,15 +70,11 @@ describe('SoundEngine', () => {
     expect(SOUND_MASTER_VOLUME).toBeGreaterThan(0)
   })
 
-  it('starts muted by default and schedules nodes once unmuted', () => {
+  it('starts unmuted by default and schedules nodes', () => {
     const fake = createFakeAudioContext('suspended')
     const engine = new SoundEngine(() => fake.ctx)
 
-    expect(engine.isMuted()).toBe(true)
-    engine.play('hitEnemy')
-    expect(fake.oscillators).toHaveLength(0)
-
-    engine.setMuted(false)
+    expect(engine.isMuted()).toBe(false)
     engine.play('hitEnemy')
 
     expect(fake.resume).toHaveBeenCalledTimes(1)

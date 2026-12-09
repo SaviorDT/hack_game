@@ -17,7 +17,7 @@ export const COMMAND_TYPING_MODE_KEY = 'hack-game.command-typing-mode'
 export const DEFAULT_COMMAND_TYPING_MODE: CommandTypingMode = 'hybrid'
 
 export const SOUND_ENABLED_KEY = 'hack-game.sound-enabled'
-export const DEFAULT_SOUND_ENABLED = false
+export const DEFAULT_SOUND_ENABLED = true
 export const SOUND_OPTIONS: readonly boolean[] = [false, true]
 
 function resolveStorage(storage?: Storage): Storage | undefined {

@@ -39,7 +39,7 @@ export interface SoundRecipe {
 
 export const SOUND_MASTER_VOLUME = 0.22
 export const SOUND_ENV_FLOOR = 0.0001
-export const DEFAULT_SOUND_MUTED = true
+export const DEFAULT_SOUND_MUTED = false
 
 /**
  * PC-speaker / BIOS buzzer style procedural sound recipes.

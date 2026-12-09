@@ -137,8 +137,8 @@ describe('TitleScene', () => {
     const { scene } = setupScene()
     expect(scene.getSelectedIndex()).toBe(0)
     expect(scene.getSelectedChoice()).toBe('START')
-    expect(scene.getMenuItems()).toEqual(['START', 'SETTING', 'HELP'])
-    expect(TITLE_MENU_ITEMS).toEqual(['START', 'SETTING', 'HELP'])
+    expect(scene.getMenuItems()).toEqual(['START', 'HELP'])
+    expect(TITLE_MENU_ITEMS).toEqual(['START', 'HELP'])
   })
 
   it('shows and selects RESUME when a valid save exists', () => {
@@ -148,13 +148,13 @@ describe('TitleScene', () => {
     }))
     const { scene, handleKeyDown } = setupScene()
 
-    expect(scene.getMenuItems()).toEqual(['RESTART', 'RESUME', 'SETTING', 'HELP'])
-    expect(ALL_TITLE_MENU_ITEMS).toEqual(['RESTART', 'RESUME', 'SETTING', 'HELP'])
+    expect(scene.getMenuItems()).toEqual(['RESTART', 'RESUME', 'HELP'])
+    expect(ALL_TITLE_MENU_ITEMS).toEqual(['RESTART', 'RESUME', 'HELP'])
     expect(scene.getSelectedIndex()).toBe(1)
     expect(scene.getSelectedChoice()).toBe('RESUME')
 
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    expect(scene.getSelectedChoice()).toBe('SETTING')
+    expect(scene.getSelectedChoice()).toBe('HELP')
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('RESUME')
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -222,11 +222,8 @@ describe('TitleScene', () => {
     const event = { key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent
 
     handleKeyDown(event)
-    expect(scene.getSelectedChoice()).toBe('SETTING')
-    expect(event.preventDefault).toHaveBeenCalled()
-
-    handleKeyDown(event)
     expect(scene.getSelectedChoice()).toBe('HELP')
+    expect(event.preventDefault).toHaveBeenCalled()
 
     handleKeyDown(event)
     expect(scene.getSelectedChoice()).toBe('START')
@@ -237,7 +234,7 @@ describe('TitleScene', () => {
 
     const event = { key: 's', preventDefault: vi.fn() } as unknown as KeyboardEvent
     handleKeyDown(event)
-    expect(scene.getSelectedChoice()).toBe('SETTING')
+    expect(scene.getSelectedChoice()).toBe('HELP')
   })
 
   it('cycles upwards using ArrowUp and wraps around', () => {
@@ -250,7 +247,7 @@ describe('TitleScene', () => {
     expect(event.preventDefault).toHaveBeenCalled()
 
     handleKeyDown(event)
-    expect(scene.getSelectedChoice()).toBe('SETTING')
+    expect(scene.getSelectedChoice()).toBe('START')
   })
 
   it('cycles upwards using W key', () => {
@@ -272,9 +269,8 @@ describe('TitleScene', () => {
     expect(consoleSpy).toHaveBeenCalledWith('[TitleScene] selected: START')
     expect(scene.scene.start).toHaveBeenCalledWith('game')
 
-      // Confirm HELP
-      ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
-    handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    // Confirm HELP
+    ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown(enterEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')
@@ -370,13 +366,13 @@ describe('TitleScene', () => {
     expect(scene.getSettingSelectedIndex()).toBe(2)
     expect(scene.getCurrentTypingMode()).toBe('enter-sticky')
 
-    // Move focus down to sound row (focus row 1) and toggle sound ON
+    // Move focus down to sound row (focus row 1) and toggle sound OFF
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSettingFocusRow()).toBe(1)
-    expect(scene.isSoundEnabled()).toBe(false)
-    handleKeyDown({ key: 'ArrowRight', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    handleKeyDown(enterEvent)
     expect(scene.isSoundEnabled()).toBe(true)
+    handleKeyDown({ key: 'ArrowLeft', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    handleKeyDown(enterEvent)
+    expect(scene.isSoundEnabled()).toBe(false)
 
     // Move focus back up to typing mode row (focus row 0)
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -392,7 +388,7 @@ describe('TitleScene', () => {
     handleKeyDown(enterEvent)
     expect(scene.isInSettings()).toBe(false)
     expect(scene.getCurrentTypingMode()).toBe('enter-sticky')
-    expect(scene.isSoundEnabled()).toBe(true)
+    expect(scene.isSoundEnabled()).toBe(false)
   })
 
   it('displays command line bindings in help screen matching the active typing mode', () => {

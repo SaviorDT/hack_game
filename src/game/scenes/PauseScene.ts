@@ -7,6 +7,7 @@ import {
   saveSoundEnabled,
   type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
+  DEFAULT_SOUND_ENABLED,
 } from '../application/gameSettings.ts'
 import {
   focusForMode,
@@ -38,8 +39,8 @@ import { loadCommandSlots } from '../application/commandSlots.ts'
 import { getTutorialFeatureUnlocks, type TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 
 export const PAUSE_OVERLAY_ALPHA = 0.7
-export const PAUSE_MENU_ITEMS = ['RESUME', 'ROOM RESET', 'SETTING', 'HELP', 'TITLE'] as const
-export type PauseMenuItem = (typeof PAUSE_MENU_ITEMS)[number]
+export const PAUSE_MENU_ITEMS = ['RESUME', 'ROOM RESET', 'HELP', 'TITLE'] as const
+export type PauseMenuItem = (typeof PAUSE_MENU_ITEMS)[number] | 'SETTING'
 export const TITLE_CONFIRM_OPTIONS = CONFIRM_OPTIONS
 
 export class PauseScene extends Phaser.Scene {
@@ -65,7 +66,7 @@ export class PauseScene extends Phaser.Scene {
   private settingSoundDescText?: Phaser.GameObjects.Text
   private helpManualText?: Phaser.GameObjects.Text
   private currentTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
-  private currentSoundEnabled = false
+  private currentSoundEnabled = DEFAULT_SOUND_ENABLED
   private settingFocusIndex: SettingFocus = 0
   private inHelp = false
   private inSettings = false

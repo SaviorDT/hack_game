@@ -146,6 +146,4 @@ export class SoundEngine implements SoundPlayer {
 }
 
 export const gameSoundEngine = new SoundEngine()
-if (DEFAULT_SOUND_MUTED) {
-  gameSoundEngine.setMuted(!loadSoundEnabled())
-}
+gameSoundEngine.setMuted(!loadSoundEnabled())

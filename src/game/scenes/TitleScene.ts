@@ -7,6 +7,7 @@ import {
   COMMAND_TYPING_MODES,
   type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
+  DEFAULT_SOUND_ENABLED,
 } from '../application/gameSettings.ts'
 import { LocalStorageSaveRepository } from '../persistence/LocalStorageSaveRepository.ts'
 import { SAVE_SCHEMA_VERSION } from '../application/GameSession.ts'
@@ -47,9 +48,9 @@ export {
   SHRINK_MS,
 } from './pauseSceneHelpers.ts'
 
-export const TITLE_MENU_ITEMS = ['START', 'SETTING', 'HELP'] as const
-export const ALL_TITLE_MENU_ITEMS = ['RESTART', 'RESUME', 'SETTING', 'HELP'] as const
-export type TitleMenuItem = (typeof TITLE_MENU_ITEMS)[number] | (typeof ALL_TITLE_MENU_ITEMS)[number]
+export const TITLE_MENU_ITEMS = ['START', 'HELP'] as const
+export const ALL_TITLE_MENU_ITEMS = ['RESTART', 'RESUME', 'HELP'] as const
+export type TitleMenuItem = (typeof TITLE_MENU_ITEMS)[number] | (typeof ALL_TITLE_MENU_ITEMS)[number] | 'SETTING'
 
 export const TYPING_MODES: readonly CommandTypingMode[] = COMMAND_TYPING_MODES
 export { CONFIRM_OPTIONS }
@@ -74,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
   private helpManualText?: Phaser.GameObjects.Text
   private helpDescText?: Phaser.GameObjects.Text
   private currentTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
-  private currentSoundEnabled = false
+  private currentSoundEnabled = DEFAULT_SOUND_ENABLED
   private tutorialUnlocks: TutorialFeatureUnlocks = getTutorialFeatureUnlocks(null)
   private hasSavedGame = false
   private settingFocusIndex: SettingFocus = 0

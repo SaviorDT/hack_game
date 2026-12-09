@@ -61,6 +61,23 @@ export const DEFAULT_PREFABS: readonly PrefabDefinition[] = [
     colliderShape: "box",
   },
   {
+    id: "spear",
+    name: "Spear",
+    role: "weapon",
+    kind: "spear",
+    displayWidth: 98,
+    displayHeight: 49,
+    scaleX: 1.36,
+    scaleY: 0.68,
+    attackDistance: 50,
+    attackDurationMs: 260,
+    holdOffsetX: 20,
+    holdOffsetY: 26,
+    colliderWidth: 96,
+    colliderHeight: 48,
+    colliderShape: "box",
+  },
+  {
     id: "boulder",
     name: "Boulder",
     role: "object",
@@ -161,6 +178,7 @@ export function inferPrefabId(obj: RoomObjectConfig): string {
   if (obj.kind === 'crate') return 'crate'
   if (obj.kind === 'plate') return 'plate'
   if (obj.kind === 'archer') return 'archer'
+  if (obj.kind === 'spear') return 'spear'
   if (obj.role === 'weapon') return 'dagger'
   if (obj.role === 'player' || obj.id === 'player') return 'player'
   if (

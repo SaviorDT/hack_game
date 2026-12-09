@@ -5,6 +5,7 @@ import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { defaultColliderTags } from '../domain/ColliderTag.ts'
 import { defaultMvLimit } from '../domain/MvLimit.ts'
+import { weaponIdForKind } from '../domain/WeaponDefinition.ts'
 import { PHYSICS_ATTR_KEYS, type PhysicsAttrOverride } from '../domain/PhysicsAttr.ts'
 import { ALWAYS_ACTIVE_BEHAVIOR } from '../processes/BehaviorRule.ts'
 import {
@@ -332,7 +333,14 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
     return createRoomWorldObject(
       roomId,
       obj.id,
-      { name: obj.name ?? obj.id, role: 'weapon', weaponId: 'dagger', discoverable: true, colliderTags: defaultColliderTags('weapon') },
+      {
+        name: obj.name ?? obj.id,
+        role: 'weapon',
+        weaponId: weaponIdForKind(obj.kind),
+        ...(obj.kind ? { kind: obj.kind } : {}),
+        discoverable: true,
+        colliderTags: defaultColliderTags('weapon'),
+      },
       [alwaysActiveRule(PROCESS_IDS.dagger)],
       {
         ...placedBodyState(obj, width, height, scaleX, scaleY),

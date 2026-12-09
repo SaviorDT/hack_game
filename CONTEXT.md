@@ -80,6 +80,9 @@ _Avoid_: Enemy (when referring to the glossary term), faction
 A World Object that a Character can equip and use to defeat another Character.
 _Avoid_: Equipment (when referring specifically to an object used in combat)
 
+**Spear**:
+A Weapon with a longer reach than a Dagger but less damage per hit, long enough to stab a Character across a crate.
+
 **Health**:
 The amount of damage a Character can take before being defeated.
 _Avoid_: HP, life (when referring to the glossary term)

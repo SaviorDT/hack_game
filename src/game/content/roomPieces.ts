@@ -43,6 +43,10 @@ function createPieceFromPrefab(
 export const dagger = (id: string, x: number, y: number, extra: Partial<RoomObjectConfig> = {}): RoomObjectConfig =>
   createPieceFromPrefab('dagger', id, x, y, { name: 'dagger', ...extra })
 
+/** A Weapon with a long reach: it can stab a Character across a crate. */
+export const spear = (id: string, x: number, y: number, extra: Partial<RoomObjectConfig> = {}): RoomObjectConfig =>
+  createPieceFromPrefab('spear', id, x, y, { name: 'spear', kind: 'spear', ...extra })
+
 export const boulder = (id: string, x: number, y: number): RoomObjectConfig =>
   createPieceFromPrefab('boulder', id, x, y, { name: 'boulder' })
 

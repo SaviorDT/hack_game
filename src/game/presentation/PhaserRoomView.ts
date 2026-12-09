@@ -33,6 +33,7 @@ import plateImageUrl from '../../assets/game/objects/plate.png'
 import platePressedImageUrl from '../../assets/game/objects/plate-pressed.png'
 import playerImageUrl from '../../assets/game/characters/player/idle-retro.png'
 import daggerImageUrl from '../../assets/game/items/weapons/dagger-horizontal.png'
+import spearImageUrl from '../../assets/game/items/weapons/spear-horizontal.png'
 import boulderImageUrl from '../../assets/game/objects/boulder-retro.png'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
@@ -89,6 +90,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   [PLAYER_TEXTURE_KEY]: playerImageUrl,
   [GUARD_TEXTURE_KEY]: guardImageUrl,
   [DAGGER_TEXTURE_KEY]: daggerImageUrl,
+  spear: spearImageUrl,
   [BOULDER_TEXTURE_KEY]: boulderImageUrl,
   archer: archerImageUrl,
   'archer-pre-attack': archerPreAttack,
@@ -107,6 +109,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   dummy: GUARD_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
   blade: DAGGER_TEXTURE_KEY,
+  spear: 'spear',
 }
 
 /** A Boss is drawn with the guard sprite, tinted red. */

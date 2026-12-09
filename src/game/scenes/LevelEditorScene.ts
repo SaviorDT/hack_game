@@ -80,6 +80,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   plate: 'plate',
   dummy: GUARD_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
+  spear: 'spear',
 }
 
 export interface SpawnObjectConfig extends PhysicsAttrConfig {

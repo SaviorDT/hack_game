@@ -9,7 +9,6 @@ import {
   TANK_BOSS_TREE,
 } from './BehaviorTreePresets.ts'
 import { BehaviorTreeProcess } from './BehaviorTreeProcess.ts'
-import { ENEMY_PRE_ATTACK_CONFIG } from '../../content/enemyAttackConstants.ts'
 import type {
   BehaviorTreeContext,
   BehaviorTreeNodeDef,
@@ -260,7 +259,7 @@ describe('BehaviorTreeEvaluator', () => {
       expect(tracker.has('root-selector')).toBe(true)
     })
 
-    it('sets preAttacking during melee_attack and charge_attack wind-ups', () => {
+    it('strikes at once on melee_attack and sets preAttacking during charge_attack wind-up', () => {
       const { context } = makeContext()
       const guard = context.entity.state as { x: number; y: number; width: number; preAttacking?: boolean }
       const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
@@ -270,17 +269,8 @@ describe('BehaviorTreeEvaluator', () => {
       guard.y = 365
 
       const meleeNode: BehaviorTreeNodeDef = { id: 'act-melee', type: 'melee_attack', name: 'Melee' }
-      expect(BehaviorTreeEvaluator.evaluate(meleeNode, context)).toBe('RUNNING')
-      expect(guard.preAttacking).toBe(true)
-      expect(player.health).toBe(100)
-
-      const ticks = Math.ceil(ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs / context.tickDurationMs) + 1
-      let finalStatus: BehaviorTreeStatus = 'RUNNING'
-      for (let i = 0; i < ticks && finalStatus === 'RUNNING'; i++) {
-        finalStatus = BehaviorTreeEvaluator.evaluate(meleeNode, context)
-      }
-      expect(finalStatus).toBe('SUCCESS')
-      expect(guard.preAttacking).toBe(false)
+      expect(BehaviorTreeEvaluator.evaluate(meleeNode, context)).toBe('SUCCESS')
+      expect(guard.preAttacking).toBeFalsy()
       expect(player.health).toBeLessThan(100)
 
       const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }

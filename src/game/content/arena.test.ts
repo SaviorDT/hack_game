@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { ARENA_DEFINITION, ARENA_IDS, ARENA_PLATES } from './arena.ts'
 import { BLADES_PER_BOSS, BLADES_PER_WAVE, BLADE_NAME_RULES, BOSS_CONFIG } from './bossConstants.ts'
-import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
@@ -312,7 +311,7 @@ describe('boss retreat and dash', () => {
     expect(boss.bossMode).toBe('chase')
   })
 
-  it('sets preAttacking during melee chase wind-up before striking the player', () => {
+  it('strikes the player in melee at once, with no wind-up', () => {
     vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
     const session = arenaSession()
     const boss = body(session, ARENA_IDS.boss)
@@ -322,11 +321,7 @@ describe('boss retreat and dash', () => {
     Object.assign(player, { x: 890, y: 365 })
 
     runFor(session, SIMULATION_TICK_MS)
-    expect(boss.preAttacking).toBe(true)
-    expect(player.health).toBe(100)
-
-    runFor(session, ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs + 50)
-    expect(boss.preAttacking).toBe(false)
+    expect(boss.preAttacking).toBeFalsy()
     expect(player.health).toBeLessThan(100)
   })
 })
@@ -356,21 +351,6 @@ describe('boss chase timer', () => {
     runFor(session, SIMULATION_TICK_MS)
     const expected = (BOSS_CONFIG.chaseMinMs + BOSS_CONFIG.chaseMaxMs) / 2 - SIMULATION_TICK_MS
     expect(body(session, ARENA_IDS.boss).chaseRemainingMs).toBeCloseTo(expected)
-  })
-
-  it('does not count down while winding up a strike', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
-    const session = arenaSession()
-    const boss = body(session, ARENA_IDS.boss)
-    Object.assign(boss, { x: 1000, y: 365, chaseRemainingMs: 3000 })
-    Object.assign(body(session, 'player'), { x: 890, y: 365 })
-
-    runFor(session, SIMULATION_TICK_MS)
-    expect(boss.preAttacking).toBe(true)
-    const remaining = boss.chaseRemainingMs
-    runFor(session, ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs / 2)
-    expect(boss.preAttacking).toBe(true)
-    expect(boss.chaseRemainingMs).toBe(remaining)
   })
 
   it('forces the volley once the retreat and dash lead by the limit, and counts it', () => {

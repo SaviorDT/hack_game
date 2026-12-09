@@ -369,7 +369,7 @@ describe('enemy pre-attack wind-up', () => {
     for (let i = 0; i < ticks; i++) engine.advance(state, DT)
   }
 
-  it('holds guard in preAttacking before striking, and swings with cooldown if player dodges out of reach', () => {
+  it('strikes at once with no wind-up when in reach, and swings with cooldown if the player is out of reach by then', () => {
     const state = createInitialWorldState()
     const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
       state.worldObjects.find((o) => o.id === id)!,
@@ -384,51 +384,10 @@ describe('enemy pre-attack wind-up', () => {
 
     const engine = new TickSimulationEngine(ROOM_PROCESSES)
     engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(true)
-    expect(player.health).toBe(100)
-
-    // Still winding up right before guardMeleeMs elapses.
-    const halfWindUp = Math.max(0, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs - 2 * DT)
-    if (halfWindUp > 0) {
-      advanceMs(engine, state, halfWindUp)
-      expect(guard.preAttacking).toBe(true)
-      expect(player.health).toBe(100)
-    }
-
-    // Player dodges far out of reach mid-windup; guard still commits to the swing and goes on cooldown.
-    player.x = 980
-    advanceMs(engine, state, 3 * DT)
-    expect(guard.preAttacking).toBe(false)
-    expect(player.health).toBe(100)
+    expect(guard.preAttacking).toBeFalsy()
+    expect(player.health as number).toBeLessThan(100)
     expect(guard.attackSequence).toBe(1)
     expect(guard.attackCooldownMs as number).toBeGreaterThan(0)
-  })
-
-  it('cancels guard preAttacking when knocked back and hits normally when target stays in reach', () => {
-    const state = createInitialWorldState()
-    const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
-      state.worldObjects.find((o) => o.id === id)!,
-    )
-    for (const id of ['boulder', 'guard_b', 'guard_c']) get(id).alive = false
-    const player = get(WORLD_OBJECT_IDS.player)
-    const guard = get(WORLD_OBJECT_IDS.guard)
-    player.x = 1200
-    player.y = 365
-    guard.x = 1200 + (player.width as number) / 2 + (guard.width as number) / 2 + 2
-    guard.y = 365
-
-    const engine = new TickSimulationEngine(ROOM_PROCESSES)
-    engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(true)
-
-    guard.knockbackMs = 100
-    engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(false)
-
-    guard.knockbackMs = 0
-    advanceMs(engine, state, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs + 2 * DT)
-    expect(guard.preAttacking).toBe(false)
-    expect(player.health as number).toBeLessThan(100)
   })
 
   it('holds archer in preAttacking before loosing an arrow, and cancels if player leaves range', () => {

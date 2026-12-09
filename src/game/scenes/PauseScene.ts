@@ -2,7 +2,9 @@ import Phaser from 'phaser'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import {
   loadCommandTypingMode,
+  loadSoundEnabled,
   saveCommandTypingMode,
+  saveSoundEnabled,
   type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
 } from '../application/gameSettings.ts'
@@ -36,8 +38,8 @@ import { loadCommandSlots } from '../application/commandSlots.ts'
 import { getTutorialFeatureUnlocks, type TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 
 export const PAUSE_OVERLAY_ALPHA = 0.7
-export const PAUSE_MENU_ITEMS = ['RESUME', 'ROOM RESET', 'HELP', 'TITLE'] as const
-export type PauseMenuItem = (typeof PAUSE_MENU_ITEMS)[number] | 'SETTING'
+export const PAUSE_MENU_ITEMS = ['RESUME', 'ROOM RESET', 'SETTING', 'HELP', 'TITLE'] as const
+export type PauseMenuItem = (typeof PAUSE_MENU_ITEMS)[number]
 export const TITLE_CONFIRM_OPTIONS = CONFIRM_OPTIONS
 
 export class PauseScene extends Phaser.Scene {
@@ -54,13 +56,16 @@ export class PauseScene extends Phaser.Scene {
   private settingsPromptCommand?: Phaser.GameObjects.Text
   private settingsReturnBtn?: Phaser.GameObjects.Text
   private settingModeTexts: Phaser.GameObjects.Text[] = []
+  private settingSoundTexts: Phaser.GameObjects.Text[] = []
   private confirmQuestion?: Phaser.GameObjects.Text
   private confirmDialog?: ConfirmDialogRefs
   private confirmIndex = 1
   private inConfirm = false
   private settingDescText?: Phaser.GameObjects.Text
+  private settingSoundDescText?: Phaser.GameObjects.Text
   private helpManualText?: Phaser.GameObjects.Text
   private currentTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
+  private currentSoundEnabled = false
   private settingFocusIndex: SettingFocus = 0
   private inHelp = false
   private inSettings = false
@@ -79,6 +84,8 @@ export class PauseScene extends Phaser.Scene {
     this.isTransitioning = true
     this.cameras.main.setBackgroundColor('#000000')
     this.currentTypingMode = loadCommandTypingMode()
+    this.currentSoundEnabled = loadSoundEnabled()
+    gameSoundEngine.setMuted(!this.currentSoundEnabled)
     this.settingFocusIndex = focusForMode(this.currentTypingMode)
 
     const overlay = this.add.graphics()
@@ -169,11 +176,18 @@ export class PauseScene extends Phaser.Scene {
     )
     this.helpPromptCommand = help.promptCommand
     this.helpManualText = help.manualText
-    const setting = buildSettingScreen(this, this.settingsScreenContainer, this.currentTypingMode)
+    const setting = buildSettingScreen(
+      this,
+      this.settingsScreenContainer,
+      this.currentTypingMode,
+      this.currentSoundEnabled,
+    )
     this.settingsPromptCommand = setting.promptCommand
     this.settingsReturnBtn = setting.returnBtn
     this.settingModeTexts = setting.modeTexts
+    this.settingSoundTexts = setting.soundTexts
     this.settingDescText = setting.descText
+    this.settingSoundDescText = setting.soundDescText
 
     this.updateSelection()
     this.input.keyboard?.on('keydown', this.handleKeyDown)
@@ -407,10 +421,13 @@ export class PauseScene extends Phaser.Scene {
     if (!this.settingsReturnBtn || !this.settingDescText) return
     updateSettingDisplay({
       typingMode: this.currentTypingMode,
+      soundEnabled: this.currentSoundEnabled,
       focusIndex: this.settingFocusIndex,
       returnBtn: this.settingsReturnBtn,
       modeTexts: this.settingModeTexts,
+      soundTexts: this.settingSoundTexts,
       descText: this.settingDescText,
+      soundDescText: this.settingSoundDescText,
     })
   }
 
@@ -451,29 +468,45 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private handleSettingsKey(key: string, event: KeyboardEvent): void {
-    const nextFocus = nextSettingFocus(this.settingFocusIndex, this.currentTypingMode, key)
+    const nextFocus = nextSettingFocus(
+      this.settingFocusIndex,
+      this.currentTypingMode,
+      key,
+      this.currentSoundEnabled,
+    )
     if (nextFocus !== undefined) {
       event.preventDefault()
       if (nextFocus !== this.settingFocusIndex) {
         this.settingFocusIndex = nextFocus
         this.updateSettingDisplay()
+        gameSoundEngine.play('uiMove')
       }
       return
     }
     if (key !== 'ENTER') return
     event.preventDefault()
     const choice = settingChoiceAt(this.settingFocusIndex)
-    if (choice === 'return') {
+    if (choice.kind === 'return') {
+      gameSoundEngine.play('uiConfirm')
       this.exitSettings()
       return
     }
-    this.currentTypingMode = choice
-    saveCommandTypingMode(choice)
+    if (choice.kind === 'sound') {
+      this.currentSoundEnabled = choice.value
+      saveSoundEnabled(choice.value)
+      gameSoundEngine.setMuted(!choice.value)
+      this.updateSettingDisplay()
+      gameSoundEngine.play('uiConfirm')
+      return
+    }
+    this.currentTypingMode = choice.value
+    saveCommandTypingMode(choice.value)
     this.updateSettingDisplay()
-    this.helpManualText?.setText(getHelpLines(choice, this.tutorialUnlocks, this.hasSavedGame))
+    this.helpManualText?.setText(getHelpLines(choice.value, this.tutorialUnlocks, this.hasSavedGame))
     const gameScene = this.scene.get('game') as unknown as {
       setCommandTypingMode?: (mode: CommandTypingMode) => void
     }
-    gameScene?.setCommandTypingMode?.(choice)
+    gameScene?.setCommandTypingMode?.(choice.value)
+    gameSoundEngine.play('uiConfirm')
   }
 }

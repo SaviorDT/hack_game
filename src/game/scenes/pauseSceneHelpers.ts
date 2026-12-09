@@ -1,7 +1,12 @@
 import type Phaser from 'phaser'
-import { COMMAND_TYPING_MODES, type CommandTypingMode } from '../application/gameSettings.ts'
+import { COMMAND_TYPING_MODES, SOUND_OPTIONS, type CommandTypingMode } from '../application/gameSettings.ts'
 import type { TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
-import { focusForMode, SETTING_RETURN_FOCUS, type SettingFocus } from './settingsFocus.ts'
+import {
+  focusForMode,
+  SETTING_RETURN_FOCUS,
+  SETTING_SOUND_START_FOCUS,
+  type SettingFocus,
+} from './settingsFocus.ts'
 import {
   COLOR_DIM,
   COLOR_MUTED,
@@ -113,8 +118,11 @@ export interface SettingScreenRefs {
   returnBtn: Phaser.GameObjects.Text
   /** One selector label per entry of `COMMAND_TYPING_MODES`, in order. */
   modeTexts: Phaser.GameObjects.Text[]
+  /** One selector label per entry of `SOUND_OPTIONS`, in order. */
+  soundTexts: Phaser.GameObjects.Text[]
   separators: Phaser.GameObjects.Text[]
   descText: Phaser.GameObjects.Text
+  soundDescText: Phaser.GameObjects.Text
 }
 
 export function typeCommand(
@@ -395,11 +403,25 @@ const MODE_DESCRIPTIONS: Record<CommandTypingMode, string> = {
 
 /** Left edge of each mode label; widths differ, so positions are fixed per slot. */
 const MODE_LABEL_X = [110, 460, 750]
+const SOUND_LABEL_X = [110, 310]
+
+function formatToggleOption(
+  text: Phaser.GameObjects.Text | undefined,
+  label: string,
+  selected: boolean,
+  focused: boolean,
+): void {
+  if (!text) return
+  const tag = `${selected ? '* ' : '  '}${label}${selected ? ' *' : '  '}`
+  text.setText(focused ? `> [${tag}] <` : `  [${tag}]  `)
+  text.setColor(focused ? COLOR_WHITE : LEGACY_DIM)
+}
 
 export function buildSettingScreen(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   typingMode: CommandTypingMode,
+  soundEnabled = false,
 ): SettingScreenRefs {
   const chrome = buildSubscreenChrome(
     scene,
@@ -430,41 +452,98 @@ export function buildSettingScreen(
     color: COLOR_DIM,
   })
 
-  container.add([header, ...modeTexts, ...separators, descText])
+  const soundHeader = scene.add.text(80, 285, '-- SOUND (PC SPEAKER) --', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '15px',
+    color: COLOR_PROMPT,
+  })
+  const soundTexts = SOUND_OPTIONS.map((_opt, index) =>
+    scene.add.text(SOUND_LABEL_X[index], 325, '', {
+      fontFamily: TERMINAL_FONT,
+      fontSize: '15px',
+      color: LEGACY_DIM,
+    }))
+  const soundSep = scene.add.text(SOUND_LABEL_X[1] - 35, 325, '-', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '15px',
+    color: COLOR_DIM,
+  })
+  const soundDescText = scene.add.text(110, 370, '', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '14px',
+    color: COLOR_DIM,
+  })
+
+  container.add([
+    header,
+    ...modeTexts,
+    ...separators,
+    descText,
+    soundHeader,
+    ...soundTexts,
+    soundSep,
+    soundDescText,
+  ])
   updateSettingDisplay({
     typingMode,
+    soundEnabled,
     focusIndex: focusForMode(typingMode),
     returnBtn: chrome.returnBtn,
     modeTexts,
+    soundTexts,
     descText,
+    soundDescText,
   })
 
-  return { promptCommand: chrome.bottomCommandText, returnBtn: chrome.returnBtn, modeTexts, separators, descText }
+  return {
+    promptCommand: chrome.bottomCommandText,
+    returnBtn: chrome.returnBtn,
+    modeTexts,
+    soundTexts,
+    separators: [...separators, soundSep],
+    descText,
+    soundDescText,
+  }
 }
 
 export function updateSettingDisplay({
   typingMode,
+  soundEnabled = false,
   focusIndex,
   returnBtn,
   modeTexts,
+  soundTexts = [],
   descText,
+  soundDescText,
 }: {
   typingMode: CommandTypingMode
+  soundEnabled?: boolean
   focusIndex: SettingFocus
   returnBtn: Phaser.GameObjects.Text
   modeTexts: Phaser.GameObjects.Text[]
+  soundTexts?: Phaser.GameObjects.Text[]
   descText: Phaser.GameObjects.Text
+  soundDescText?: Phaser.GameObjects.Text
 }): void {
   COMMAND_TYPING_MODES.forEach((mode, index) => {
-    const text = modeTexts[index]
-    if (!text) return
-    const tag = `${mode === typingMode ? '* ' : '  '}${MODE_LABELS[mode]}${mode === typingMode ? ' *' : '  '}`
-    const focused = focusIndex === index
-    text.setText(focused ? `> [${tag}] <` : `  [${tag}]  `)
-    text.setColor(focused ? COLOR_WHITE : LEGACY_DIM)
+    formatToggleOption(modeTexts[index], MODE_LABELS[mode], mode === typingMode, focusIndex === index)
   })
-
   descText.setText(MODE_DESCRIPTIONS[COMMAND_TYPING_MODES[focusIndex] ?? typingMode])
+
+  SOUND_OPTIONS.forEach((opt, index) => {
+    formatToggleOption(
+      soundTexts[index],
+      opt ? 'ON' : 'OFF',
+      opt === soundEnabled,
+      focusIndex === SETTING_SOUND_START_FOCUS + index,
+    )
+  })
+  const focusedSound = SOUND_OPTIONS[focusIndex - SETTING_SOUND_START_FOCUS] ?? soundEnabled
+  soundDescText?.setText(
+    focusedSound
+      ? 'PC-speaker buzzer sound effects enabled.'
+      : 'Sound effects muted.',
+  )
 
   const isReturnFocused = focusIndex === SETTING_RETURN_FOCUS
   returnBtn.setText(isReturnFocused ? '> [ RETURN ] <' : '  [ RETURN ]  ')

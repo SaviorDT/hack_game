@@ -5,8 +5,12 @@ import {
   enterOpensCommandInput,
   shiftOpensCommandInput,
   DEFAULT_COMMAND_TYPING_MODE,
+  DEFAULT_SOUND_ENABLED,
+  SOUND_ENABLED_KEY,
   loadCommandTypingMode,
   saveCommandTypingMode,
+  loadSoundEnabled,
+  saveSoundEnabled,
 } from './gameSettings.ts'
 
 describe('gameSettings', () => {
@@ -58,6 +62,20 @@ describe('gameSettings', () => {
 
     saveCommandTypingMode('hold-shift', storage)
     expect(storage.getItem(COMMAND_TYPING_MODE_KEY)).toBe('hold-shift')
+  })
+
+  it('defaults sound to disabled and persists sound toggle', () => {
+    const storage = createMockStorage()
+    expect(loadSoundEnabled(storage)).toBe(DEFAULT_SOUND_ENABLED)
+    expect(DEFAULT_SOUND_ENABLED).toBe(false)
+
+    saveSoundEnabled(true, storage)
+    expect(storage.getItem(SOUND_ENABLED_KEY)).toBe('true')
+    expect(loadSoundEnabled(storage)).toBe(true)
+
+    saveSoundEnabled(false, storage)
+    expect(storage.getItem(SOUND_ENABLED_KEY)).toBe('false')
+    expect(loadSoundEnabled(storage)).toBe(false)
   })
 
   it('handles missing or throwing storage gracefully', () => {

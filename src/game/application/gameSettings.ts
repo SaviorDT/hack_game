@@ -16,10 +16,17 @@ export function enterOpensCommandInput(mode: CommandTypingMode): boolean {
 export const COMMAND_TYPING_MODE_KEY = 'hack-game.command-typing-mode'
 export const DEFAULT_COMMAND_TYPING_MODE: CommandTypingMode = 'hybrid'
 
+export const SOUND_ENABLED_KEY = 'hack-game.sound-enabled'
+export const DEFAULT_SOUND_ENABLED = false
+export const SOUND_OPTIONS: readonly boolean[] = [false, true]
+
+function resolveStorage(storage?: Storage): Storage | undefined {
+  return storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
+}
+
 export function loadCommandTypingMode(storage?: Storage): CommandTypingMode {
   try {
-    const targetStorage = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
-    const val = targetStorage?.getItem(COMMAND_TYPING_MODE_KEY)
+    const val = resolveStorage(storage)?.getItem(COMMAND_TYPING_MODE_KEY)
     if (val === 'enter-sticky' || val === 'hold-shift' || val === 'hybrid') {
       return val
     }
@@ -29,7 +36,21 @@ export function loadCommandTypingMode(storage?: Storage): CommandTypingMode {
 
 export function saveCommandTypingMode(mode: CommandTypingMode, storage?: Storage): void {
   try {
-    const targetStorage = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
-    targetStorage?.setItem(COMMAND_TYPING_MODE_KEY, mode)
+    resolveStorage(storage)?.setItem(COMMAND_TYPING_MODE_KEY, mode)
+  } catch {}
+}
+
+export function loadSoundEnabled(storage?: Storage): boolean {
+  try {
+    const val = resolveStorage(storage)?.getItem(SOUND_ENABLED_KEY)
+    if (val === 'true') return true
+    if (val === 'false') return false
+  } catch {}
+  return DEFAULT_SOUND_ENABLED
+}
+
+export function saveSoundEnabled(enabled: boolean, storage?: Storage): void {
+  try {
+    resolveStorage(storage)?.setItem(SOUND_ENABLED_KEY, String(enabled))
   } catch {}
 }

@@ -1,3 +1,4 @@
+import { loadSoundEnabled } from '../application/gameSettings.ts'
 import {
   DEFAULT_SOUND_MUTED,
   SOUND_ENV_FLOOR,
@@ -145,3 +146,6 @@ export class SoundEngine implements SoundPlayer {
 }
 
 export const gameSoundEngine = new SoundEngine()
+if (DEFAULT_SOUND_MUTED) {
+  gameSoundEngine.setMuted(!loadSoundEnabled())
+}

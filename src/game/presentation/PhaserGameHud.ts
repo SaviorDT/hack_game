@@ -18,10 +18,12 @@ import {
   TERMINAL_FONT,
   TYPING_SPEED_MS,
 } from './uiTheme.ts'
+import { WORLD_VIEW_OFFSET_Y } from './worldViewLayout.ts'
 import { fadeOut, scrollTransition } from './uiTransitions.ts'
 
 const BANNER_LEFT = 120
-const BANNER_TOP = 96
+/** The banner overlays the top of the room, so it sits as far below the screen top as the world view does. */
+const BANNER_TOP = 96 + WORLD_VIEW_OFFSET_Y
 const BANNER_WIDTH = 1680
 const BANNER_HEIGHT = 92
 const BANNER_PADDING_X = 30
@@ -49,6 +51,7 @@ function createHintBanner(scene: Phaser.Scene, initialText: string): HintBanner 
 /** Main-game chrome. World coordinates and editor layouts remain independent. */
 export class PhaserGameHud {
   private readonly scene: Phaser.Scene
+  private readonly viewCamera: Phaser.Cameras.Scene2D.Camera
   private readonly root: Phaser.GameObjects.Container
   private readonly roomText: Phaser.GameObjects.Text
   private readonly hintBanner: HintBanner
@@ -64,8 +67,13 @@ export class PhaserGameHud {
   private scrollTween?: Phaser.Tweens.Tween
   private fadeTween?: Phaser.Tweens.Tween
 
-  constructor(scene: Phaser.Scene) {
+  /**
+   * @param viewCamera The camera that draws the HUD; the banner mask is positioned in its
+   * coordinates. It is not the main camera once the world view is shifted.
+   */
+  constructor(scene: Phaser.Scene, viewCamera?: Phaser.Cameras.Scene2D.Camera) {
     this.scene = scene
+    this.viewCamera = viewCamera ?? scene.cameras.main
     this.root = scene.add.container(0, 0).setDepth(8)
     const label = (x: number, y: number, text: string, size = 15, color = COLOR_PROMPT) =>
       scene.add.text(x, y, text, { fontFamily: TERMINAL_FONT, fontSize: `${size}px`, color })
@@ -101,7 +109,7 @@ export class PhaserGameHud {
     container.enableFilters()
     const filters = container.filters
     if (filters) {
-      const mask = filters.external.addMask(this.popupMaskGraphics, false, this.scene.cameras.main)
+      const mask = filters.external.addMask(this.popupMaskGraphics, false, this.viewCamera)
       mask.autoUpdate = false
     } else {
       container.setMask(this.popupGeometryMask)

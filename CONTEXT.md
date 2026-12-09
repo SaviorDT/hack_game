@@ -230,6 +230,10 @@ _Avoid_: Continue, retry
 The raw command text the player has submitted.
 _Avoid_: Command result log
 
+**Command Log**:
+The list of submitted commands shown in the game view with the results of those that were rejected. It is not saved and is separate from Command History; it survives Room travel and Room Reset, and starts empty when the game scene restarts.
+_Avoid_: Command History (that is only the raw text), terminal output
+
 **Command Feedback**:
 A result shown in the game view, either attached to a specific world object or shown as a general message.
 _Avoid_: Terminal output

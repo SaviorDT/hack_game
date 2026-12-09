@@ -12,6 +12,8 @@ export const VALUE_COLOR = '#64ffda'
 /** Soft white and crimson red from the existing room palette for health-reactive name tags. */
 export const NAME_TAG_FULL_HEALTH_COLOR = '#d6d6d6'
 export const NAME_TAG_LOW_HEALTH_COLOR = '#e3595b'
+/** Rejected command results: the crimson red the room already uses for low health. */
+export const COLOR_ERROR = NAME_TAG_LOW_HEALTH_COLOR
 
 function parseHexChannel(hex: string, offset: number): number {
   return Number.parseInt(hex.slice(offset, offset + 2), 16)

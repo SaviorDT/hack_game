@@ -13,6 +13,11 @@ import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.t
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
+import { CommandLog } from '../commands/CommandLog.ts'
+import type { CommandResult } from '../commands/CommandResult.ts'
+import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
+import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
+import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
     isValidCommandSlot,
@@ -60,6 +65,11 @@ export class GameScene extends Phaser.Scene {
     private tutorial3ExecutedSlot?: CommandSlot
     private savedTutorialRoomId: string | null = null
     private readonly macroIndicatorView = new MacroIndicatorView()
+    private readonly commandLog = new CommandLog()
+    private readonly commandLogView = new PhaserCommandLogView(() => this.configureCameraFilters())
+    private readonly errorFloatView = new PhaserErrorFloatView(() => this.configureCameraFilters())
+    /** The Player Character's last rendered position in Room coordinates. */
+    private playerPosition: { x: number; y: number } | undefined
     /** The cursor in Room coordinates, once it has been over the game; the source of the Mouse Target. */
     private mousePoint: MousePoint | undefined
     /** The room the player was in last frame; entering a different one is a Save Point. */
@@ -93,6 +103,8 @@ export class GameScene extends Phaser.Scene {
         this.commandTypingMode = this.customCommandTypingMode ?? loadCommandTypingMode()
         this.tutorial3RecordedSlot = undefined
         this.tutorial3ExecutedSlot = undefined
+        this.commandLog.clear()
+        this.playerPosition = undefined
         this.session = createRoomSession({
             movementBindings: INPUT_BINDINGS.movement,
             worldState: createGameWorldState(ROOM_OBJECTS, this.startingRoomId),
@@ -107,10 +119,12 @@ export class GameScene extends Phaser.Scene {
         if (this.cameras?.main?.setBackgroundColor) {
             this.cameras.main.setBackgroundColor('#0b141d')
         }
+        this.cameras?.main?.setScroll?.(0, -WORLD_VIEW_OFFSET_Y)
+        this.roomView.setOverlayOffsetY(WORLD_VIEW_OFFSET_Y)
         this.uiCamera = createUiCamera(this)
         this.roomView.mount(this, worldState, false)
         this.audioView.reset(worldState, this.session.inputMode)
-        this.hud = new PhaserGameHud(this)
+        this.hud = new PhaserGameHud(this, this.uiCamera)
         this.hud.update(
             worldState,
             this.session.inputMode,
@@ -134,7 +148,7 @@ export class GameScene extends Phaser.Scene {
 
         this.mousePoint = undefined
         this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-            this.mousePoint = { x: pointer.worldX, y: pointer.worldY }
+            this.mousePoint = { x: pointer.x, y: screenToRoomY(pointer.y) }
         })
 
         const inlineCommandInputView = new InlineCommandInputView()
@@ -148,7 +162,7 @@ export class GameScene extends Phaser.Scene {
                     this.enteredByShift = false
                     return
                 }
-                const result = this.session.submitCommand(rawText, { mouse: this.mousePoint })
+                const result = this.submitAndShow(rawText)
                 this.audioView.playCommandResult(result.status === 'success')
                 inlineCommandInputView.setVisible(false)
                 this.enteredByShift = false
@@ -162,6 +176,8 @@ export class GameScene extends Phaser.Scene {
         this.commandEditor = new CommandEditorOverlay(this, this.session)
         this.commandEditor.mount()
         this.macroIndicatorView.mount(this)
+        this.commandLogView.mount(this)
+        this.errorFloatView.mount(this)
         this.glitchView.mount(this, this.uiCamera)
         this.configureCameraFilters()
         if (this.playResetGlitch) {
@@ -197,6 +213,8 @@ export class GameScene extends Phaser.Scene {
             this.slotHoldTimer?.remove()
             this.slotHoldTimer = undefined
             this.macroIndicatorView.destroy()
+            this.commandLogView.destroy()
+            this.errorFloatView.destroy()
             this.glitchView.destroy()
             this.audioView.clear()
             inlineCommandInputView.destroy()
@@ -237,8 +255,9 @@ export class GameScene extends Phaser.Scene {
             const px = pos?.x ?? (player.state as Record<string, unknown> | undefined)?.x
             const py = pos?.y ?? (player.state as Record<string, unknown> | undefined)?.y
             if (typeof px === 'number' && typeof py === 'number') {
-                this.inlineCommandInputView?.setPlayerPosition(px, py)
-                this.macroIndicatorView.setPlayerPosition(px, py)
+                this.playerPosition = { x: px, y: py }
+                this.inlineCommandInputView?.setPlayerPosition(px, py + WORLD_VIEW_OFFSET_Y)
+                this.macroIndicatorView.setPlayerPosition(px, py + WORLD_VIEW_OFFSET_Y)
             }
         }
 
@@ -257,6 +276,7 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.commandEditor?.update(delta)
+        this.errorFloatView.update(delta * this.session.getTimeScale())
 
         if (worldState.outcome === 'game-over') {
             this.slotHoldTimer?.remove()
@@ -501,7 +521,7 @@ export class GameScene extends Phaser.Scene {
         this.lastRoomId = worldState.currentRoomId
         this.roomView.mount(this, worldState, false)
         this.hud?.destroy()
-        this.hud = new PhaserGameHud(this)
+        this.hud = new PhaserGameHud(this, this.uiCamera)
         this.hud.update(
             worldState,
             this.session.inputMode,
@@ -512,6 +532,17 @@ export class GameScene extends Phaser.Scene {
         this.audioView.reset(worldState, this.session.inputMode)
         this.audioView.playReset()
         this.glitchView.triggerResetGlitch()
+    }
+
+    /** Submits a command, then shows it in the Command Log and floats a rejection above the player. */
+    private submitAndShow(rawText: string): CommandResult {
+        const result = this.session.submitCommand(rawText, { mouse: this.mousePoint })
+        this.commandLog.record(rawText, result)
+        this.commandLogView.render(this.commandLog.entries)
+        if (result.status === 'rejected' && this.playerPosition) {
+            this.errorFloatView.spawn(result.feedback.text, this.playerPosition.x, this.playerPosition.y)
+        }
+        return result
     }
 
     private getTutorialHudContext(): TutorialHudContext {
@@ -531,6 +562,10 @@ export class GameScene extends Phaser.Scene {
         const macroContainer = this.macroIndicatorView?.getContainer?.()
         if (macroContainer) elements.push(macroContainer)
         if (this.outcomePanel?.getPanels) elements.push(...this.outcomePanel.getPanels())
+        const logContainer = this.commandLogView.getContainer()
+        if (logContainer) elements.push(logContainer)
+        const errorFloatContainer = this.errorFloatView.getContainer()
+        if (errorFloatContainer) elements.push(errorFloatContainer)
         const editorContainer = this.commandEditor?.getContainer?.()
         if (editorContainer) elements.push(editorContainer)
         if (this.roomView?.getOverlayElements) {
@@ -580,7 +615,7 @@ export class GameScene extends Phaser.Scene {
                     const slot = Number(key) as CommandSlot
                     const command = this.session.getCommandSlot(slot)
                     if (command) {
-                        this.session.submitCommand(command, { mouse: this.mousePoint })
+                        this.submitAndShow(command)
                         if (
                             slotHoldStartedRoomId === 'tutorial3' &&
                             this.session.getWorldState().currentRoomId === 'tutorial3' &&

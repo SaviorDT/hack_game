@@ -267,6 +267,11 @@ export class GameSession {
     state.facing = facing
   }
 
+  /** Game-time seconds per real second in the current input state (0 while paused is not reflected here). */
+  public getTimeScale(): number {
+    return this.dependencies.inputMode.timeScale
+  }
+
   public syncTimeScale(): void {
     this.dependencies.simulationClock.setTimeScale(this.dependencies.inputMode.timeScale)
   }

@@ -160,6 +160,8 @@ export class PhaserRoomView {
   private readonly objectViews = new WorldObjectViewRegistry()
   private readonly spriteById = new Map<string, Phaser.GameObjects.Image>()
   private readonly labelById = new Map<string, Phaser.GameObjects.Text>()
+  /** Added to the y of labels drawn on the UI camera, so they follow a shifted world camera. */
+  private overlayOffsetY = 0
   private readonly lastPositionById = new Map<string, { x: number; y: number }>()
   private roomTitle: Phaser.GameObjects.Text | undefined
   private roomFrame: Phaser.GameObjects.Graphics | undefined
@@ -501,7 +503,7 @@ export class PhaserRoomView {
               holderLabel
                 .setText(holderName)
                 .setOrigin(0.5, 1)
-                .setPosition(holderX, holderY - holderOffsetY)
+                .setPosition(holderX, this.overlayOffsetY + holderY - holderOffsetY)
                 .setScale(1)
                 .setAlpha(1)
                 .setColor(nameTagColorForHealth(holderState.health, holderState.maxHealth))
@@ -512,7 +514,7 @@ export class PhaserRoomView {
               .setOrigin(0, 1)
               .setPosition(
                 holderX + (holderLabel?.width ?? 0) / 2,
-                holderY - holderOffsetY,
+                this.overlayOffsetY + holderY - holderOffsetY,
               )
               .setScale(1)
               .setAlpha(1)
@@ -525,13 +527,17 @@ export class PhaserRoomView {
         label
           .setText(objectName)
           .setOrigin(0.5, 1)
-          .setPosition(renderX, renderY - labelOffsetY)
+          .setPosition(renderX, this.overlayOffsetY + renderY - labelOffsetY)
           .setScale(1)
           .setAlpha(1)
           .setColor(nameTagColorForHealth(objectState.health, objectState.maxHealth))
           .setVisible(visible && worldObject.metadata.hidden !== true)
       }
     }
+  }
+
+  setOverlayOffsetY(offsetY: number): void {
+    this.overlayOffsetY = offsetY
   }
 
   getOverlayElements(): readonly Phaser.GameObjects.GameObject[] {
@@ -731,7 +737,7 @@ export class PhaserRoomView {
         label.setText(isOpen ? exit.label : `${exit.label}\nLOCKED`).setVisible(true)
         // Keep long room names inside the room's right wall.
         const centreX = Math.min(x, ROOM_LAYOUT.right - label.width / 2)
-        label.setPosition(centreX, y + 92)
+        label.setPosition(centreX, this.overlayOffsetY + y + 92)
       }
     })
     for (const label of this.doorLabels.slice(exits.length)) {

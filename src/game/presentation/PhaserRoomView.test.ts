@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type Phaser from 'phaser'
 import {
   PhaserRoomView,
@@ -507,10 +507,12 @@ describe('PhaserRoomView', () => {
     playerState.facing = 'right'
     view.update(worldState)
     expect(daggerImage.x).toBe(474)
+    expect(daggerImage.angle).not.toBe(0)
 
     playerState.facing = 'left'
     view.update(worldState)
     expect(daggerImage.x).toBe(326)
+    expect(daggerImage.angle).not.toBe(0)
 
     // After animation completes, returns to resting position
     daggerState.attackElapsedMs = DAGGER_ATTACK_DURATION_MS
@@ -528,6 +530,51 @@ describe('PhaserRoomView', () => {
     expect(computeDaggerAttackTranslation(250, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
     expect(computeDaggerAttackTranslation(50, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
     expect(computeDaggerAttackTranslation(150, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
+  })
+
+  it('lunges the player and draws a pixel slash arc on player attack', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, graphics } = createMockScene()
+    const state = createInitialWorldState()
+    const player = state.worldObjects.find((o) => o.id === 'player')!
+    const playerState = player.state as { x: number; facing?: 'left' | 'right'; attackSequence?: number }
+    playerState.facing = 'right'
+    view.mount(mockScene, state)
+    const baseX = images[state.worldObjects.indexOf(player)].x
+
+    const fillRectSpy = vi.spyOn(graphics[1], 'fillRect')
+    playerState.attackSequence = 1
+    view.update(state)
+    state.simulationTick += 3
+    view.update(state)
+
+    expect(images[state.worldObjects.indexOf(player)].x).toBeGreaterThan(baseX)
+    expect(fillRectSpy).toHaveBeenCalled()
+  })
+
+  it('rotates thrown weapons and draws pixel trails while in flight, resetting angle when settled', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, graphics } = createMockScene()
+    const state = createInitialWorldState()
+    const dagger = state.worldObjects.find((o) => o.id === 'dagger')!
+    const daggerState = dagger.state as { vx?: number; vy?: number; thrown?: { targetX: number; targetY: number } | null }
+    view.mount(mockScene, state)
+    const daggerImage = images[state.worldObjects.indexOf(dagger)]
+
+    const fillRectSpy = vi.spyOn(graphics[1], 'fillRect')
+    daggerState.vx = 400
+    daggerState.vy = 0
+    daggerState.thrown = { targetX: 600, targetY: 300 }
+    state.simulationTick += 4
+    view.update(state)
+
+    expect(daggerImage.angle).not.toBe(0)
+    expect(fillRectSpy).toHaveBeenCalled()
+
+    daggerState.vx = 0
+    daggerState.thrown = null
+    view.update(state)
+    expect(daggerImage.angle).toBe(0)
   })
 
   it('exposes overlay elements including name labels without health bar graphics', () => {

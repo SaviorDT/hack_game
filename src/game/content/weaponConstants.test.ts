@@ -6,6 +6,10 @@ import {
   GAME_WEAPON_CONFIG,
   WEAPON_HOLD_OFFSET,
   computeDaggerAttackTranslation,
+  computeDaggerSlashAngle,
+  computeSpearThrustTranslation,
+  computeAttackLungeOffset,
+  computeThrownWeaponAngle,
   resetGameWeaponConfig,
   startDaggerAttackAnimation,
 } from './weaponConstants.ts'
@@ -138,6 +142,45 @@ describe('weaponConstants', () => {
       const started = startDaggerAttackAnimation(daggerState, 200)
       expect(started).toBe(false)
       expect(daggerState.attackElapsedMs).toBe(50)
+    })
+  })
+
+  describe('computeDaggerSlashAngle & computeSpearThrustTranslation & computeAttackLungeOffset', () => {
+    it('winds up negative, swings positive, and mirrors when facing left', () => {
+      expect(computeDaggerSlashAngle(0, 200, false)).toBe(0)
+      expect(computeDaggerSlashAngle(200, 200, false)).toBe(0)
+
+      const windup = computeDaggerSlashAngle(30, 200, false)
+      const followThrough = computeDaggerSlashAngle(120, 200, false)
+      expect(windup).toBeLessThan(0)
+      expect(followThrough).toBeGreaterThan(0)
+      expect(computeDaggerSlashAngle(30, 200, true)).toBe(-windup)
+      expect(computeDaggerSlashAngle(120, 200, true)).toBe(-followThrough)
+    })
+
+    it('snaps spear out early and retracts smoothly', () => {
+      expect(computeSpearThrustTranslation(0, 200, 40)).toBe(0)
+      expect(computeSpearThrustTranslation(50, 200, 40)).toBe(40)
+      const retracting = computeSpearThrustTranslation(150, 200, 40)
+      expect(retracting).toBeGreaterThan(0)
+      expect(retracting).toBeLessThan(40)
+      expect(computeSpearThrustTranslation(200, 200, 40)).toBe(0)
+    })
+
+    it('computes directional lunge offset for attacker', () => {
+      const rightLunge = computeAttackLungeOffset(50, 200, false, 10)
+      const leftLunge = computeAttackLungeOffset(50, 200, true, 10)
+      expect(rightLunge).toBeGreaterThan(0)
+      expect(leftLunge).toBe(-rightLunge)
+    })
+
+    it('aligns thrown spear with velocity/target and spins thrown dagger across ticks', () => {
+      expect(computeThrownWeaponAngle('spear', 0, 300, 0, 0, null, 1, 16.67)).toBe(90)
+      expect(computeThrownWeaponAngle('spear', 0, 0, 100, 100, { targetX: 100, targetY: 0 }, 1, 16.67)).toBe(-90)
+
+      const a0 = computeThrownWeaponAngle('dagger', 200, 0, 0, 0, null, 0, 16.67)
+      const a1 = computeThrownWeaponAngle('dagger', 200, 0, 0, 0, null, 5, 16.67)
+      expect(a1).not.toBe(a0)
     })
   })
 })

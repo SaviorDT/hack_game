@@ -75,6 +75,10 @@ export {
 } from '../content/weaponConstants.ts'
 import {
   computeDaggerAttackTranslation,
+  computeDaggerSlashAngle,
+  computeSpearThrustTranslation,
+  computeAttackLungeOffset,
+  computeThrownWeaponAngle,
   GAME_WEAPON_CONFIG,
 } from '../content/weaponConstants.ts'
 
@@ -118,9 +122,12 @@ const BOSS_TINT = 0xff8080
 interface DisplayState {
   x?: unknown
   y?: unknown
+  vx?: unknown
+  vy?: unknown
   discovered?: unknown
   alive?: unknown
   equippedBy?: unknown
+  weaponId?: unknown
   thrown?: unknown
   width?: unknown
   height?: unknown
@@ -262,6 +269,7 @@ export class PhaserRoomView {
       const py = Math.round((particle.y - particle.size / 2) / snap) * snap
       this.combatParticles?.fillStyle(particle.color, 1 - t).fillRect(px, py, particle.size, particle.size)
     }
+    this.drawAttackVisuals(state, positionOf)
     const currentRoom = state.rooms.find((room) => room.id === state.currentRoomId)
     this.roomTitle?.setText(currentRoom ? ROOM_NAMES[currentRoom.id] ?? currentRoom.id : 'NO ROOM')
     this.drawDoors(state)
@@ -300,17 +308,29 @@ export class PhaserRoomView {
       } else if (isDyingEnemy) {
         renderX = enemyDeathView.x + enemyDeathView.jitterX
         renderY = enemyDeathView.y + enemyDeathView.jitterY
+      } else if (worldObject.metadata.role === 'player') {
+        const playerAttackAge = this.combatFeedback.attacks.get(worldObject.id)
+        if (playerAttackAge !== undefined) {
+          renderX += computeAttackLungeOffset(playerAttackAge, ATTACK_ANIMATION_DURATION_MS, shouldFlip)
+        }
       }
 
+      let weaponAttackAngle = 0
       if (equipped && typeof objectState.equippedBy === 'string') {
         const holderObj = state.worldObjects.find((o) => o.id === objectState.equippedBy)
         if (holderObj) {
           const holderState = displayState(holderObj)
           holderAlive = holderState.alive !== false
           const holderRendered = positionOf(holderObj.id)
-          const holderX = holderRendered?.x ?? (typeof holderState.x === 'number' ? holderState.x : x)
-          const holderY = holderRendered?.y ?? (typeof holderState.y === 'number' ? holderState.y : y)
           const isHolderFacingLeft = holderState.facing === 'left'
+          const holderAttackAge = holderObj.metadata.role === 'player'
+            ? this.combatFeedback.attacks.get(holderObj.id)
+            : undefined
+          const holderLunge = holderAttackAge !== undefined && holderAlive
+            ? computeAttackLungeOffset(holderAttackAge, ATTACK_ANIMATION_DURATION_MS, isHolderFacingLeft)
+            : 0
+          const holderX = (holderRendered?.x ?? (typeof holderState.x === 'number' ? holderState.x : x)) + holderLunge
+          const holderY = holderRendered?.y ?? (typeof holderState.y === 'number' ? holderState.y : y)
 
           let attackOffsetX = 0
           if (typeof objectState.attackOffsetX === 'number') {
@@ -324,12 +344,26 @@ export class PhaserRoomView {
               typeof objectState.weaponAttackDistance === 'number'
                 ? objectState.weaponAttackDistance
                 : GAME_WEAPON_CONFIG.attackDistance
-            const translation = computeDaggerAttackTranslation(
-              objectState.attackElapsedMs,
-              objectState.attackDurationMs,
-              maxDist,
-            )
+            const isSpear = worldObject.metadata.kind === 'spear'
+            const translation = isSpear
+              ? computeSpearThrustTranslation(
+                  objectState.attackElapsedMs,
+                  objectState.attackDurationMs,
+                  maxDist,
+                )
+              : computeDaggerAttackTranslation(
+                  objectState.attackElapsedMs,
+                  objectState.attackDurationMs,
+                  maxDist,
+                )
             attackOffsetX = isHolderFacingLeft ? -translation : translation
+            if (!isSpear) {
+              weaponAttackAngle = computeDaggerSlashAngle(
+                objectState.attackElapsedMs,
+                objectState.attackDurationMs,
+                isHolderFacingLeft,
+              )
+            }
           }
 
           const holdX = typeof objectState.holdOffsetX === 'number' ? objectState.holdOffsetX : GAME_WEAPON_CONFIG.holdOffsetX
@@ -390,8 +424,25 @@ export class PhaserRoomView {
         this.lastPositionById.set(worldObject.id, { x, y })
       }
       // Anchor the horizontal texture at its grip, mirroring the grip with facing.
+      const isThrownWeapon = worldObject.metadata.role === 'weapon' && !equipped && Boolean(objectState.thrown)
       if (typeof sprite.setAngle === 'function' && worldObject.metadata.role === 'weapon') {
-        sprite.setAngle(0)
+        const vx = typeof objectState.vx === 'number' ? objectState.vx : 0
+        const vy = typeof objectState.vy === 'number' ? objectState.vy : 0
+        const angle = equipped
+          ? weaponAttackAngle
+          : isThrownWeapon
+            ? computeThrownWeaponAngle(
+                kind,
+                vx,
+                vy,
+                x,
+                y,
+                objectState.thrown as { targetX?: number; targetY?: number },
+                state.simulationTick,
+                SIMULATION_TICK_MS,
+              )
+            : 0
+        sprite.setAngle(angle)
         sprite.setOrigin(equipped ? (shouldFlip ? 0.75 : 0.25) : 0.5, 0.5)
       }
       sprite.setPosition(renderX, renderY)
@@ -407,7 +458,7 @@ export class PhaserRoomView {
       }
 
       if (typeof sprite.setFlipX === 'function') {
-        sprite.setFlipX(kind === 'arrow' || kind === 'blade' ? false : shouldFlip)
+        sprite.setFlipX(kind === 'arrow' || kind === 'blade' || isThrownWeapon ? false : shouldFlip)
       }
 
       const isWeapon = worldObject.metadata.role === 'weapon' || worldObject.id === WORLD_OBJECT_IDS.dagger
@@ -525,6 +576,83 @@ export class PhaserRoomView {
     this.roomTitle = undefined
     this.roomFrame = undefined
     this.doorFrame = undefined
+  }
+
+  private drawAttackVisuals(
+    state: WorldState,
+    positionOf: (objectId: string) => { x: number; y: number } | undefined,
+  ): void {
+    if (!this.combatParticles) return
+    this.drawThrownWeaponTrails(state, positionOf)
+    if (this.combatFeedback.attacks.size === 0) return
+    for (const [attackerId, ageMs] of this.combatFeedback.attacks) {
+      const attacker = state.worldObjects.find((o) => o.id === attackerId)
+      if (!attacker || attacker.roomId !== state.currentRoomId) continue
+      const attackerState = displayState(attacker)
+      if (attackerState.alive === false) continue
+
+      const pos = positionOf(attackerId)
+      const cx = pos?.x ?? (typeof attackerState.x === 'number' ? attackerState.x : 0)
+      const cy = (pos?.y ?? (typeof attackerState.y === 'number' ? attackerState.y : 0)) + 16
+      const facingLeft = attackerState.facing === 'left'
+      const dir = facingLeft ? -1 : 1
+      const progress = Math.max(0, Math.min(1, ageMs / ATTACK_ANIMATION_DURATION_MS))
+      const alpha = Math.max(0, 1 - progress)
+
+      const weaponId = typeof attackerState.weaponId === 'string' ? attackerState.weaponId : null
+      const weapon = weaponId ? state.worldObjects.find((o) => o.id === weaponId) : undefined
+      if (weapon?.metadata.kind === 'spear') {
+        const streakLen = Math.round(52 * (1 - progress * 0.4))
+        const startX = cx + dir * 48
+        for (let px = 0; px < streakLen; px += 6) {
+          const sx = Math.round((startX + dir * px) / 3) * 3
+          const sy = Math.round((cy + 8) / 3) * 3
+          this.combatParticles.fillStyle(px > streakLen - 14 ? 0xffffff : 0xa7dcc5, alpha).fillRect(sx, sy, 6, 4)
+        }
+        continue
+      }
+
+      const radius = weapon ? 58 : 44
+      const segments = 7
+      for (let i = 0; i < segments; i++) {
+        const t = i / (segments - 1)
+        if (t > progress * 1.45 + 0.25) continue
+        const rad = (-0.95 + t * 1.9) * dir
+        const arcX = cx + dir * 24 + Math.cos(rad) * radius * dir * 0.75
+        const arcY = cy + Math.sin(rad * dir) * radius
+        const sx = Math.round(arcX / 3) * 3
+        const sy = Math.round(arcY / 3) * 3
+        const size = i >= 2 && i <= 4 ? 6 : 4
+        this.combatParticles.fillStyle(i % 2 === 0 ? 0xffffff : 0xd6d6d6, alpha * 0.85).fillRect(sx, sy, size, size)
+      }
+    }
+  }
+
+  private drawThrownWeaponTrails(
+    state: WorldState,
+    positionOf: (objectId: string) => { x: number; y: number } | undefined,
+  ): void {
+    if (!this.combatParticles) return
+    for (const object of state.worldObjects) {
+      if (object.metadata.role !== 'weapon' || object.roomId !== state.currentRoomId) continue
+      const objState = displayState(object)
+      if (objState.alive === false || !objState.thrown) continue
+      const vx = typeof objState.vx === 'number' ? objState.vx : 0
+      const vy = typeof objState.vy === 'number' ? objState.vy : 0
+      const speed = Math.hypot(vx, vy)
+      if (speed <= 10) continue
+      const pos = positionOf(object.id)
+      const x = pos?.x ?? (typeof objState.x === 'number' ? objState.x : 0)
+      const y = pos?.y ?? (typeof objState.y === 'number' ? objState.y : 0)
+      const nx = vx / speed
+      const ny = vy / speed
+      for (let i = 1; i <= 3; i++) {
+        const tx = Math.round((x - nx * i * 14) / 3) * 3
+        const ty = Math.round((y - ny * i * 14) / 3) * 3
+        const size = i === 1 ? 6 : 4
+        this.combatParticles.fillStyle(0xd6d6d6, 0.7 - i * 0.18).fillRect(tx, ty, size, size)
+      }
+    }
   }
 
   private setTexturePreservingSize(sprite: Phaser.GameObjects.Image, texture: string): void {

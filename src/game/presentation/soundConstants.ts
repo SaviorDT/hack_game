@@ -15,6 +15,12 @@ export type SoundId =
   | 'throwLaunch'
   | 'roomEnter'
   | 'roomReset'
+  | 'exitUnlock'
+  | 'platePress'
+  | 'plateRelease'
+  | 'arrowShoot'
+  | 'arrowHit'
+  | 'enemyPreAttack'
   | 'victory'
 
 export interface ToneStep {
@@ -129,6 +135,33 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 920, offsetSec: 0.11, durationSec: 0.075, gain: 0.36 },
     ],
     noises: [{ offsetSec: 0, durationSec: 0.11, gain: 0.26 }],
+  },
+  exitUnlock: {
+    tones: [
+      { wave: 'square', startHz: 660, offsetSec: 0, durationSec: 0.055, gain: 0.34 },
+      { wave: 'square', startHz: 990, offsetSec: 0.06, durationSec: 0.055, gain: 0.34 },
+      { wave: 'square', startHz: 1320, offsetSec: 0.12, durationSec: 0.095, gain: 0.38 },
+    ],
+  },
+  platePress: {
+    tones: [{ wave: 'square', startHz: 1240, endHz: 860, offsetSec: 0, durationSec: 0.04, gain: 0.32 }],
+  },
+  plateRelease: {
+    tones: [{ wave: 'square', startHz: 720, endHz: 460, offsetSec: 0, durationSec: 0.04, gain: 0.26 }],
+  },
+  arrowShoot: {
+    tones: [{ wave: 'square', startHz: 1480, endHz: 620, offsetSec: 0, durationSec: 0.06, gain: 0.28 }],
+    noises: [{ offsetSec: 0, durationSec: 0.035, gain: 0.14 }],
+  },
+  arrowHit: {
+    tones: [{ wave: 'square', startHz: 250, endHz: 110, offsetSec: 0, durationSec: 0.055, gain: 0.32 }],
+    noises: [{ offsetSec: 0, durationSec: 0.045, gain: 0.2 }],
+  },
+  enemyPreAttack: {
+    tones: [
+      { wave: 'square', startHz: 440, offsetSec: 0, durationSec: 0.04, gain: 0.3 },
+      { wave: 'square', startHz: 660, offsetSec: 0.045, durationSec: 0.045, gain: 0.32 },
+    ],
   },
   victory: {
     tones: [

@@ -120,4 +120,85 @@ describe('GameAudioView', () => {
 
     expect(played).toEqual(['commandSubmit', 'commandError', 'roomReset'])
   })
+
+  it('plays arrowShoot, arrowHit, enemyPreAttack, platePress/Release, and exitUnlock', () => {
+    const played: SoundId[] = []
+    const view = new GameAudioView({ play: (id) => played.push(id) })
+    const arrow: WorldObject = {
+      id: 'arch_arrow1',
+      roomId: 'room1',
+      metadata: { name: 'arrow', role: 'object', kind: 'arrow', discovered: false },
+      state: { x: 300, y: 100, alive: false },
+      behaviorRules: [],
+      rename: () => {},
+    }
+    const plate: WorldObject = {
+      id: 'plate1',
+      roomId: 'room1',
+      metadata: { name: 'plate1', role: 'object', kind: 'plate', discovered: true },
+      state: { x: 500, y: 500, width: 80, height: 80, alive: true },
+      behaviorRules: [],
+      rename: () => {},
+    }
+    const base = createWorldState({
+      rooms: [
+        {
+          id: 'room1',
+          objectIds: ['player', 'guard_a', 'dagger', 'arch_arrow1', 'plate1'],
+          state: {},
+          bounds: { left: 0, top: 0, right: 1000, bottom: 800 },
+          exits: [
+            {
+              label: 'next',
+              targetRoomId: 'room2',
+              x: 960,
+              y: 400,
+              requires: { kind: 'defeat', objectIds: ['guard_a'] },
+            },
+          ],
+        },
+      ],
+    })
+    base.worldObjects.push(arrow, plate)
+    ;(base.worldObjects[0].metadata as Record<string, unknown>).colliderTags = [{ class: 'character' }]
+    ;(base.worldObjects[0].state as Record<string, unknown>).width = 80
+    ;(base.worldObjects[0].state as Record<string, unknown>).height = 80
+
+    view.reset(base, 'movement')
+
+    const playerState = base.worldObjects[0].state as Record<string, unknown>
+    const guardState = base.worldObjects[1].state as Record<string, unknown>
+    const arrowState = arrow.state as Record<string, unknown>
+
+    // Enemy pre-attack warning & arrow fired
+    guardState.preAttacking = true
+    arrowState.alive = true
+    view.update(base, 'movement')
+
+    // Arrow stops (hits wall/target) -> arrowHit, not enemyDefeat
+    arrowState.alive = false
+    view.update(base, 'movement')
+
+    // Player steps on plate, then leaves plate
+    playerState.x = 500
+    playerState.y = 500
+    view.update(base, 'movement')
+    playerState.x = 100
+    playerState.y = 100
+    view.update(base, 'movement')
+
+    // Defeating the last guard unlocks the exit
+    guardState.alive = false
+    view.update(base, 'movement')
+
+    expect(played).toEqual([
+      'enemyPreAttack',
+      'arrowShoot',
+      'arrowHit',
+      'platePress',
+      'plateRelease',
+      'exitUnlock',
+      'enemyDefeat',
+    ])
+  })
 })

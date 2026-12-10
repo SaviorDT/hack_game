@@ -5,6 +5,7 @@ import { ROOM_OBJECTS, type RoomObjectConfig } from './room.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { ARENA_DEFINITION } from './arena.ts'
 import { WHEEL_DEFINITION } from './wheel.ts'
+import { FETCH_DEFINITION, PIERCE_DEFINITION } from './fetchAndPierce.ts'
 import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
@@ -106,6 +107,8 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     objects: [boulder('tutorial4boulder', 910, 400)],
     exit: { targetRoomId: TUTORIAL_ROOM_IDS.selfThrow, label: TUTORIAL_ROOM_IDS.selfThrow },
   },
+  FETCH_DEFINITION,
+  PIERCE_DEFINITION,
   WHEEL_DEFINITION,
 ]
 

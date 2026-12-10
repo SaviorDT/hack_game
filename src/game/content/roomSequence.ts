@@ -5,6 +5,8 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "yard",
   "lane",
   "gate",
+  "fetch",
+  "pierce",
   "wheel",
   "room",
   "arena",

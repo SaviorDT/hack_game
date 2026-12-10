@@ -44,10 +44,10 @@ function wheelOf(session: GameSession) {
 }
 
 describe('wheel', () => {
-  it('is reached from gate, and the arena (not wheel or room) ends the game', () => {
+  it('is reached from pierce, and the arena (not wheel or room) ends the game', () => {
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0]
-    expect(exitOf('gate').targetRoomId).toBe(TUTORIAL_ROOM_IDS.flyAround)
+    expect(exitOf('pierce').targetRoomId).toBe(TUTORIAL_ROOM_IDS.flyAround)
     expect(exitOf(TUTORIAL_ROOM_IDS.flyAround)).toMatchObject({ targetRoomId: ROOM_IDS.main })
     expect(exitOf(TUTORIAL_ROOM_IDS.flyAround).endsGame).toBeFalsy()
     expect(exitOf(ROOM_IDS.main)).toMatchObject({ targetRoomId: ARENA_IDS.room })

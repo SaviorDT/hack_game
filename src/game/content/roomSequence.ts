@@ -277,7 +277,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "storagecrate2",
@@ -292,7 +293,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "storageplate",
@@ -375,7 +377,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 80,
         "colliderHeight": 80,
         "colliderShape": "box",
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "yardarcher",
@@ -556,7 +559,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "gateboulder",

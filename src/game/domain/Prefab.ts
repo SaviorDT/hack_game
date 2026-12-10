@@ -103,6 +103,7 @@ export const DEFAULT_PREFABS: readonly PrefabDefinition[] = [
     colliderHeight: 80,
     colliderShape: "box",
     mass: 3,
+    friction: 3,
   },
   {
     id: "plate",

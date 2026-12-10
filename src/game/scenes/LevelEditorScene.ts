@@ -724,7 +724,7 @@ export class LevelEditorScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
     spawnCrateBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.()
-      this.spawnWorldObject('object', { kind: 'crate', colliderWidth: 80, colliderHeight: 80, mass: 3 })
+      this.spawnWorldObject('object', { kind: 'crate', colliderWidth: 80, colliderHeight: 80, mass: 3, friction: 3 })
     })
 
     const spawnBoulderBtn = this.add

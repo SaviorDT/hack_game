@@ -25,7 +25,7 @@ describe('computeErrorFloat', () => {
 
 describe('world view offset', () => {
   it('converts between room and screen y', () => {
-    expect(WORLD_VIEW_OFFSET_Y).toBeGreaterThan(0)
+    expect(roomToScreenY(123)).toBe(123 + WORLD_VIEW_OFFSET_Y)
     expect(screenToRoomY(roomToScreenY(123))).toBe(123)
   })
 })

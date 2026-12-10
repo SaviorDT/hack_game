@@ -1,5 +1,5 @@
 /** How far the world view (room, walls, objects) sits below the top of the screen. */
-export const WORLD_VIEW_OFFSET_Y = 50
+export const WORLD_VIEW_OFFSET_Y = 0
 
 /** Converts a Room y coordinate to the screen y it is drawn at. */
 export function roomToScreenY(roomY: number): number {

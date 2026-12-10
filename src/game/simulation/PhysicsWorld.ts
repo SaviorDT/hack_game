@@ -262,7 +262,7 @@ export class PhysicsWorld {
 
   /** Exchanges motion between two touching bodies and tells the listeners, unless they are not approaching. */
   private collide(a: Body, b: Body, config: PhysicsConfig): void {
-    // Boxes push along the line between centres; a circle pushes along its surface normal.
+    // Boxes push along the face they meet on; a circle pushes along its surface normal.
     const normal = this.collision.contactNormal(boxOf(a.state), boxOf(b.state))
 
     const result = resolveCollision(

@@ -52,6 +52,36 @@ describe('overlaps', () => {
   })
 })
 
+describe('contactNormal between boxes', () => {
+  const a = { x: 0, y: 0, width: 80, height: 80 }
+  const at = (x: number, y: number) => ({ x, y, width: 80, height: 80 })
+
+  it('is the normal of the touching face, however far off centre the boxes are', () => {
+    expect(world.contactNormal(a, at(80, 30))).toEqual({ x: 1, y: 0 })
+    expect(world.contactNormal(a, at(-80, 30))).toEqual({ x: -1, y: 0 })
+    expect(world.contactNormal(a, at(30, 80))).toEqual({ x: 0, y: 1 })
+    expect(world.contactNormal(a, at(30, -80))).toEqual({ x: 0, y: -1 })
+  })
+
+  it('is along the shallower axis when the boxes overlap', () => {
+    expect(world.contactNormal(a, at(70, 30))).toEqual({ x: 1, y: 0 })
+    expect(world.contactNormal(a, at(30, -70))).toEqual({ x: 0, y: -1 })
+  })
+
+  it('is the line between the centres when only the corners touch', () => {
+    const normal = world.contactNormal(a, at(80, 80))
+
+    expect(normal.x).toBeCloseTo(Math.SQRT1_2)
+    expect(normal.y).toBeCloseTo(Math.SQRT1_2)
+  })
+
+  it('stays a face normal against a long wall, near its end', () => {
+    const wall = { x: 400, y: 80, width: 800, height: 80 }
+
+    expect(world.contactNormal(a, wall)).toEqual({ x: 0, y: 1 })
+  })
+})
+
 describe('resolveMovement', () => {
   const bounds = { left: 0, top: 0, right: 200, bottom: 200 }
 

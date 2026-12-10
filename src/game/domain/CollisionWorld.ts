@@ -41,6 +41,9 @@ export interface Contact {
 /** Overlap shallower than this is treated as touching, so pushed-apart bodies do not count as overlapping. */
 const OVERLAP_EPSILON = 1e-9
 
+/** Separation on an axis within this of zero counts as touching on that axis. */
+const FACE_EPSILON = 1e-6
+
 function unit(x: number, y: number): { x: number; y: number } {
   const length = Math.hypot(x, y)
   return length === 0 ? { x: 1, y: 0 } : { x: x / length, y: y / length }
@@ -63,6 +66,23 @@ function boxBoxContact(a: Box, b: Box): Contact {
     normal: unit(gapX === 0 ? 0 : Math.sign(dx) * gapX, gapY === 0 ? 0 : Math.sign(dy) * gapY),
     distance: Math.hypot(gapX, gapY),
   }
+}
+
+/**
+ * The normal of the face two boxes meet on: along the axis that separates them, or the shallower one if they
+ * overlap. Boxes that meet only corner to corner share no face, so they push along the line between centres.
+ */
+function boxFaceNormal(a: Box, b: Box): { x: number; y: number } {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const separationX = Math.abs(dx) - (a.width + b.width) / 2
+  const separationY = Math.abs(dy) - (a.height + b.height) / 2
+  const isCornerTouch = Math.abs(separationX) <= FACE_EPSILON && Math.abs(separationY) <= FACE_EPSILON
+  const isDiagonalGap = separationX > FACE_EPSILON && separationY > FACE_EPSILON
+  if (isCornerTouch || isDiagonalGap) {
+    return unit(dx, dy)
+  }
+  return separationX >= separationY ? { x: dx >= 0 ? 1 : -1, y: 0 } : { x: 0, y: dy >= 0 ? 1 : -1 }
 }
 
 function circleCircleContact(a: Box, b: Box): Contact {
@@ -140,8 +160,8 @@ export interface CollisionWorld {
 }
 
 /**
- * Collision between axis-aligned boxes and circles. Two boxes keep the original axis-by-axis
- * AABB behaviour; any pair involving a circle is resolved along its contact normal, so bodies
+ * Collision between axis-aligned boxes and circles. Two boxes move axis by axis and push along
+ * the face they meet on; any pair involving a circle is resolved along its contact normal, so bodies
  * slide around the curve instead of catching on the corners of a bounding box.
  */
 export class ShapeCollisionWorld implements CollisionWorld {
@@ -167,8 +187,7 @@ export class ShapeCollisionWorld implements CollisionWorld {
     if (isCircle(a) || isCircle(b)) {
       return contactOf(a, b).normal
     }
-    // Boxes keep pushing along the line between their centres.
-    return unit(b.x - a.x, b.y - a.y)
+    return boxFaceNormal(a, b)
   }
 
   clampToBounds(box: Box, bounds: Bounds): { x: number; y: number } {

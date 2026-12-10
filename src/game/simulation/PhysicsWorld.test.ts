@@ -244,15 +244,16 @@ describe('PhysicsWorld collisions', () => {
     expect(events[0].closingSpeed).toBeCloseTo(600, 6)
   })
 
-  it('pushes along the line between the centres, not along the blocked axis', () => {
+  it('pushes along the normal of the touching face, not along the line between the centres', () => {
     const { add, step } = createWorld({ drag: 0 })
     const guard = add('guard', 'enemy', { x: 395, y: 480, vx: 600 })
     const boulder = add('boulder', 'object', { x: 500, y: 500 })
 
     step()
 
-    expect(guard.body.vy).toBeLessThan(0) // knocked back and up, away from the boulder's centre
-    expect(boulder.body.vy).toBeGreaterThan(0)
+    expect(guard.body.vy).toBe(0)
+    expect(boulder.body.vy).toBe(0)
+    expect(boulder.body.vx).toBeGreaterThan(0)
   })
 
   it('bounces off a heavy Obstacle that would hardly move', () => {

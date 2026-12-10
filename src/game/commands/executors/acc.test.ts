@@ -24,7 +24,7 @@ describe('AccCommandExecutor', () => {
     expect(result.status).toBe('success')
     expect(getMutableWorldObjectState<MutableWorldObjectState>(
       state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!,
-    ).mvLimit).toBe(0)
+    ).mvLimit).toBe(-1)
     const thrown = getMutableWorldObjectState<MutableWorldObjectState>(
       state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!,
     ).thrown as { targetObjectId: string } | null
@@ -102,9 +102,10 @@ describe('AccCommandExecutor', () => {
 
   it('spends the limit separately for each wildcard source', () => {
     const state = createInitialWorldState()
-    expect(executor.execute({ name: 'acc', arguments: ['*', 'guard_a'], options: [] }, state).status).toBe('success')
     const dagger = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!
     const boulder = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.boulder)!
+    getMutableWorldObjectState<MutableWorldObjectState>(dagger).mvLimit = 1
+    expect(executor.execute({ name: 'acc', arguments: ['*', 'guard_a'], options: [] }, state).status).toBe('success')
     expect(getMutableWorldObjectState<MutableWorldObjectState>(dagger).mvLimit).toBe(0)
     expect(getMutableWorldObjectState<MutableWorldObjectState>(boulder).mvLimit).toBe(-1)
   })

@@ -253,7 +253,6 @@ export function createDefaultRoomDefinition(id: string): RoomDefinition {
         y: 560,
         displayWidth: 49,
         displayHeight: 49,
-        mvLimit: 1,
       },
     ],
     exit: {

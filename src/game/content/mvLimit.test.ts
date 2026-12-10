@@ -4,6 +4,7 @@ import { generateRoomSource } from './roomSerializer.ts'
 import { ROOM_LAYOUT, WORLD_OBJECT_IDS } from './roomConstants.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
 import type { GameSession } from '../application/GameSession.ts'
+import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { PickUpService } from '../domain/PickUpService.ts'
 import { generatePrefabSource } from '../domain/prefabSerializer.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
@@ -25,11 +26,11 @@ function runFor(session: GameSession, ms: number): void {
   for (let frame = 0; frame < Math.round(ms / SIMULATION_TICK_MS); frame++) session.update(SIMULATION_TICK_MS)
 }
 
-describe('Mv Limit in play', () => {
-  it('destroys a dagger when its Throw arrives at the target', () => {
+describe('Weapon destruction and Mv Limit in play', () => {
+  it('destroys a dagger when it collides with its acc target (including an enemy)', () => {
     const session = newSession()
     expect(session.submitCommand('acc dagger guard_a').status).toBe('success')
-    expect(body(session, WORLD_OBJECT_IDS.dagger).mvLimit).toBe(0)
+    expect(body(session, WORLD_OBJECT_IDS.dagger).mvLimit).toBe(-1)
     expect(body(session, WORLD_OBJECT_IDS.dagger).destroyed).toBeUndefined() // still in flight
 
     runFor(session, 2000)
@@ -37,7 +38,7 @@ describe('Mv Limit in play', () => {
     expect(body(session, WORLD_OBJECT_IDS.dagger)).toMatchObject({ destroyed: true, alive: false })
   })
 
-  it('destroys a dagger as soon as its Throw ends in a Collision, short of the target', () => {
+  it('destroys a dagger as soon as its Throw collides with an obstacle, short of the target', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     const boulder = body(session, WORLD_OBJECT_IDS.boulder)
@@ -54,7 +55,7 @@ describe('Mv Limit in play', () => {
     expect(dagger.x).toBeLessThan(boulder.x)
   })
 
-  it('lets a Throw with no Collision end by arrival first, so the dagger flies the whole way', () => {
+  it('keeps a dagger intact when acc to $mouse arrives with no collision', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = 400
@@ -64,11 +65,12 @@ describe('Mv Limit in play', () => {
     runFor(session, 40)
     expect(dagger.destroyed).toBeUndefined()
     runFor(session, 2000)
-    expect(dagger.destroyed).toBe(true)
+    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.alive).not.toBe(false)
     expect(Math.hypot(dagger.x - target.x, dagger.y - target.y)).toBeLessThan(20)
   })
 
-  it('flies out of the room and is destroyed on arrival at a target outside it', () => {
+  it('flies out of the room to $mouse without destroying the dagger', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = ROOM_LAYOUT.right - 200
@@ -76,10 +78,88 @@ describe('Mv Limit in play', () => {
     expect(session.submitCommand('acc dagger $mouse', { mouse: { x: ROOM_LAYOUT.right + 400, y: 600 } }).status).toBe('success')
     runFor(session, 2000)
     expect(dagger.x).toBeGreaterThan(ROOM_LAYOUT.right)
-    expect(dagger.destroyed).toBe(true)
+    expect(dagger.destroyed).toBeUndefined()
   })
 
-  it('stops the player holding a dagger that is destroyed', () => {
+  it('passes through player and non-target enemies without destroying the dagger', () => {
+    const session = newSession()
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    const player = body(session, WORLD_OBJECT_IDS.player)
+    const guard = body(session, WORLD_OBJECT_IDS.guard)
+    dagger.x = 300
+    dagger.y = 600
+    player.x = 500
+    player.y = 600
+    player.weaponId = 'occupied'
+    guard.x = 700
+    guard.y = 600
+    expect(session.submitCommand('acc dagger $mouse', { mouse: { x: 950, y: 600 } }).status).toBe('success')
+
+    runFor(session, 2000)
+
+    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.alive).not.toBe(false)
+    expect(dagger.x).toBeGreaterThan(guard.x)
+  })
+
+  it('destroys an acc-thrown dagger when it hits a wall', () => {
+    const state = createInitialWorldState()
+    const roomIndex = state.rooms.findIndex((candidate) => candidate.id === state.currentRoomId)
+    state.rooms[roomIndex] = { ...state.rooms[roomIndex], walls: [{ x: 800, y: 600, width: 40, height: 300 }] }
+    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state })
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    dagger.x = 400
+    dagger.y = 600
+    expect(session.submitCommand('acc dagger $mouse', { mouse: { x: 1000, y: 600 } }).status).toBe('success')
+
+    runFor(session, 2000)
+
+    expect(dagger.destroyed).toBe(true)
+    expect(dagger.alive).toBe(false)
+  })
+
+  it('passes over floor-tagged objects (pressure plates) without destroying the dagger', () => {
+    const state = createInitialWorldState()
+    const roomIndex = state.rooms.findIndex((candidate) => candidate.id === state.currentRoomId)
+    const room = state.rooms[roomIndex]
+    const plate = new BasicWorldObject(
+      'plate',
+      room.id,
+      { name: 'plate', role: 'object', kind: 'plate', colliderTags: [{ class: 'floor' }] },
+      [],
+      { x: 650, y: 600, width: 80, height: 80, alive: true, discovered: true },
+    )
+    state.worldObjects.push(plate)
+    state.rooms[roomIndex] = { ...room, objectIds: [...room.objectIds, 'plate'] }
+    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state })
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    dagger.x = 400
+    dagger.y = 600
+    expect(session.submitCommand('acc dagger $mouse', { mouse: { x: 900, y: 600 } }).status).toBe('success')
+
+    runFor(session, 2000)
+
+    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.alive).not.toBe(false)
+  })
+
+  it('does not destroy a resting (non-acc) dagger when an obstacle collides with it', () => {
+    const session = newSession()
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    const boulder = body(session, WORLD_OBJECT_IDS.boulder)
+    dagger.x = 700
+    dagger.y = 600
+    boulder.x = 400
+    boulder.y = 600
+    expect(session.submitCommand('acc boulder $mouse', { mouse: { x: 900, y: 600 } }).status).toBe('success')
+
+    runFor(session, 2000)
+
+    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.alive).not.toBe(false)
+  })
+
+  it('stops the player holding a dagger that is destroyed when acc-ed to player', () => {
     const session = newSession()
     const player = body(session, WORLD_OBJECT_IDS.player)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
@@ -96,10 +176,9 @@ describe('Mv Limit in play', () => {
     expect(dagger.equippedBy).toBeNull()
   })
 
-  it('keeps a dagger with no limit flying through any number of throws', () => {
+  it('keeps a dagger with no limit flying through any number of throws to $mouse', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
-    dagger.mvLimit = -1
     dagger.x = 400
     dagger.y = 600
     for (let i = 0; i < 3; i++) {

@@ -1,5 +1,5 @@
 import { GAME_MV_CONFIG, type MvConfig } from '../commands/mvConstants.ts'
-import { destroyWorldObject, isSpent } from '../domain/MvLimit.ts'
+import { destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject } from '../domain/MvLimit.ts'
 import { resolvePhysicsAttr } from '../domain/PhysicsAttr.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
@@ -27,6 +27,7 @@ interface DriveState {
   frozen?: boolean
   discovered?: boolean
   thrown?: ThrownState | null
+  pendingDestroy?: boolean
   [key: string]: unknown
 }
 
@@ -67,6 +68,9 @@ export class MvDrive {
     physics.onWallHit((worldObject) => {
       const body = driveStateOf(worldObject)
       if (body?.thrown) {
+        if (worldObject.metadata.role === 'weapon') {
+          body.pendingDestroy = true
+        }
         body.thrown = null
       }
     })
@@ -107,7 +111,11 @@ export class MvDrive {
   settle(state: WorldState): void {
     this.stopArrived(state)
     for (const worldObject of state.worldObjects) {
-      if (worldObject.roomId === state.currentRoomId && isSpent(worldObject)) {
+      if (worldObject.roomId !== state.currentRoomId) {
+        continue
+      }
+      const body = driveStateOf(worldObject)
+      if (body?.alive !== false && (body?.pendingDestroy || isSpent(worldObject))) {
         destroyWorldObject(state, worldObject)
       }
     }
@@ -130,6 +138,9 @@ export class MvDrive {
     const thrown = body?.thrown
     if (!body || !thrown) {
       return
+    }
+    if (shouldDestroyThrownWeaponOnObject(worldObject, other, thrown.targetObjectId)) {
+      body.pendingDestroy = true
     }
     body.thrown = null
     if (thrown.targetObjectId === other.id) {

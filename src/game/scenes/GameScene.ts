@@ -18,6 +18,7 @@ import type { CommandResult } from '../commands/CommandResult.ts'
 import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
 import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
 import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
+import { beginRoomScroll, type RoomScrollTransition } from '../presentation/RoomScrollTransition.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
     isValidCommandSlot,
@@ -38,6 +39,9 @@ import {
     type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
 } from '../application/gameSettings.ts'
+
+/** The colour behind the room, around its walls. */
+const WORLD_BACKGROUND_COLOR = '#0b141d'
 
 export class GameScene extends Phaser.Scene {
     private session!: GameSession
@@ -74,6 +78,7 @@ export class GameScene extends Phaser.Scene {
     private mousePoint: MousePoint | undefined
     /** The room the player was in last frame; entering a different one is a Save Point. */
     private lastRoomId: string | null = null
+    private roomScroll: RoomScrollTransition | undefined
 
     constructor() {
         super({ key: 'game' })
@@ -117,7 +122,7 @@ export class GameScene extends Phaser.Scene {
         this.savedTutorialRoomId = previouslySavedTutorialRoomId ?? this.session.getSavedCurrentRoomId()
         this.lastRoomId = worldState.currentRoomId
         if (this.cameras?.main?.setBackgroundColor) {
-            this.cameras.main.setBackgroundColor('#0b141d')
+            this.cameras.main.setBackgroundColor(WORLD_BACKGROUND_COLOR)
         }
         this.cameras?.main?.setScroll?.(0, -WORLD_VIEW_OFFSET_Y)
         this.roomView.setOverlayOffsetY(WORLD_VIEW_OFFSET_Y)
@@ -198,6 +203,8 @@ export class GameScene extends Phaser.Scene {
         this.game.events.on(Phaser.Core.Events.BLUR, this.handleBlur)
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.roomScroll?.finish()
+            this.roomScroll = undefined
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
                 this.handleObjectAddedToScene,
@@ -230,11 +237,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     update(_time: number, delta: number): void {
+        // While the camera scrolls to the next room the game stands still.
+        if (this.roomScroll) {
+            if (!this.roomScroll.update(delta)) return
+            this.roomScroll = undefined
+        }
         this.session.update(delta)
         this.glitchView.setMode(this.session.inputMode)
         this.glitchView.update(delta)
         const worldState = this.session.getWorldState()
+        let scrollFromRoomId: string | undefined
+        const playerFrom = this.playerPosition
         if (worldState.currentRoomId !== this.lastRoomId) {
+            scrollFromRoomId = this.lastRoomId ?? undefined
             this.lastRoomId = worldState.currentRoomId
             this.savedTutorialRoomId = this.session.getSavedCurrentRoomId()
             if (worldState.currentRoomId === 'tutorial3') {
@@ -268,6 +283,19 @@ export class GameScene extends Phaser.Scene {
             this.session.inputMode,
         )
         this.audioView.update(worldState, this.session.inputMode)
+        if (scrollFromRoomId && this.cameras?.main) {
+            this.roomScroll = beginRoomScroll({
+                scene: this,
+                mainCamera: this.cameras.main,
+                uiCamera: this.uiCamera,
+                roomView: this.roomView,
+                state: worldState,
+                fromRoomId: scrollFromRoomId,
+                playerId: 'player',
+                playerFrom,
+                backgroundColor: WORLD_BACKGROUND_COLOR,
+            })
+        }
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
         this.hud?.update(
             worldState,

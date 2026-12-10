@@ -23,6 +23,7 @@ import playerDeadImageUrl from '../../assets/game/characters/player/dead.png'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
 import guardStepB from '../../assets/game/characters/guard/step-b.png'
 import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
+import { drawDoorway } from './drawDoorway.ts'
 import type Phaser from 'phaser'
 import guardImageUrl from '../../assets/game/characters/guard/idle-retro.png'
 import archerImageUrl from '../../assets/game/characters/archer/idle.png'
@@ -39,7 +40,7 @@ import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import type { InputMode } from '../application/InputModeController.ts'
 import { WORLD_OBJECT_IDS, ROOM_LAYOUT, ROOM_NAMES } from '../content/roomConstants.ts'
-import { isExitOpen } from '../domain/RoomTravel.ts'
+import { exitSideOf, isExitOpen, oppositeSide, type ExitSide } from '../domain/RoomTravel.ts'
 import { isPlatePressed } from '../domain/PressurePlate.ts'
 import { WorldObjectViewRegistry } from './WorldObjectViewRegistry.ts'
 import { TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
@@ -540,6 +541,11 @@ export class PhaserRoomView {
     this.overlayOffsetY = offsetY
   }
 
+  /** The sprite and name label drawn for a World Object, if it has any. */
+  getObjectDisplay(id: string): { sprite?: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Text } {
+    return { sprite: this.spriteById.get(id), label: this.labelById.get(id) }
+  }
+
   getOverlayElements(): readonly Phaser.GameObjects.GameObject[] {
     const elements: Phaser.GameObjects.GameObject[] = []
     if (this.roomTitle) elements.push(this.roomTitle)
@@ -694,36 +700,32 @@ export class PhaserRoomView {
     }
   }
 
-  /** Draws a door for each Exit of the current room: teal with an arrow when open, red and barred when locked. */
+  /**
+   * Draws a doorway through the wall for each Exit of the current room (barred while locked), and an open doorway on
+   * the wall the player came in through for each Exit elsewhere that leads here, so neighbouring rooms line up.
+   */
   private drawDoors(state: WorldState): void {
     const room = state.rooms.find((candidate) => candidate.id === state.currentRoomId)
     const exits = room?.exits ?? []
     const open = exits.map((exit) => (room ? isExitOpen(state, room, exit) : true))
-    const key = `${room?.id}|${exits.map((exit, i) => `${exit.label}@${exit.x},${exit.y}:${open[i]}`).join(';')}`
+    const entrances = room ? entrancesOf(state, room.id) : []
+    const key = `${room?.id}|${exits.map((exit, i) => `${exit.label}@${exit.x},${exit.y}:${open[i]}`).join(';')}|${entrances
+      .map((entrance) => `${entrance.side}@${entrance.along}`)
+      .join(';')}`
     if (key === this.doorKey || !this.doorFrame) {
       return
     }
     this.doorKey = key
 
     const frame = this.doorFrame.clear()
+    for (const entrance of entrances) {
+      drawDoorway(frame, entrance.side, entrance.along, 'entrance')
+    }
     exits.forEach((exit, index) => {
       const { x, y } = exit
       const isOpen = open[index]
-      const edge = isOpen ? 0x799594 : 0xa0484c
-      const accent = isOpen ? 0xa7dcc5 : 0xe07a72
-      frame.fillStyle(0x0b1620, 1).fillRect(x - 42, y - 84, 84, 168)
-      frame.lineStyle(6, edge, 1).strokeRect(x - 42, y - 84, 84, 168)
-      frame.fillStyle(isOpen ? 0x7fc5b3 : 0xc0504d, 0.12).fillRect(x - 34, y - 76, 68, 152)
-      if (isOpen) {
-        frame.fillStyle(accent, 1).fillRect(x - 20, y - 3, 40, 6)
-        frame.lineStyle(3, accent, 1)
-          .lineBetween(x + 20, y, x + 8, y - 12)
-          .lineBetween(x + 20, y, x + 8, y + 12)
-      } else {
-        for (const barX of [x - 20, x - 4, x + 12]) {
-          frame.fillStyle(accent, 1).fillRect(barX, y - 70, 8, 140)
-        }
-      }
+      const side = room ? exitSideOf(room, exit) : 'right'
+      drawDoorway(frame, side, side === 'left' || side === 'right' ? y : x, isOpen ? 'open' : 'locked')
 
       let label = this.doorLabels[index]
       if (!label && this.scene) {
@@ -767,4 +769,18 @@ export class PhaserRoomView {
         return undefined
     }
   }
+}
+
+/** Where Exits in other rooms that lead into `roomId` come in: the opposite wall, at the same place along it. */
+function entrancesOf(state: WorldState, roomId: string): { side: ExitSide; along: number }[] {
+  const entrances: { side: ExitSide; along: number }[] = []
+  for (const other of state.rooms) {
+    if (other.id === roomId) continue
+    for (const exit of other.exits) {
+      if (exit.targetRoomId !== roomId || exit.endsGame) continue
+      const side = oppositeSide(exitSideOf(other, exit))
+      entrances.push({ side, along: side === 'left' || side === 'right' ? exit.y : exit.x })
+    }
+  }
+  return entrances
 }

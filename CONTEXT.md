@@ -9,7 +9,7 @@ A discrete game area that can be entered and revisited. It is represented throug
 _Avoid_: Folder, level (when referring to the loaded area)
 
 **Exit**:
-A route from one Room to another Room.
+A route from one Room to another Room, drawn as a doorway through the Room's wall. Going through one scrolls the screen to the next Room, which the player enters at the matching doorway on the opposite wall.
 _Avoid_: Door (when referring to the room-to-room connection)
 
 **Locked Exit**:

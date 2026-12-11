@@ -135,7 +135,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
       return
     }
 
-    if (player.moveX !== 0) {
+    if (player.moveX !== 0 && !(player as unknown as { thrown?: unknown }).thrown) {
       player.facing = player.moveX < 0 ? 'left' : 'right'
     }
 
@@ -147,7 +147,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
     const vx = (player.vx as number) ?? 0
     const vy = (player.vy as number) ?? 0
 
-    // Walking is a Force that adds to whatever else is pushing the player (a Throw, a Collision).
+    // Walking is a Force that adds to whatever else is pushing the player (a Collision).
     // Like any drive, it only acts when the player is not already knocked beyond maxSpeed.
     const belowTopSpeed = Math.hypot(vx, vy) <= speed.maxSpeed + TOP_SPEED_TOLERANCE
     if (!belowTopSpeed) {

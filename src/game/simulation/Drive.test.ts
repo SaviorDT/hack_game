@@ -26,6 +26,18 @@ function bodyAt(x: number, y: number, fields: Record<string, unknown> = {}) {
 }
 
 describe('accelerateToward', () => {
+  it.each([
+    ['driving', (object: BasicWorldObject) => accelerateToward(object, 300, 0, 2500, TICK_MS)],
+    ['braking', (object: BasicWorldObject) => brake(object, 300, 2500, TICK_MS)],
+  ])('applies no Force to a Thrown body when %s', (_name, drive) => {
+    const { object, state } = bodyAt(0, 0, { vx: 100, thrown: { targetX: 500, targetY: 0 } })
+
+    drive(object)
+
+    expect(state.forceX ?? 0).toBe(0)
+    expect(state.forceY ?? 0).toBe(0)
+  })
+
   it('pushes with mass times the acceleration limit while far from the target velocity', () => {
     const { object, state } = bodyAt(0, 0, { mass: 3 })
 
@@ -53,14 +65,10 @@ describe('accelerateToward', () => {
     expect(velocityAfterStep).toBeCloseTo(300, 6)
   })
 
-  it('also makes up for ground friction, but not while Thrown', () => {
+  it('also makes up for ground friction', () => {
     const grounded = bodyAt(0, 0, { vx: 290, drag: 0, friction: 5 })
     accelerateToward(grounded.object, 300, 0, 2500, TICK_MS)
     expect((290 + grounded.state.forceX * DT) * (1 - 5 * DT)).toBeCloseTo(300, 6)
-
-    const thrown = bodyAt(0, 0, { vx: 290, drag: 0, friction: 5, thrown: { targetX: 1, targetY: 1 } })
-    accelerateToward(thrown.object, 300, 0, 2500, TICK_MS)
-    expect(290 + thrown.state.forceX * DT).toBeCloseTo(300, 6)
   })
 
   it('does nothing while the body is faster than the speed gate, since it cannot slow it down', () => {

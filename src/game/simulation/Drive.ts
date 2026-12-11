@@ -28,6 +28,7 @@ function velocityOf(worldObject: WorldObject): Velocity {
  * Applies the Force that changes the object's velocity towards `targetVx/targetVy`, by at most
  * `maxAcceleration` (px/s²) this tick, on the axes whose target is not null. The Force scales with the object's mass, so mass does not
  * change how fast an object walks, only how hard it is to push.
+ * A Thrown object is off its feet: no drive (walking, pursuit or braking) acts on it.
  */
 export function accelerateToward(
   worldObject: WorldObject,
@@ -37,6 +38,10 @@ export function accelerateToward(
   tickDurationMs: number,
   gateSpeed = Number.POSITIVE_INFINITY,
 ): void {
+  if ((worldObject.state as Record<string, unknown>).thrown) {
+    return
+  }
+
   const dt = tickDurationMs / 1000
   const { vx, vy } = velocityOf(worldObject)
   // A drive only works up to its own top speed: it cannot slow a body that was knocked beyond it.

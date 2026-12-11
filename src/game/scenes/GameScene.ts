@@ -19,6 +19,7 @@ import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
 import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
 import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
 import { beginRoomScroll, type RoomScrollTransition } from '../presentation/RoomScrollTransition.ts'
+import { RoomAmbienceView } from '../presentation/RoomAmbienceView.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
     isValidCommandSlot,
@@ -47,6 +48,7 @@ export class GameScene extends Phaser.Scene {
     private session!: GameSession
     private inlineCommandInputView: InlineCommandInputView | undefined
     private readonly roomView = new PhaserRoomView()
+    private readonly ambienceView = new RoomAmbienceView()
     private outcomePanel: PhaserGameOutcomePanel | undefined
     private hud: PhaserGameHud | undefined
     private commandEditor: CommandEditorOverlay | undefined
@@ -128,6 +130,7 @@ export class GameScene extends Phaser.Scene {
         this.roomView.setOverlayOffsetY(WORLD_VIEW_OFFSET_Y)
         this.uiCamera = createUiCamera(this)
         this.roomView.mount(this, worldState, false)
+        this.ambienceView.mount(this)
         this.audioView.reset(worldState, this.session.inputMode)
         this.hud = new PhaserGameHud(this, this.uiCamera)
         this.hud.update(
@@ -205,6 +208,7 @@ export class GameScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.roomScroll?.finish()
             this.roomScroll = undefined
+            this.ambienceView.destroy()
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
                 this.handleObjectAddedToScene,
@@ -282,6 +286,12 @@ export class GameScene extends Phaser.Scene {
             delta,
             this.session.inputMode,
         )
+        this.ambienceView.update(worldState, delta * this.session.getTimeScale(), (objectId) => {
+            const sprite = this.roomView.getObjectDisplay(objectId).sprite
+            return sprite
+                ? { x: sprite.x, y: sprite.y, width: sprite.displayWidth, height: sprite.displayHeight, visible: sprite.visible }
+                : undefined
+        })
         this.audioView.update(worldState, this.session.inputMode)
         if (scrollFromRoomId && this.cameras?.main) {
             this.roomScroll = beginRoomScroll({

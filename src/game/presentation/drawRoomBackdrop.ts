@@ -1,6 +1,12 @@
 import type Phaser from 'phaser'
 import { ROOM_LAYOUT } from '../content/roomConstants.ts'
 
+/** Where the wall sconces' flames are, so ambient light and embers can be drawn at them. */
+export function torchFlames(): readonly { x: number; y: number }[] {
+  const { left, top, right } = ROOM_LAYOUT
+  return [left + 170, left + (right - left) / 2, right - 170].map((x) => ({ x, y: top + 14 }))
+}
+
 /** Decorative geometry only: the domain still owns all room boundaries. */
 export function drawRoomBackdrop(g: Phaser.GameObjects.Graphics): void {
   const { left, top, right, bottom } = ROOM_LAYOUT
@@ -50,7 +56,7 @@ export function drawRoomBackdrop(g: Phaser.GameObjects.Graphics): void {
   rect(left - 12, bottom + 12, width + 24, 8, 0x273845)
 
   // Pixel sconces with restrained, stepped pools of warm light.
-  for (const x of [left + 170, left + width / 2, right - 170]) {
+  for (const { x } of torchFlames()) {
     rect(x - 64, top + 30, 128, 100, 0xe7ad61, 0.025)
     rect(x - 40, top + 30, 80, 70, 0xe7ad61, 0.04)
     rect(x - 18, top + 20, 36, 45, 0xf7b55a, 0.08)

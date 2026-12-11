@@ -3,6 +3,7 @@ import { BasicWorldObject } from './BasicWorldObject.ts'
 import { CombatService } from './CombatService.ts'
 import { DAGGER, SPEAR, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
+import { GAME_WEAPON_CONFIG } from '../content/weaponConstants.ts'
 import type { CharacterState } from './CharacterState.ts'
 import type { WorldObject } from './WorldObject.ts'
 import type { WorldState } from './WorldState.ts'
@@ -114,6 +115,31 @@ describe('attack', () => {
       damage: 35,
     })
     expect(stateOf(guard).health).toBe(65)
+  })
+
+  it('extends dagger damage reach by the equipped weapon attack distance', () => {
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
+    const dagger = new BasicWorldObject(
+      'dagger',
+      'room',
+      { role: 'weapon' },
+      [],
+      {
+        x: 0,
+        y: 0,
+        width: SIZE,
+        height: SIZE,
+        equippedBy: 'player',
+        weaponAttackDistance: GAME_WEAPON_CONFIG.attackDistance,
+      } as never,
+    )
+    const gap = DAGGER.reach + GAME_WEAPON_CONFIG.attackDistance - 1
+    const guard = character('guard', 'guard', SIZE + gap)
+
+    expect(combat.attack(worldOf(player, dagger, guard), 'player')).toMatchObject({
+      status: 'hit',
+      targetId: 'guard',
+    })
   })
 
   it('hits only the nearest character in reach', () => {

@@ -16,7 +16,7 @@ export const WEAPON_HOLD_OFFSET = DEFAULT_WEAPON_HOLD_OFFSET
 /**
  * Default translation distance (px) and duration (ms) for dagger attack animation.
  */
-export const DEFAULT_DAGGER_ATTACK_DISTANCE = 15
+export const DEFAULT_DAGGER_ATTACK_DISTANCE = 30
 
 /** Visual timing and shape tuning; weapon startup, hold, and recovery values are in milliseconds. */
 export const WEAPON_ATTACK_VISUAL_CONFIG = {

@@ -15,7 +15,11 @@ import {
   DEATH_CAMERA_SHAKE_CONFIG,
   HIT_CAMERA_SHAKE_CONFIG,
 } from './PhaserRoomView.ts'
-import { getDaggerAttackDurationMs, WEAPON_ATTACK_VISUAL_CONFIG } from '../content/weaponConstants.ts'
+import {
+  GAME_WEAPON_CONFIG,
+  getDaggerAttackDurationMs,
+  WEAPON_ATTACK_VISUAL_CONFIG,
+} from '../content/weaponConstants.ts'
 import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
 import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
@@ -506,12 +510,12 @@ describe('PhaserRoomView', () => {
 
     playerState.facing = 'right'
     view.update(worldState)
-    expect(daggerImage.x).toBe(474)
+    expect(daggerImage.x).toBe(400 + 44 + GAME_WEAPON_CONFIG.attackDistance)
     expect(daggerImage.angle).not.toBe(0)
 
     playerState.facing = 'left'
     view.update(worldState)
-    expect(daggerImage.x).toBe(326)
+    expect(daggerImage.x).toBe(400 - 44 - GAME_WEAPON_CONFIG.attackDistance)
     expect(daggerImage.angle).not.toBe(0)
 
     // After animation completes, returns to resting position

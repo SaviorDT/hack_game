@@ -103,7 +103,6 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     displayHeight: 49,
     scaleX: 0.68,
     scaleY: 0.68,
-    attackDistance: 30,
     attackDurationMs: 200,
     holdOffsetX: 20,
     holdOffsetY: 26,

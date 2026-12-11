@@ -52,7 +52,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -106,7 +105,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 72,
         "colliderHeight": 72,
         "colliderShape": "box",
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -174,7 +172,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -541,7 +538,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -695,7 +691,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -779,7 +774,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -857,7 +851,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 72,
         "colliderHeight": 72,
         "colliderShape": "box",
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26

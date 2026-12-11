@@ -6,6 +6,7 @@ import { applyDamage } from './Damage.ts'
 import { weaponFor } from './WeaponDefinition.ts'
 import type { WorldObject } from './WorldObject.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
+import type { MutableWorldObjectState } from './WorldObjectState.ts'
 import type { WorldState } from './WorldState.ts'
 
 export type AttackResult =
@@ -17,6 +18,11 @@ export type AttackResult =
 export interface AttackOptions {
   /** When true, swinging with no target in reach still triggers attack animation and weapon cooldown. */
   readonly commitOnMiss?: boolean
+}
+
+type EquippedWeaponState = MutableWorldObjectState & {
+  equippedBy?: string | null
+  weaponAttackDistance?: number
 }
 
 function characterState(worldObject: WorldObject): CharacterCombatState {
@@ -46,6 +52,17 @@ export class CombatService {
     }
 
     const weapon = weaponFor(attackerState.weaponId)
+    const equippedWeapon = weapon.id === 'dagger'
+      ? state.worldObjects.find((worldObject) =>
+          worldObject.metadata.role === 'weapon' &&
+          getMutableWorldObjectState<EquippedWeaponState>(worldObject).equippedBy === attackerId,
+        )
+      : undefined
+    const attackReach = weapon.reach + (
+      equippedWeapon
+        ? getMutableWorldObjectState<EquippedWeaponState>(equippedWeapon).weaponAttackDistance ?? 0
+        : 0
+    )
     const attackerIsHostile = isHostileRole(attacker.metadata.role)
     const candidates = state.worldObjects
       .filter(
@@ -59,7 +76,7 @@ export class CombatService {
       )
       .map((worldObject) => ({ worldObject, box: boxOf(worldObject) }))
 
-    const target = this.collision.nearestWithin(boxOf(attacker), candidates, weapon.reach)
+    const target = this.collision.nearestWithin(boxOf(attacker), candidates, attackReach)
     if (!target) {
       if (!options?.commitOnMiss) {
         return { status: 'no-target' }

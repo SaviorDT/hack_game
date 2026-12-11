@@ -4,12 +4,15 @@ import {
   DEFAULT_DAGGER_ATTACK_DISTANCE,
   DEFAULT_DAGGER_ATTACK_DURATION_MS,
   GAME_WEAPON_CONFIG,
+  WEAPON_ATTACK_VISUAL_CONFIG,
   WEAPON_HOLD_OFFSET,
   computeDaggerAttackTranslation,
   computeDaggerSlashAngle,
   computeSpearThrustTranslation,
   computeAttackLungeOffset,
   computeThrownWeaponAngle,
+  getDaggerAttackDurationMs,
+  getWeaponAttackDurationMs,
   resetGameWeaponConfig,
   startDaggerAttackAnimation,
 } from './weaponConstants.ts'
@@ -33,12 +36,12 @@ describe('weaponConstants', () => {
 
     it('defines default attack parameters', () => {
       expect(DEFAULT_DAGGER_ATTACK_DISTANCE).toBe(30)
-      expect(DEFAULT_DAGGER_ATTACK_DURATION_MS).toBe(200)
+      expect(DEFAULT_DAGGER_ATTACK_DURATION_MS).toBe(getDaggerAttackDurationMs())
     })
 
     it('provides mutable GAME_WEAPON_CONFIG that can be reset', () => {
       expect(GAME_WEAPON_CONFIG.attackDistance).toBe(30)
-      expect(GAME_WEAPON_CONFIG.attackDurationMs).toBe(200)
+      expect(GAME_WEAPON_CONFIG.attackDurationMs).toBe(getDaggerAttackDurationMs())
       expect(GAME_WEAPON_CONFIG.holdOffsetX).toBe(20)
       expect(GAME_WEAPON_CONFIG.holdOffsetY).toBe(26)
 
@@ -50,7 +53,7 @@ describe('weaponConstants', () => {
       expect(GAME_WEAPON_CONFIG.attackDistance).toBe(50)
       resetGameWeaponConfig()
       expect(GAME_WEAPON_CONFIG.attackDistance).toBe(30)
-      expect(GAME_WEAPON_CONFIG.attackDurationMs).toBe(200)
+      expect(GAME_WEAPON_CONFIG.attackDurationMs).toBe(getDaggerAttackDurationMs())
       expect(GAME_WEAPON_CONFIG.holdOffsetX).toBe(20)
       expect(GAME_WEAPON_CONFIG.holdOffsetY).toBe(26)
     })
@@ -63,33 +66,39 @@ describe('weaponConstants', () => {
   })
 
   describe('computeDaggerAttackTranslation', () => {
+    it('uses configured startup, hold, and recovery times for the dagger position', () => {
+      const previousTimings = {
+        daggerStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs,
+        daggerHoldMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs,
+        daggerRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs,
+      }
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs = 20
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs = 30
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs = 40
+
+      try {
+        const distance = 30
+        const totalMs = 20 + 30 + 40
+        expect(computeDaggerAttackTranslation(20, totalMs, distance)).toBe(distance)
+        expect(computeDaggerAttackTranslation(50, totalMs, distance)).toBe(distance)
+        expect(computeDaggerAttackTranslation(70, totalMs, distance)).toBe(
+          Math.round(Math.cos(Math.PI / 4) * distance),
+        )
+        expect(computeDaggerAttackTranslation(totalMs, totalMs, distance)).toBe(0)
+      } finally {
+        Object.assign(WEAPON_ATTACK_VISUAL_CONFIG, previousTimings)
+      }
+    })
+
     it('returns 0 when elapsedMs is 0 or negative', () => {
       expect(computeDaggerAttackTranslation(0, 200, 30)).toBe(0)
       expect(computeDaggerAttackTranslation(-10, 200, 30)).toBe(0)
     })
 
-    it('reaches maximum extension at duration midpoint', () => {
-      const peak = computeDaggerAttackTranslation(100, 200, 30)
-      expect(peak).toBeCloseTo(30, 2)
-    })
-
-    it('returns 0 when elapsedMs reaches or exceeds durationMs', () => {
-      expect(computeDaggerAttackTranslation(200, 200, 30)).toBe(0)
-      expect(computeDaggerAttackTranslation(250, 200, 30)).toBe(0)
-    })
-
-    it('smoothly translates out and back during the attack duration', () => {
-      const quarter = computeDaggerAttackTranslation(50, 200, 30)
-      const threeQuarter = computeDaggerAttackTranslation(150, 200, 30)
-
-      expect(quarter).toBeGreaterThan(0)
-      expect(quarter).toBeLessThan(30)
-      expect(quarter).toBeCloseTo(threeQuarter, 2)
-    })
-
-    it('uses custom distance and duration parameters', () => {
-      const peak = computeDaggerAttackTranslation(150, 300, 60)
-      expect(peak).toBeCloseTo(60, 2)
+    it('returns to its resting position at the configured total duration', () => {
+      const durationMs = getDaggerAttackDurationMs()
+      expect(computeDaggerAttackTranslation(durationMs, durationMs, 30)).toBe(0)
+      expect(computeDaggerAttackTranslation(durationMs + 50, durationMs, 30)).toBe(0)
     })
 
     it('returns 0 when durationMs is <= 0', () => {
@@ -100,35 +109,33 @@ describe('weaponConstants', () => {
 
   describe('startDaggerAttackAnimation', () => {
     it('initializes attack state on dagger state object', () => {
-      const daggerState: MutableWorldObjectState = {
-        equippedBy: 'player',
-        attackDurationMs: 0,
-        attackElapsedMs: 100,
-        attackOffsetX: 15,
-        weaponAttackDistance: 20,
+      const previousTimings = {
+        daggerStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs,
+        daggerHoldMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs,
+        daggerRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs,
       }
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs = 20
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs = 30
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs = 40
 
-      const started = startDaggerAttackAnimation(daggerState, 250)
-      expect(started).toBe(true)
-      expect(daggerState.attackElapsedMs).toBe(0)
-      expect(daggerState.attackDurationMs).toBe(250)
-      expect(daggerState.attackOffsetX).toBe(0)
-    })
+      try {
+        const daggerState: MutableWorldObjectState = {
+          equippedBy: 'player',
+          attackDurationMs: 0,
+          attackElapsedMs: 100,
+          attackOffsetX: 15,
+          weaponAttackDistance: 20,
+        }
 
-    it('defaults to GAME_WEAPON_CONFIG values when parameters are omitted', () => {
-      GAME_WEAPON_CONFIG.attackDurationMs = 280
-
-      const daggerState: MutableWorldObjectState = {
-        equippedBy: 'player',
-        attackDurationMs: 0,
-        attackElapsedMs: 0,
-        attackOffsetX: 0,
+        const started = startDaggerAttackAnimation(daggerState)
+        expect(started).toBe(true)
+        expect(daggerState.attackElapsedMs).toBe(0)
+        expect(daggerState.attackDurationMs).toBe(20 + 30 + 40)
+        expect(daggerState.attackDurationMs).toBe(getDaggerAttackDurationMs())
+        expect(daggerState.attackOffsetX).toBe(0)
+      } finally {
+        Object.assign(WEAPON_ATTACK_VISUAL_CONFIG, previousTimings)
       }
-
-      const started = startDaggerAttackAnimation(daggerState)
-      expect(started).toBe(true)
-      expect(daggerState.attackDurationMs).toBe(280)
-      expect(daggerState.attackElapsedMs).toBe(0)
     })
 
     it('rejects starting new animation if an ongoing attack is still in progress', () => {
@@ -139,13 +146,37 @@ describe('weaponConstants', () => {
         attackOffsetX: 10,
       }
 
-      const started = startDaggerAttackAnimation(daggerState, 200)
+      const started = startDaggerAttackAnimation(daggerState)
       expect(started).toBe(false)
       expect(daggerState.attackElapsedMs).toBe(50)
     })
   })
 
   describe('computeDaggerSlashAngle & computeSpearThrustTranslation & computeAttackLungeOffset', () => {
+    it('uses configurable startup and recovery times for dagger and spear animations', () => {
+      const previousTimings = {
+        daggerStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs,
+        daggerRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs,
+        spearStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.spearStartupMs,
+        spearRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.spearRecoverMs,
+      }
+
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs = 80
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs = 40
+      WEAPON_ATTACK_VISUAL_CONFIG.spearStartupMs = 80
+      WEAPON_ATTACK_VISUAL_CONFIG.spearRecoverMs = 40
+
+      try {
+        expect(computeDaggerSlashAngle(80, 200)).toBe(WEAPON_ATTACK_VISUAL_CONFIG.daggerWindupDeg)
+        expect(computeDaggerSlashAngle(160, 200)).toBe(WEAPON_ATTACK_VISUAL_CONFIG.daggerFollowThroughDeg)
+        expect(computeSpearThrustTranslation(80, 200, 40)).toBe(40)
+        expect(computeSpearThrustTranslation(160, 200, 40)).toBe(40)
+        expect(getWeaponAttackDurationMs('spear')).toBe(80 + 40)
+      } finally {
+        Object.assign(WEAPON_ATTACK_VISUAL_CONFIG, previousTimings)
+      }
+    })
+
     it('winds up negative, swings positive, and mirrors when facing left', () => {
       expect(computeDaggerSlashAngle(0, 200, false)).toBe(0)
       expect(computeDaggerSlashAngle(200, 200, false)).toBe(0)
@@ -159,12 +190,23 @@ describe('weaponConstants', () => {
     })
 
     it('snaps spear out early and retracts smoothly', () => {
-      expect(computeSpearThrustTranslation(0, 200, 40)).toBe(0)
-      expect(computeSpearThrustTranslation(50, 200, 40)).toBe(40)
-      const retracting = computeSpearThrustTranslation(150, 200, 40)
-      expect(retracting).toBeGreaterThan(0)
-      expect(retracting).toBeLessThan(40)
-      expect(computeSpearThrustTranslation(200, 200, 40)).toBe(0)
+      const previousHoldMs = WEAPON_ATTACK_VISUAL_CONFIG.spearHoldMs
+      WEAPON_ATTACK_VISUAL_CONFIG.spearHoldMs = 40
+
+      try {
+        const { spearStartupMs, spearHoldMs, spearRecoverMs } = WEAPON_ATTACK_VISUAL_CONFIG
+        const durationMs = getWeaponAttackDurationMs('spear')
+        const recoveryStartMs = durationMs - spearRecoverMs
+        expect(durationMs).toBe(spearStartupMs + spearHoldMs + spearRecoverMs)
+        expect(computeSpearThrustTranslation(0, durationMs, 40)).toBe(0)
+        expect(computeSpearThrustTranslation(spearStartupMs + spearHoldMs / 2, durationMs, 40)).toBe(40)
+        const retracting = computeSpearThrustTranslation((recoveryStartMs + durationMs) / 2, durationMs, 40)
+        expect(retracting).toBeGreaterThan(0)
+        expect(retracting).toBeLessThan(40)
+        expect(computeSpearThrustTranslation(durationMs, durationMs, 40)).toBe(0)
+      } finally {
+        WEAPON_ATTACK_VISUAL_CONFIG.spearHoldMs = previousHoldMs
+      }
     })
 
     it('computes directional lunge offset for attacker', () => {

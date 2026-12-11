@@ -10,7 +10,7 @@ import type { CombatService } from '../domain/CombatService.ts'
 import type { PickUpService } from '../domain/PickUpService.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
-import { startDaggerAttackAnimation } from '../content/weaponConstants.ts'
+import { getWeaponAttackDurationMs, startDaggerAttackAnimation } from '../content/weaponConstants.ts'
 import type { InputMode, InputModeController } from './InputModeController.ts'
 import {
   loadCommandSlots,
@@ -117,7 +117,7 @@ export class GameSession {
     }
 
     const state = getMutableWorldObjectState<MutableWorldObjectState>(daggerObj)
-    startDaggerAttackAnimation(state)
+    startDaggerAttackAnimation(state, getWeaponAttackDurationMs(daggerObj.metadata.kind))
   }
 
   update(realDeltaMs: number): void {

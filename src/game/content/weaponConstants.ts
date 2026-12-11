@@ -16,8 +16,27 @@ export const WEAPON_HOLD_OFFSET = DEFAULT_WEAPON_HOLD_OFFSET
 /**
  * Default translation distance (px) and duration (ms) for dagger attack animation.
  */
-export const DEFAULT_DAGGER_ATTACK_DISTANCE = 30
-export const DEFAULT_DAGGER_ATTACK_DURATION_MS = 200
+export const DEFAULT_DAGGER_ATTACK_DISTANCE = 15
+
+/** Visual timing and shape tuning; weapon startup, hold, and recovery values are in milliseconds. */
+export const WEAPON_ATTACK_VISUAL_CONFIG = {
+  daggerWindupDeg: -50,
+  daggerFollowThroughDeg: 55,
+  daggerStartupMs: 10,
+  daggerHoldMs: 75,
+  daggerRecoverMs: 100,
+  spearStartupMs: 100,
+  spearHoldMs: 50,
+  spearRecoverMs: 150,
+  playerLungePeakFraction: 0.25,
+  playerLungePx: 8,
+  thrownSpinDegPerSec: 1080,
+}
+
+export const DEFAULT_DAGGER_ATTACK_DURATION_MS =
+  WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs +
+  WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs +
+  WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs
 
 export const DAGGER_ATTACK_DISTANCE = DEFAULT_DAGGER_ATTACK_DISTANCE
 export const DAGGER_ATTACK_DURATION_MS = DEFAULT_DAGGER_ATTACK_DURATION_MS
@@ -39,22 +58,22 @@ export const GAME_WEAPON_CONFIG: WeaponConfig = {
   holdOffsetY: DEFAULT_WEAPON_HOLD_OFFSET.y,
 }
 
-/**
- * Visual tuning parameters for weapon swing, spear snap-thrust, and player lunge.
- */
-export const WEAPON_ATTACK_VISUAL_CONFIG = {
-  daggerWindupDeg: -50,
-  daggerFollowThroughDeg: 55,
-  daggerWindupFraction: 0.22,
-  daggerSwingEndFraction: 0.65,
-  spearThrustPeakFraction: 0.25,
-  playerLungePx: 8,
-  thrownSpinDegPerSec: 1080,
-} as const
+export function getDaggerAttackDurationMs(): number {
+  const { daggerStartupMs, daggerHoldMs, daggerRecoverMs } = WEAPON_ATTACK_VISUAL_CONFIG
+  return daggerStartupMs + daggerHoldMs + daggerRecoverMs
+}
+
+export function getWeaponAttackDurationMs(kind?: string): number {
+  if (kind === 'spear') {
+    const { spearStartupMs, spearHoldMs, spearRecoverMs } = WEAPON_ATTACK_VISUAL_CONFIG
+    return spearStartupMs + spearHoldMs + spearRecoverMs
+  }
+  return getDaggerAttackDurationMs()
+}
 
 export function resetGameWeaponConfig(): void {
   GAME_WEAPON_CONFIG.attackDistance = DEFAULT_DAGGER_ATTACK_DISTANCE
-  GAME_WEAPON_CONFIG.attackDurationMs = DEFAULT_DAGGER_ATTACK_DURATION_MS
+  GAME_WEAPON_CONFIG.attackDurationMs = getDaggerAttackDurationMs()
   GAME_WEAPON_CONFIG.holdOffsetX = DEFAULT_WEAPON_HOLD_OFFSET.x
   GAME_WEAPON_CONFIG.holdOffsetY = DEFAULT_WEAPON_HOLD_OFFSET.y
 }
@@ -64,14 +83,26 @@ export function resetGameWeaponConfig(): void {
  */
 export function computeDaggerAttackTranslation(
   elapsedMs: number,
-  durationMs: number = GAME_WEAPON_CONFIG.attackDurationMs,
+  durationMs: number = getDaggerAttackDurationMs(),
   distance: number = GAME_WEAPON_CONFIG.attackDistance,
 ): number {
-  if (elapsedMs <= 0 || elapsedMs >= durationMs || durationMs <= 0) {
+  if (elapsedMs <= 0 || durationMs <= 0) {
     return 0
   }
-  const progress = elapsedMs / durationMs
-  return Math.round(Math.sin(progress * Math.PI) * distance)
+  const { daggerStartupMs, daggerRecoverMs } = WEAPON_ATTACK_VISUAL_CONFIG
+  const totalDurationMs = Math.max(durationMs, getDaggerAttackDurationMs())
+  if (elapsedMs >= totalDurationMs) {
+    return 0
+  }
+  if (elapsedMs < daggerStartupMs) {
+    return Math.round(Math.sin((elapsedMs / daggerStartupMs) * (Math.PI / 2)) * distance)
+  }
+  const recoveryStartMs = totalDurationMs - daggerRecoverMs
+  if (elapsedMs < recoveryStartMs) {
+    return distance
+  }
+  const recoveryProgress = (elapsedMs - recoveryStartMs) / daggerRecoverMs
+  return Math.round(Math.cos(recoveryProgress * (Math.PI / 2)) * distance)
 }
 
 /**
@@ -79,29 +110,31 @@ export function computeDaggerAttackTranslation(
  */
 export function computeDaggerSlashAngle(
   elapsedMs: number,
-  durationMs: number = GAME_WEAPON_CONFIG.attackDurationMs,
+  durationMs: number = getDaggerAttackDurationMs(),
   facingLeft = false,
 ): number {
   if (elapsedMs <= 0 || elapsedMs >= durationMs || durationMs <= 0) {
     return 0
   }
-  const p = elapsedMs / durationMs
   const {
     daggerWindupDeg,
     daggerFollowThroughDeg,
-    daggerWindupFraction,
-    daggerSwingEndFraction,
+    daggerStartupMs,
+    daggerRecoverMs,
   } = WEAPON_ATTACK_VISUAL_CONFIG
+  const startupMs = Math.min(Math.max(0, daggerStartupMs), durationMs)
+  const recoverMs = Math.min(Math.max(0, daggerRecoverMs), durationMs - startupMs)
+  const recoverStartMs = durationMs - recoverMs
 
   let angle: number
-  if (p < daggerWindupFraction) {
-    const t = p / daggerWindupFraction
+  if (elapsedMs < startupMs) {
+    const t = elapsedMs / startupMs
     angle = daggerWindupDeg * Math.sin(t * (Math.PI / 2))
-  } else if (p < daggerSwingEndFraction) {
-    const t = (p - daggerWindupFraction) / (daggerSwingEndFraction - daggerWindupFraction)
+  } else if (elapsedMs < recoverStartMs) {
+    const t = (elapsedMs - startupMs) / (recoverStartMs - startupMs)
     angle = daggerWindupDeg + (daggerFollowThroughDeg - daggerWindupDeg) * t
   } else {
-    const t = (p - daggerSwingEndFraction) / (1 - daggerSwingEndFraction)
+    const t = (elapsedMs - recoverStartMs) / recoverMs
     angle = daggerFollowThroughDeg * (1 - t)
   }
   const rounded = Math.round(angle)
@@ -113,19 +146,39 @@ export function computeDaggerSlashAngle(
  */
 export function computeSpearThrustTranslation(
   elapsedMs: number,
-  durationMs: number = GAME_WEAPON_CONFIG.attackDurationMs,
+  durationMs: number = getWeaponAttackDurationMs('spear'),
   distance: number = GAME_WEAPON_CONFIG.attackDistance,
+): number {
+  return computeThrustTranslation(
+    elapsedMs,
+    durationMs,
+    distance,
+    WEAPON_ATTACK_VISUAL_CONFIG.spearStartupMs,
+    WEAPON_ATTACK_VISUAL_CONFIG.spearRecoverMs,
+  )
+}
+
+function computeThrustTranslation(
+  elapsedMs: number,
+  durationMs: number,
+  distance: number,
+  startupMs: number,
+  recoverMs: number,
 ): number {
   if (elapsedMs <= 0 || elapsedMs >= durationMs || durationMs <= 0) {
     return 0
   }
-  const p = elapsedMs / durationMs
-  const peak = WEAPON_ATTACK_VISUAL_CONFIG.spearThrustPeakFraction
-  if (p <= peak) {
-    return Math.round(Math.sin((p / peak) * (Math.PI / 2)) * distance)
+  const activeStartupMs = Math.min(Math.max(0, startupMs), durationMs)
+  const activeRecoverMs = Math.min(Math.max(0, recoverMs), durationMs - activeStartupMs)
+  const recoverStartMs = durationMs - activeRecoverMs
+  if (elapsedMs < activeStartupMs) {
+    return Math.round(Math.sin((elapsedMs / activeStartupMs) * (Math.PI / 2)) * distance)
   }
-  const retract = (p - peak) / (1 - peak)
-  return Math.round(Math.cos(retract * (Math.PI / 2)) * distance)
+  if (elapsedMs < recoverStartMs) {
+    return distance
+  }
+  const recoveryProgress = (elapsedMs - recoverStartMs) / activeRecoverMs
+  return Math.round(Math.cos(recoveryProgress * (Math.PI / 2)) * distance)
 }
 
 /**
@@ -137,7 +190,14 @@ export function computeAttackLungeOffset(
   facingLeft: boolean,
   lungePx: number = WEAPON_ATTACK_VISUAL_CONFIG.playerLungePx,
 ): number {
-  const offset = computeSpearThrustTranslation(elapsedMs, durationMs, lungePx)
+  const peak = WEAPON_ATTACK_VISUAL_CONFIG.playerLungePeakFraction
+  const offset = computeThrustTranslation(
+    elapsedMs,
+    durationMs,
+    lungePx,
+    durationMs * peak,
+    durationMs * (1 - peak),
+  )
   return facingLeft ? -offset : offset
 }
 
@@ -178,7 +238,7 @@ export function computeThrownWeaponAngle(
  */
 export function startDaggerAttackAnimation(
   daggerState: MutableWorldObjectState,
-  durationMs: number = GAME_WEAPON_CONFIG.attackDurationMs,
+  durationMs: number = getDaggerAttackDurationMs(),
 ): boolean {
   if (typeof daggerState.attackDurationMs === 'number' && daggerState.attackDurationMs > 0) {
     const elapsed = typeof daggerState.attackElapsedMs === 'number' ? daggerState.attackElapsedMs : 0

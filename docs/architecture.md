@@ -460,8 +460,8 @@ The editors save by overwriting whole files from a template: `room.ts` (`roomSer
 
 All weapon constants, animation translation curves, and runtime configurations are centralized in `src/game/content/weaponConstants.ts`:
 - **Dimensions & Offsets**: `DAGGER_SIZE` (72×72), `DEFAULT_WEAPON_HOLD_OFFSET` (`{ x: 20, y: 26 }`, mirrored horizontally based on character facing).
-- **Attack Animation Parameters**: `DEFAULT_DAGGER_ATTACK_DISTANCE` (30 px), `DEFAULT_DAGGER_ATTACK_DURATION_MS` (200 ms).
-- **Easing Curve**: `computeDaggerAttackTranslation(elapsedMs, durationMs, distance)` applies half-sine easing $d(t) = \text{round}(\sin(t \cdot \pi) \cdot \text{distance})$ extending the weapon outward to max distance at midpoint and returning smoothly to baseline.
+- **Attack Animation Parameters**: `DEFAULT_DAGGER_ATTACK_DISTANCE` (30 px); dagger `attackDurationMs` is the sum of its configured Startup, hold, and Recover times.
+- **Weapon Startup, Hold, and Recovery**: `WEAPON_ATTACK_VISUAL_CONFIG` in `weaponConstants.ts` exposes editable millisecond timings. Dagger and spear positions ease to full reach during Startup, stay extended during hold, then ease back during Recover; each attack duration is the sum of its phases.
 - **Runtime Mutability & Serialization**: Shared `GAME_WEAPON_CONFIG` allows live updates from `LevelEditorScene` and undo/redo stacks. Object configs in `ROOM_OBJECTS` (`src/game/content/room.ts`) optionally persist custom `attackDistance`, `attackDurationMs`, `holdOffsetX`, and `holdOffsetY` per weapon instance, formatted and exported via `roomSerializer.ts`. Backwards compatibility is preserved through re-exports in `roomConstants.ts`.
 
 ## Command Editor

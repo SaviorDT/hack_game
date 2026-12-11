@@ -5,6 +5,7 @@ import type { CharacterState } from '../domain/CharacterState.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import { INPUT_BINDINGS } from '../presentation/InputBindings.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
+import { getDaggerAttackDurationMs, WEAPON_ATTACK_VISUAL_CONFIG } from '../content/weaponConstants.ts'
 import type { GameSession } from './GameSession.ts'
 
 const bindings = {
@@ -706,12 +707,13 @@ describe('player facing and turning', () => {
     session.update(SIMULATION_TICK_MS)
     session.attack()
 
-    // At peak (approx 100ms into the 200ms animation): dagger position translated forward (+X)
-    runFor(session, 100)
+    const peakTimeMs = WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs + WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs
+    const peakFrames = Math.max(1, Math.ceil(peakTimeMs / SIMULATION_TICK_MS))
+    runFor(session, peakFrames * SIMULATION_TICK_MS)
     expect(dagger.x).toBe(player.x + 30)
 
-    // After animation duration finishes (200ms total): returns to holder position
-    runFor(session, 100)
+    // The animation lasts for Startup + hold + Recover.
+    runFor(session, getDaggerAttackDurationMs())
     expect(dagger.x).toBe(player.x)
 
     // Face left and attack
@@ -719,12 +721,10 @@ describe('player facing and turning', () => {
     session.update(SIMULATION_TICK_MS)
     session.attack()
 
-    // At peak: dagger position translated forward in left direction (-X)
-    runFor(session, 100)
+    runFor(session, peakFrames * SIMULATION_TICK_MS)
     expect(dagger.x).toBe(player.x - 30)
 
-    // After animation duration finishes: returns to holder position
-    runFor(session, 100)
+    runFor(session, getDaggerAttackDurationMs())
     expect(dagger.x).toBe(player.x)
   })
 

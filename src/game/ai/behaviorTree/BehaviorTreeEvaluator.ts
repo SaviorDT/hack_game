@@ -394,7 +394,7 @@ export class BehaviorTreeEvaluator {
 
     // Check collision / hit on player
     const gap = collision.gap(boxOf(entityState), boxOf(playerState))
-    const reach = weaponFor(entityState.weaponId).reach + 10
+    const reach = weaponFor(entityState.weaponId).reach
 
     if (gap <= reach) {
       combat.attack(context.state, context.entity.id)

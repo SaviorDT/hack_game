@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialWorldState } from '../../content/roomWorldState.ts'
+import { GUARD_STRIKE } from '../../domain/WeaponDefinition.ts'
 import { BehaviorTreeEvaluator } from './BehaviorTreeEvaluator.ts'
 import {
   STANDARD_GUARD_TREE,
@@ -276,6 +277,29 @@ describe('BehaviorTreeEvaluator', () => {
       const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }
       expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
       expect(guard.preAttacking).toBe(true)
+    })
+
+    it('keeps charging until the player is within Reach, so the hit lands', () => {
+      const { context } = makeContext()
+      const guard = context.entity.state as { x: number; y: number; width: number }
+      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
+      player.x = 1200
+      player.y = 365
+      const touchingX = 1200 + player.width / 2 + guard.width / 2
+      guard.x = touchingX + 200
+      guard.y = 365
+      const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }
+      BehaviorTreeEvaluator.evaluate(chargeNode, context)
+      BehaviorTreeEvaluator.evaluate(chargeNode, { ...context, tickDurationMs: 1000 })
+
+      // Just outside the guard-strike Reach: swinging here would miss.
+      guard.x = touchingX + GUARD_STRIKE.reach + 2
+      expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
+      expect(player.health).toBe(100)
+
+      guard.x = touchingX + GUARD_STRIKE.reach - 1
+      expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('SUCCESS')
+      expect(player.health).toBeLessThan(100)
     })
   })
 })

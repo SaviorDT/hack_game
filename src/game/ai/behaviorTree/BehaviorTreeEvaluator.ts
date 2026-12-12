@@ -7,6 +7,7 @@ import { CombatService } from '../../domain/CombatService.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, GUARD_ACCELERATION, steerAway, steerToward } from '../../simulation/Drive.ts'
+import { pursue } from '../../simulation/Pursuit.ts'
 import { resetMeleePreAttack, stepMeleePreAttack } from '../../simulation/room/MeleePreAttack.ts'
 import type {
   BehaviorNodeParams,
@@ -260,7 +261,7 @@ export class BehaviorTreeEvaluator {
 
     // Slow down to stop with the target just within reach (centre distance minus the gap still to close).
     const stopDistance = distance(entityState, playerState) - (gap - reach)
-    moveToward(context.entity, playerState, speed, context.tickDurationMs, stopDistance)
+    pursue(context.state, context.entity, playerState, speed, context.tickDurationMs, stopDistance)
     entityState.chasing = true
     return 'RUNNING'
   }

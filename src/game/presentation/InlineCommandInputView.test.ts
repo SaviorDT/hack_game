@@ -4,7 +4,7 @@ import {
   resolveTypedCharacter,
   type CommandCompletionProvider,
 } from './InlineCommandInputView.ts'
-import { COLOR_DIM, TYPING_SPEED_MS } from './uiTheme.ts'
+import { COLOR_DIM } from './uiTheme.ts'
 
 describe('InlineCommandInputView', () => {
   function setupView(completionProvider?: CommandCompletionProvider) {
@@ -259,7 +259,7 @@ describe('InlineCommandInputView', () => {
     const { view, timers } = setupView()
 
     view.setVisible(true)
-    const autoTypeTimer = timers.find((timer) => timer.config.delay === TYPING_SPEED_MS)
+    const autoTypeTimer = timers.find((timer) => timer.config.repeat !== undefined)
     expect(autoTypeTimer).toBeDefined()
 
     autoTypeTimer!.config.callback()

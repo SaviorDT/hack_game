@@ -47,8 +47,8 @@ export const PIERCE_DEFINITION: RoomDefinition = {
     dagger('piercedagger', 1600, 420),
   ],
   exit: {
-    targetRoomId: TUTORIAL_ROOM_IDS.flyAround,
-    label: TUTORIAL_ROOM_IDS.flyAround,
+    targetRoomId: TUTORIAL_ROOM_IDS.selfThrow,
+    label: TUTORIAL_ROOM_IDS.selfThrow,
     requires: { kind: 'defeat', objectIds: PIERCE_DUMMIES.map(({ id }) => id) },
   },
 }

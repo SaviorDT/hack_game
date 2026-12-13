@@ -98,9 +98,9 @@ describe('LevelEditorScene & Room Registry', () => {
   describe('active and unused room pools', () => {
     it('inserts a new custom room and chains the final room to end', () => {
       const custom = createDefaultRoomDefinition('custom_test')
-      expect(insertNewRoom(custom, ROOM_IDS.main)).toBe(true)
+      expect(insertNewRoom(custom, HOME_AREA_IDS.gate)).toBe(true)
       expect(getActiveRoomIds()).toContain('custom_test')
-      expect(getRoomDefinition(ROOM_IDS.main)?.exit.targetRoomId).toBe('custom_test')
+      expect(getRoomDefinition(HOME_AREA_IDS.gate)?.exit.targetRoomId).toBe('custom_test')
       expect(getRoomDefinition('custom_test')?.exit).toMatchObject({
         targetRoomId: ARENA_IDS.room,
         endsGame: false,
@@ -132,11 +132,11 @@ describe('LevelEditorScene & Room Registry', () => {
     })
 
     it('renames an unused custom room and rejects invalid rename targets', () => {
-      insertNewRoom(createDefaultRoomDefinition('custom_alpha'), ROOM_IDS.main)
+      insertNewRoom(createDefaultRoomDefinition('custom_alpha'), HOME_AREA_IDS.gate)
       removeRoomToUnused('custom_alpha')
 
       expect(renameUnusedRoom('custom_alpha', 'CustomBeta').ok).toBe(false)
-      expect(renameUnusedRoom('custom_alpha', ROOM_IDS.main).ok).toBe(false)
+      expect(renameUnusedRoom('custom_alpha', HOME_AREA_IDS.gate).ok).toBe(false)
       expect(renameUnusedRoom('custom_alpha', 'custom_beta')).toEqual({ ok: true, id: 'custom_beta' })
       expect(getUnusedRoomIds()).toContain('custom_beta')
       expect(getUnusedRoomIds()).not.toContain('custom_alpha')
@@ -403,14 +403,14 @@ describe('LevelEditorScene & Room Registry', () => {
         .mockReturnValueOnce('secret_room')
       vi.stubGlobal('window', { prompt: promptMock })
       try {
-        const mock = createMockRoomBarScene(ROOM_IDS.main)
+        const mock = createMockRoomBarScene(HOME_AREA_IDS.gate)
         const bar = new LevelEditorRoomBar(mock.scene)
         bar.build()
 
         mock.clickText('+ INSERT')
         mock.clickText(HOME_AREA_IDS.yard)
         mock.clickText('RENAME')
-        mock.clickText(ROOM_IDS.main)
+        mock.clickText(HOME_AREA_IDS.gate)
         expect(getActiveRoomIds()).toContain('courtyard')
         expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.yard)
 

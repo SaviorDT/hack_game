@@ -52,12 +52,12 @@ function exitOpen(session: GameSession): boolean {
 }
 
 describe('fetch and pierce', () => {
-  it('come after tutorial2 and lead into wheel', () => {
+  it('come after tutorial2 and lead into tutorial5', () => {
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0].targetRoomId
     expect(exitOf(TUTORIAL_ROOM_IDS.throw)).toBe(FETCH_PIERCE_IDS.fetch)
     expect(exitOf(FETCH_PIERCE_IDS.fetch)).toBe(FETCH_PIERCE_IDS.pierce)
-    expect(exitOf(FETCH_PIERCE_IDS.pierce)).toBe(TUTORIAL_ROOM_IDS.flyAround)
+    expect(exitOf(FETCH_PIERCE_IDS.pierce)).toBe(TUTORIAL_ROOM_IDS.selfThrow)
   })
 })
 

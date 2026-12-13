@@ -3,7 +3,6 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial2",
   "fetch",
   "pierce",
-  "wheel",
   "tutorial5",
   "storage",
   "yard",
@@ -11,7 +10,6 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "swarm",
   "reflect",
   "gate",
-  "room",
   "arena",
 ]
 
@@ -19,6 +17,8 @@ export const UNUSED_ROOM_IDS: readonly string[] = [
   "unused_tut4",
   "tutorial4",
   "tutorial3",
+  "wheel",
+  "room",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {

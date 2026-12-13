@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { ARENA_IDS } from './arena.ts'
+import { getUnusedRoomIds } from './roomRegistry.ts'
 import { WHEEL_DEFINITION, WHEEL_DUMMY } from './wheel.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
@@ -44,16 +45,13 @@ function wheelOf(session: GameSession) {
 }
 
 describe('wheel', () => {
-  it('is reached from pierce, leads to tutorial5, and the arena (not wheel or room) ends the game', () => {
+  it('is out of the chain for now (with room): pierce leads past it, and the arena ends the game', () => {
+    expect(getUnusedRoomIds()).toEqual(expect.arrayContaining([TUTORIAL_ROOM_IDS.flyAround, ROOM_IDS.main]))
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0]
-    expect(exitOf('pierce').targetRoomId).toBe(TUTORIAL_ROOM_IDS.flyAround)
-    expect(exitOf(TUTORIAL_ROOM_IDS.flyAround)).toMatchObject({ targetRoomId: NEXT_ID })
-    expect(exitOf(TUTORIAL_ROOM_IDS.flyAround).endsGame).toBeFalsy()
-    expect(exitOf(ROOM_IDS.main)).toMatchObject({ targetRoomId: ARENA_IDS.room })
-    expect(exitOf(ROOM_IDS.main).endsGame).toBeFalsy()
+    expect(exitOf('pierce').targetRoomId).toBe(NEXT_ID)
     expect(exitOf(ARENA_IDS.room)).toMatchObject({ targetRoomId: ROOM_IDS.end, endsGame: true })
-    expect(state.rooms.filter((room) => room.id === TUTORIAL_ROOM_IDS.flyAround)).toHaveLength(1)
+    expect(state.rooms.some((room) => room.exits.some((exit) => exit.targetRoomId === TUTORIAL_ROOM_IDS.flyAround))).toBe(false)
   })
 
   it('holds only a dagger on the left and a Target Dummy in the middle, with no hint', () => {

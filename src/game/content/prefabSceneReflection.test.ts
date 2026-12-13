@@ -73,7 +73,8 @@ describe('Prefab Scene Reflection', () => {
     expect(mockFetch).toHaveBeenCalledWith('/api/save-prefabs', expect.anything())
 
     // In-memory rooms are updated immediately
-    const roomGuards = getRoomObjectConfigs('room').filter((o) => o.role === 'enemy' && !o.kind)
+    const roomGuards = getRoomObjectConfigs('gate').filter((o) => o.role === 'enemy' && !o.kind)
+    expect(roomGuards.length).toBeGreaterThan(0)
     for (const g of roomGuards) {
       expect(g.displayWidth).toBe(230)
       expect(g.maxHealth).toBe(175)

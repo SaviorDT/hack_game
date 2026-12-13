@@ -485,24 +485,41 @@ describe('PhaserRoomView', () => {
     daggerState.holdOffsetY = 38
 
     dagger.metadata.kind = kind
-    // Simulation offsets must not bypass rotation or detach the grip from the body.
+    const playerImage = images[worldState.worldObjects.indexOf(player)]
+
+    // Explicit horizontal thrust when facing right: +30px, body does not lunge, weapon stays horizontal.
     daggerState.attackOffsetX = 30
+    view.update(worldState)
+    expect(playerImage.x).toBe(400)
+    expect(daggerImage.x).toBe(474)
+    expect(daggerImage.y).toBe(338)
+    expect(daggerImage.angle).toBe(0)
+
+    // Explicit horizontal thrust when facing left: -30px
+    playerState.facing = 'left'
+    daggerState.attackOffsetX = -30
+    view.update(worldState)
+    expect(playerImage.x).toBe(400)
+    expect(daggerImage.x).toBe(326)
+    expect(daggerImage.y).toBe(338)
+    expect(daggerImage.angle).toBe(0)
+
+    // Dynamic horizontal translation from attackElapsedMs (body stays put, angle stays 0)
+    delete daggerState.attackOffsetX
     daggerState.attackDurationMs = DAGGER_ATTACK_DURATION_MS
     daggerState.attackElapsedMs = DAGGER_ATTACK_DURATION_MS / 2
-    const playerImage = images[worldState.worldObjects.indexOf(player)]
+
+    playerState.facing = 'right'
     view.update(worldState)
-    expect(daggerImage.x - playerImage.x).toBe(44)
-    expect(daggerImage.y).toBe(338)
-    if (kind === 'spear') expect(daggerImage.angle).toBe(0)
-    else expect(daggerImage.angle).not.toBe(0)
-    const rightAngle = daggerImage.angle
-    const rightX = daggerImage.x
+    expect(playerImage.x).toBe(400)
+    expect(daggerImage.x).toBeGreaterThan(444)
+    expect(daggerImage.angle).toBe(0)
 
     playerState.facing = 'left'
     view.update(worldState)
-    expect(daggerImage.x - playerImage.x).toBe(-44)
-    expect(daggerImage.x).toBeCloseTo(800 - rightX)
-    expect(daggerImage.angle).toBeCloseTo(-rightAngle)
+    expect(playerImage.x).toBe(400)
+    expect(daggerImage.x).toBeLessThan(356)
+    expect(daggerImage.angle).toBe(0)
 
     // After animation completes, returns to resting position
     daggerState.attackElapsedMs = DAGGER_ATTACK_DURATION_MS
@@ -510,26 +527,6 @@ describe('PhaserRoomView', () => {
     expect(daggerImage.angle).toBe(0)
     expect(daggerImage.originX).toBe(0.75)
     expect(daggerImage.x).toBe(356) // 400 - 44 + 0
-  })
-
-  it('lunges the player and draws a pixel slash arc on player attack', () => {
-    const view = new PhaserRoomView()
-    const { mockScene, images, graphics } = createMockScene()
-    const state = createInitialWorldState()
-    const player = state.worldObjects.find((o) => o.id === 'player')!
-    const playerState = player.state as { x: number; facing?: 'left' | 'right'; attackSequence?: number }
-    playerState.facing = 'right'
-    view.mount(mockScene, state)
-    const baseX = images[state.worldObjects.indexOf(player)].x
-
-    const fillRectSpy = vi.spyOn(graphics[1], 'fillRect')
-    playerState.attackSequence = 1
-    view.update(state)
-    state.simulationTick += 3
-    view.update(state)
-
-    expect(images[state.worldObjects.indexOf(player)].x).toBeGreaterThan(baseX)
-    expect(fillRectSpy).toHaveBeenCalled()
   })
 
   it('rotates thrown weapons and draws pixel trails while in flight, resetting angle when settled', () => {

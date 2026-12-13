@@ -10,6 +10,9 @@ import { PhaserGameOutcomePanel } from '../presentation/PhaserGameOutcomePanel.t
 import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/PhaserRoomView.ts'
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
+import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
+import { EMPTY_ACC_PREVIEW, resolveAccPreview } from '../commands/accPreview.ts'
+import type { WorldState } from '../domain/WorldState.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
@@ -43,6 +46,8 @@ import {
 
 /** The colour behind the room, around its walls. */
 const WORLD_BACKGROUND_COLOR = '#0b141d'
+/** Whether `acc` accepts `$mouse`; shared by the command and its Throw Glitch preview. */
+const ALLOW_MOUSE_TARGET = false
 
 export class GameScene extends Phaser.Scene {
     private session!: GameSession
@@ -53,6 +58,7 @@ export class GameScene extends Phaser.Scene {
     private hud: PhaserGameHud | undefined
     private commandEditor: CommandEditorOverlay | undefined
     private readonly glitchView = new TimeDilationGlitchView()
+    private readonly throwGlitchView = new ThrowGlitchView()
     private readonly audioView = new GameAudioView()
     private uiCamera?: Phaser.Cameras.Scene2D.Camera
 
@@ -122,6 +128,7 @@ export class GameScene extends Phaser.Scene {
         this.session = createRoomSession({
             movementBindings: INPUT_BINDINGS.movement,
             worldState: createGameWorldState(ROOM_OBJECTS, this.startingRoomId),
+            allowMouseTarget: ALLOW_MOUSE_TARGET,
         })
         const previouslySavedTutorialRoomId = this.session.getSavedCurrentRoomId()
         if (!this.resumeFromSave || !this.session.loadSavedState()) {
@@ -194,6 +201,7 @@ export class GameScene extends Phaser.Scene {
         this.commandLogView.mount(this)
         this.errorFloatView.mount(this)
         this.glitchView.mount(this, this.uiCamera)
+        this.throwGlitchView.mount(this)
         this.configureCameraFilters()
         if (this.playResetGlitch) {
             this.playResetGlitch = false
@@ -238,6 +246,7 @@ export class GameScene extends Phaser.Scene {
             this.commandLogView.destroy()
             this.errorFloatView.destroy()
             this.glitchView.destroy()
+            this.throwGlitchView.clear()
             this.audioView.clear()
             inlineCommandInputView.destroy()
             this.roomView.destroy()
@@ -297,6 +306,7 @@ export class GameScene extends Phaser.Scene {
             delta,
             this.session.inputMode,
         )
+        this.updateThrowGlitch(worldState, delta)
         this.ambienceView.update(worldState, delta * this.session.getTimeScale(), (objectId) => {
             const sprite = this.roomView.getObjectDisplay(objectId).sprite
             return sprite
@@ -601,6 +611,7 @@ export class GameScene extends Phaser.Scene {
             this.tutorial3ExecutedSlot = undefined
         }
         this.lastRoomId = worldState.currentRoomId
+        this.throwGlitchView.clear()
         this.roomView.mount(this, worldState, false)
         this.hud?.destroy()
         this.hud = new PhaserGameHud(this, this.uiCamera)
@@ -615,6 +626,15 @@ export class GameScene extends Phaser.Scene {
         this.audioView.reset(worldState, this.session.inputMode)
         this.audioView.playReset()
         this.glitchView.triggerResetGlitch()
+    }
+
+    /** Glitches what the command draft names and what `acc` has thrown. */
+    private updateThrowGlitch(worldState: WorldState, delta: number): void {
+        const draft = this.session.inputMode === 'command' ? this.inlineCommandInputView?.getValue() : undefined
+        const preview = draft
+            ? resolveAccPreview(worldState, draft, ALLOW_MOUSE_TARGET ? this.mousePoint : undefined)
+            : EMPTY_ACC_PREVIEW
+        this.throwGlitchView.update(worldState, preview, (id) => this.roomView.getObjectDisplay(id).sprite, delta)
     }
 
     /** Submits a command, then shows it in the Command Log and floats a rejection above the player. */

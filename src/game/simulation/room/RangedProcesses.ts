@@ -4,6 +4,7 @@ import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import { colliderTagsOf } from '../../domain/ColliderTag.ts'
 import { ShapeCollisionWorld, boxFromState, type Box } from '../../domain/CollisionWorld.ts'
 import { applyDamage } from '../../domain/Damage.ts'
+import { destroyWorldObject } from '../../domain/MvLimit.ts'
 import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
@@ -23,6 +24,7 @@ interface ArcherState {
 }
 
 interface ArrowState {
+  destroyed?: boolean
   x: number
   y: number
   width: number
@@ -33,7 +35,14 @@ interface ArrowState {
   /** Degrees, for drawing the arrow along its flight. */
   angle: number
   travelled: number
+  /** Who loosed or last threw it: the arrow passes through them. The player, once it has been `acc`-ed. */
   shooterId: string
+  /** Set by `acc`: while it is set the Throw flies the arrow (by `vx`/`vy`) instead of its own flight. */
+  thrown?: unknown
+  /** True once the arrow has been `acc`-ed during this flight. */
+  redirected?: boolean
+  vx?: number
+  vy?: number
 }
 
 interface TargetState {
@@ -123,14 +132,21 @@ export class ArcherProcess implements WorldObjectProcess {
     arrowState.flightVy = dirY * ARCHER_CONFIG.arrowSpeed
     arrowState.angle = (Math.atan2(dirY, dirX) * 180) / Math.PI
     arrowState.travelled = 0
+    arrowState.shooterId = context.worldObject.id
+    arrowState.redirected = false
+    arrowState.vx = 0
+    arrowState.vy = 0
     arrowState.alive = true
+    arrowState.destroyed = false
     archer.attackCooldownMs = ARCHER_CONFIG.cooldownMs
   }
 }
 
 /**
  * Moves a flying arrow in a straight line. It stops at the first wall, room edge or Obstacle (a crate or a
- * boulder blocks it), and hurts the first Character it reaches other than its archer.
+ * boulder blocks it), and hurts the first Character it reaches other than its archer. A flying arrow is named, so
+ * `acc` can throw it: from then on the Throw flies it (towards a target, from the speed it had), it passes through
+ * the player instead of its archer, and it ends where the Throw ends. A landed arrow is Destroyed until loosed again.
  */
 export class ArrowFlightProcess implements WorldObjectProcess {
   readonly id = PROCESS_IDS.arrow
@@ -144,60 +160,90 @@ export class ArrowFlightProcess implements WorldObjectProcess {
     if (!arrow.alive) {
       return
     }
+    if (arrow.thrown) {
+      this.flyThrown(context, arrow)
+      return
+    }
+    if (arrow.redirected) {
+      // Its Throw has ended without hitting anything (it arrived, or the room edge stopped it).
+      this.land(context)
+      return
+    }
 
     // Advance in steps no longer than the tip, so a fast arrow cannot skip over a thin wall or a Character's edge.
     const dt = context.tickDurationMs / 1000
     const distance = Math.hypot(arrow.flightVx, arrow.flightVy) * dt
     const steps = Math.max(1, Math.ceil(distance / arrow.height))
     for (let step = 0; step < steps && arrow.alive; step += 1) {
-      this.advance(context, arrow, dt / steps)
+      arrow.x += (arrow.flightVx * dt) / steps
+      arrow.y += (arrow.flightVy * dt) / steps
+      arrow.travelled += distance / steps
+      if (arrow.travelled > ARCHER_CONFIG.rangePx + 400 || this.strikes(context, arrow, arrow.flightVx, arrow.flightVy)) {
+        this.land(context)
+      }
     }
   }
 
-  private advance(context: ProcessTickContext, arrow: ArrowState, dt: number): void {
-    arrow.x += arrow.flightVx * dt
-    arrow.y += arrow.flightVy * dt
-    arrow.travelled += Math.hypot(arrow.flightVx, arrow.flightVy) * dt
-    // A small square at the arrow's tip is what hits things, whatever direction it flies.
-    const speed = Math.hypot(arrow.flightVx, arrow.flightVy) || 1
+  /** On the first tick of a Throw, hands the arrow's flight speed to the Throw; every tick, checks what its tip hits. */
+  private flyThrown(context: ProcessTickContext, arrow: ArrowState): void {
+    if (!arrow.redirected) {
+      arrow.redirected = true
+      arrow.shooterId = WORLD_OBJECT_IDS.player
+      arrow.vx = arrow.flightVx
+      arrow.vy = arrow.flightVy
+      arrow.flightVx = 0
+      arrow.flightVy = 0
+    }
+    const vx = arrow.vx ?? 0
+    const vy = arrow.vy ?? 0
+    if (vx !== 0 || vy !== 0) {
+      arrow.angle = (Math.atan2(vy, vx) * 180) / Math.PI
+    }
+    if (this.strikes(context, arrow, vx, vy)) {
+      this.land(context)
+    }
+  }
+
+  private land(context: ProcessTickContext): void {
+    destroyWorldObject(context.state, context.worldObject)
+  }
+
+  /** True when the tip (a small square at the front, whatever the direction) is out of the room, in a wall, or hits. */
+  private strikes(context: ProcessTickContext, arrow: ArrowState, vx: number, vy: number): boolean {
+    const speed = Math.hypot(vx, vy) || 1
     const tip: Box = {
-      x: arrow.x + (arrow.flightVx / speed) * (arrow.width / 2),
-      y: arrow.y + (arrow.flightVy / speed) * (arrow.width / 2),
+      x: arrow.x + (vx / speed) * (arrow.width / 2),
+      y: arrow.y + (vy / speed) * (arrow.width / 2),
       width: arrow.height,
       height: arrow.height,
     }
-
     const room = context.state.rooms.find((candidate) => candidate.id === context.state.currentRoomId)
     const bounds = room?.bounds
     const outside =
       bounds !== undefined &&
       (tip.x < bounds.left || tip.x > bounds.right || tip.y < bounds.top || tip.y > bounds.bottom)
-    if (outside || arrow.travelled > ARCHER_CONFIG.rangePx + 400 || (room?.walls ?? []).some((wall) => collision.overlaps(tip, wall))) {
-      arrow.alive = false
-      return
+    if (outside || (room?.walls ?? []).some((wall) => collision.overlaps(tip, wall))) {
+      return true
     }
+    const hit = inRoom(context).find((other) => this.blocks(context, arrow, other, tip))
+    if (!hit) {
+      return false
+    }
+    const target = stateOf<TargetState>(hit)
+    if (colliderTagsOf(hit).some((tag) => tag.class === 'character') && typeof target.health === 'number') {
+      applyDamage(hit, ARCHER_CONFIG.arrowDamage, { fromX: arrow.x - vx, fromY: arrow.y - vy, dirX: vx, dirY: vy })
+      applyPlayerDefeat(context.state)
+    }
+    return true
+  }
 
-    for (const other of inRoom(context)) {
-      if (other === context.worldObject || other.id === arrow.shooterId) {
-        continue
-      }
-      const target = stateOf<TargetState>(other)
-      const tags = colliderTagsOf(other)
-      const solid = tags.some((tag) => tag.class === 'obstacle' || tag.class === 'character')
-      if (!solid || target.alive === false || target.equippedBy || !collision.overlaps(tip, boxFromState(target))) {
-        continue
-      }
-      if (tags.some((tag) => tag.class === 'character') && typeof target.health === 'number') {
-        applyDamage(other, ARCHER_CONFIG.arrowDamage, {
-          fromX: arrow.x - arrow.flightVx,
-          fromY: arrow.y - arrow.flightVy,
-          dirX: arrow.flightVx,
-          dirY: arrow.flightVy,
-        })
-        applyPlayerDefeat(context.state)
-      }
-      arrow.alive = false
-      return
+  /** A Character or Obstacle under the tip stops the arrow, except the one it passes through. */
+  private blocks(context: ProcessTickContext, arrow: ArrowState, other: WorldObject, tip: Box): boolean {
+    if (other === context.worldObject || other.id === arrow.shooterId) {
+      return false
     }
+    const target = stateOf<TargetState>(other)
+    const solid = colliderTagsOf(other).some((tag) => tag.class === 'obstacle' || tag.class === 'character')
+    return solid && target.alive !== false && !target.equippedBy && collision.overlaps(tip, boxFromState(target))
   }
 }

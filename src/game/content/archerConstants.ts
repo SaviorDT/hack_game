@@ -21,3 +21,8 @@ export const ARCHER_CONFIG = {
 export function arrowIdsFor(archerId: string): string[] {
   return Array.from({ length: ARCHER_CONFIG.arrowsPerArcher }, (_, index) => `${archerId}arrow${index + 1}`)
 }
+
+/** The name a player types for an archer's arrows while they fly: `arrow1`, `arrow2`, … (so `arrow*` takes them all). */
+export function arrowNamesFor(archerId: string): string[] {
+  return arrowIdsFor(archerId).map((_, index) => `arrow${index + 1}`)
+}

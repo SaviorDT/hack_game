@@ -22,7 +22,7 @@ import {
   GAME_WEAPON_CONFIG,
 } from './roomConstants.ts'
 import { ROOM_OBJECTS, type RoomObjectConfig, type WorldObjectRole } from './room.ts'
-import { ARCHER_CONFIG, arrowIdsFor } from './archerConstants.ts'
+import { ARCHER_CONFIG, arrowIdsFor, arrowNamesFor } from './archerConstants.ts'
 import { BOSS_CONFIG, bladeIdsFor } from './bossConstants.ts'
 
 const ROOM_BOUNDS = {
@@ -147,15 +147,19 @@ function placedBodyState(obj: RoomObjectConfig, width: number, height: number, s
   }
 }
 
-/** The arrows an archer shoots, kept out of sight (not alive) until fired. */
+/**
+ * The arrows an archer shoots. They wait Destroyed (out of sight and unnamed) until fired; a flying arrow is named
+ * (`arrow1`…) and listable, so `acc` can send it somewhere else.
+ */
 function createArrows(archer: RoomObjectConfig, roomId: string): WorldObject[] {
   const { width, height } = ARCHER_CONFIG.arrowSize
-  return arrowIdsFor(archer.id).map((id) =>
+  const names = arrowNamesFor(archer.id)
+  return arrowIdsFor(archer.id).map((id, index) =>
     createRoomWorldObject(
       roomId,
       id,
-      // No collider tags: an arrow takes no part in the physics, `ArrowFlightProcess` moves it.
-      { name: id, role: 'object', kind: 'arrow', hidden: true, discoverable: false, colliderTags: [] },
+      // No collider tags: nothing collides with an arrow. `ArrowFlightProcess` flies it, or the Throw once `acc`-ed.
+      { name: names[index], role: 'object', kind: 'arrow', discoverable: true, colliderTags: [] },
       [alwaysActiveRule(PROCESS_IDS.arrow)],
       {
         x: archer.x,
@@ -165,6 +169,7 @@ function createArrows(archer: RoomObjectConfig, roomId: string): WorldObject[] {
         displayWidth: 64,
         displayHeight: 64,
         alive: false,
+        destroyed: true,
         flightVx: 0,
         flightVy: 0,
         angle: 0,

@@ -96,3 +96,15 @@ export function isSpent(worldObject: WorldObject): boolean {
   const body = worldObject.state as { alive?: unknown; thrown?: unknown }
   return mvLimitOf(worldObject) === 0 && body.alive !== false && !body.thrown
 }
+
+/**
+ * Whether a thrown (`acc`'ed) Weapon is destroyed on arriving at its `acc` target: any target except the
+ * player, whatever its collider (a pressure plate on the floor included). `target` is undefined for a
+ * point target (`$mouse`, an Exit), which destroys the Weapon too.
+ */
+export function shouldDestroyWeaponOnArrival(weapon: WorldObject, target: WorldObject | undefined): boolean {
+  if (weapon.metadata.role !== 'weapon' || target?.id === weapon.id) {
+    return false
+  }
+  return target?.metadata.role !== 'player'
+}

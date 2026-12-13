@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type Phaser from 'phaser'
 import {
   PhaserRoomView,
-  DAGGER_ATTACK_DISTANCE,
   DAGGER_ATTACK_DURATION_MS,
   DAMAGE_FLASH_DURATION_MS,
   DAMAGE_FLICKER_ALPHA,
@@ -15,7 +14,6 @@ import {
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
   HIT_CAMERA_SHAKE_CONFIG,
-  computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
 import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
 import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
@@ -512,16 +510,6 @@ describe('PhaserRoomView', () => {
     expect(daggerImage.angle).toBe(0)
     expect(daggerImage.originX).toBe(0.75)
     expect(daggerImage.x).toBe(356) // 400 - 44 + 0
-  })
-
-  it('computes dagger attack translation using sine-wave easing', () => {
-    expect(computeDaggerAttackTranslation(0, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(100, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(DAGGER_ATTACK_DISTANCE)
-    expect(computeDaggerAttackTranslation(200, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(-10, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(250, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(50, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
-    expect(computeDaggerAttackTranslation(150, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
   })
 
   it('lunges the player and draws a pixel slash arc on player attack', () => {

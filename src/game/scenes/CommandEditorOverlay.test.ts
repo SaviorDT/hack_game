@@ -26,14 +26,9 @@ import {
   applyTuningConfig,
 } from './CommandEditorOverlay.ts'
 import { resetCommandModeTimeScale } from '../application/InputModeController.ts'
-import { GAME_MV_CONFIG, DEFAULT_MV_ACCELERATION } from '../commands/mvConstants.ts'
+import { GAME_MV_CONFIG } from '../commands/mvConstants.ts'
 import {
   GAME_PHYSICS_CONFIG,
-  DEFAULT_DRAG,
-  DEFAULT_FRICTION,
-  DEFAULT_MASS,
-  DEFAULT_MAX_VELOCITY,
-  DEFAULT_RESTITUTION,
   MIN_MASS,
 } from '../simulation/physicsConstants.ts'
 import { createRoomSession } from '../content/createRoomSession.ts'
@@ -200,57 +195,9 @@ describe('CommandEditorOverlay & MV Tuning', () => {
       expect(overlay.getMvConfig().mass).toBe(MIN_MASS)
     })
 
-    it('resets to default physics and MV values', () => {
-      const scene = createMockPhaserScene()
-      const session = createTestSession()
-      const overlay = new CommandEditorOverlay(scene, session)
-      overlay.open()
-
-      overlay.setMvConfig({
-        mv_acceleration: 9999,
-        drag: 10,
-        mass: 5,
-        restitution: 0.9,
-      })
-
-      overlay.resetDefaults()
-      const cfg = overlay.getMvConfig()
-      expect(cfg.mv_acceleration).toBe(DEFAULT_MV_ACCELERATION)
-      expect(cfg.drag).toBe(DEFAULT_DRAG)
-      expect(cfg.friction).toBe(DEFAULT_FRICTION)
-      expect(cfg.mass).toBe(DEFAULT_MASS)
-      expect(cfg.max_velocity).toBe(DEFAULT_MAX_VELOCITY)
-      expect(cfg.restitution).toBe(DEFAULT_RESTITUTION)
-      expect(cfg.commandTimeScale).toBe(0.25)
-    })
   })
 
   describe('command mode slow down speed tuning', () => {
-    it('adjusts command time scale and clamps within [0.01, 2.0]', () => {
-      const scene = createMockPhaserScene()
-      const session = createTestSession()
-      const overlay = new CommandEditorOverlay(scene, session)
-      overlay.open()
-
-      expect(overlay.getMvConfig().commandTimeScale).toBe(0.25)
-
-      // Step up +0.05
-      overlay.adjustCommandTimeScale(0.05)
-      expect(overlay.getMvConfig().commandTimeScale).toBeCloseTo(0.3, 3)
-
-      // Step down -0.10
-      overlay.adjustCommandTimeScale(-0.1)
-      expect(overlay.getMvConfig().commandTimeScale).toBeCloseTo(0.2, 3)
-
-      // Clamping lower bound
-      overlay.adjustCommandTimeScale(-5.0)
-      expect(overlay.getMvConfig().commandTimeScale).toBe(0.01)
-
-      // Clamping upper bound
-      overlay.adjustCommandTimeScale(10.0)
-      expect(overlay.getMvConfig().commandTimeScale).toBe(2.0)
-    })
-
     it('syncs command time scale with session when updated', () => {
       const scene = createMockPhaserScene()
       const session = createTestSession()

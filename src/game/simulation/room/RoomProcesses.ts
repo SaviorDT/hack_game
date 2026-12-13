@@ -26,7 +26,8 @@ import { CombatService } from '../../domain/CombatService.ts'
 import { PICKUP_REACH, PickUpService } from '../../domain/PickUpService.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
-import { accelerateToward, brake, GUARD_ACCELERATION, steerToward } from '../Drive.ts'
+import { accelerateToward, brake, GUARD_ACCELERATION } from '../Drive.ts'
+import { pursue } from '../Pursuit.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
 import { resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
 
@@ -135,7 +136,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
       return
     }
 
-    if (player.moveX !== 0) {
+    if (player.moveX !== 0 && !(player as unknown as { thrown?: unknown }).thrown) {
       player.facing = player.moveX < 0 ? 'left' : 'right'
     }
 
@@ -147,7 +148,7 @@ export class PlayerMovementProcess implements WorldObjectProcess {
     const vx = (player.vx as number) ?? 0
     const vy = (player.vy as number) ?? 0
 
-    // Walking is a Force that adds to whatever else is pushing the player (a Throw, a Collision).
+    // Walking is a Force that adds to whatever else is pushing the player (a Collision).
     // Like any drive, it only acts when the player is not already knocked beyond maxSpeed.
     const belowTopSpeed = Math.hypot(vx, vy) <= speed.maxSpeed + TOP_SPEED_TOLERANCE
     if (!belowTopSpeed) {
@@ -346,7 +347,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
       if (gap > reach) {
         // Slow down to stop with the target just within reach (centre distance minus the gap still to close).
         const stopDistance = Math.hypot(player.x - guard.x, player.y - guard.y) - (gap - reach)
-        steerToward(context.worldObject, player, guard.speed, GUARD_ACCELERATION, context.tickDurationMs, stopDistance)
+        pursue(context.state, context.worldObject, player, guard.speed, context.tickDurationMs, stopDistance)
       } else {
         brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
       }

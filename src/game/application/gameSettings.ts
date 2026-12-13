@@ -8,7 +8,7 @@ export function shiftOpensCommandInput(mode: CommandTypingMode): boolean {
   return mode !== 'enter-sticky'
 }
 
-/** Whether pressing Enter opens the Command Input from Movement Mode. */
+/** Whether pressing Enter or Tab opens the Command Input from Movement Mode. */
 export function enterOpensCommandInput(mode: CommandTypingMode): boolean {
   return mode !== 'hold-shift'
 }

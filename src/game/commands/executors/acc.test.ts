@@ -76,6 +76,26 @@ describe('AccCommandExecutor', () => {
     ).feedback).toEqual({ kind: 'popup', text: 'Cannot find "$mouse".' })
   })
 
+  it('hides $mouse in usage and rejects $mouse target when allowMouseTarget is false', () => {
+    const hiddenMouseExecutor = new AccCommandExecutor({ allowMouseTarget: false })
+    const state = createInitialWorldState()
+
+    expect(hiddenMouseExecutor.execute(
+      { name: 'acc', arguments: ['dagger'], options: [] },
+      state,
+    ).feedback).toEqual({ kind: 'popup', text: 'Usage: acc <label1> <label2>' })
+
+    const result = hiddenMouseExecutor.execute(
+      { name: 'acc', arguments: ['dagger', '$mouse'], options: [] },
+      state,
+      { mouse: { x: 123, y: 234 } },
+    )
+    expect(result).toEqual({
+      status: 'rejected',
+      feedback: { kind: 'popup', text: 'Cannot find "$mouse".' },
+    })
+  })
+
   it('rejects missing sources and targets', () => {
     const state = createInitialWorldState()
     expect(executor.execute({ name: 'acc', arguments: ['missing', 'guard_a'], options: [] }, state).feedback)

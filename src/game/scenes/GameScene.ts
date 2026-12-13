@@ -10,6 +10,9 @@ import { PhaserGameOutcomePanel } from '../presentation/PhaserGameOutcomePanel.t
 import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/PhaserRoomView.ts'
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
+import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
+import { EMPTY_ACC_PREVIEW, resolveAccPreview } from '../commands/accPreview.ts'
+import type { WorldState } from '../domain/WorldState.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
@@ -19,6 +22,7 @@ import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
 import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
 import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
 import { beginRoomScroll, type RoomScrollTransition } from '../presentation/RoomScrollTransition.ts'
+import { RoomAmbienceView } from '../presentation/RoomAmbienceView.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
     isValidCommandSlot,
@@ -42,21 +46,26 @@ import {
 
 /** The colour behind the room, around its walls. */
 const WORLD_BACKGROUND_COLOR = '#0b141d'
+/** Whether `acc` accepts `$mouse`; shared by the command and its Throw Glitch preview. */
+const ALLOW_MOUSE_TARGET = false
 
 export class GameScene extends Phaser.Scene {
     private session!: GameSession
     private inlineCommandInputView: InlineCommandInputView | undefined
     private readonly roomView = new PhaserRoomView()
+    private readonly ambienceView = new RoomAmbienceView()
     private outcomePanel: PhaserGameOutcomePanel | undefined
     private hud: PhaserGameHud | undefined
     private commandEditor: CommandEditorOverlay | undefined
     private readonly glitchView = new TimeDilationGlitchView()
+    private readonly throwGlitchView = new ThrowGlitchView()
     private readonly audioView = new GameAudioView()
     private uiCamera?: Phaser.Cameras.Scene2D.Camera
 
     private resumeFromSave = false
     private startingRoomId?: string
     private initialOpenCommandEditor = false
+    private allowRecordedCommands = false
     private playResetGlitch = false
     private commandTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
     private customCommandTypingMode?: CommandTypingMode
@@ -78,6 +87,8 @@ export class GameScene extends Phaser.Scene {
     private mousePoint: MousePoint | undefined
     /** The room the player was in last frame; entering a different one is a Save Point. */
     private lastRoomId: string | null = null
+    private isPaused = false
+    private cursorVisible: boolean | undefined
     private roomScroll: RoomScrollTransition | undefined
 
     constructor() {
@@ -89,12 +100,14 @@ export class GameScene extends Phaser.Scene {
         startingRoomId?: string
         openCommandEditor?: boolean
         commandTypingMode?: CommandTypingMode
+        allowRecordedCommands?: boolean
         playResetGlitch?: boolean
     }): void {
         this.resumeFromSave = data?.resumeFromSave === true
         this.startingRoomId = data?.startingRoomId
         this.initialOpenCommandEditor = data?.openCommandEditor === true
         this.customCommandTypingMode = data?.commandTypingMode
+        this.allowRecordedCommands = data?.allowRecordedCommands === true
         this.playResetGlitch = data?.playResetGlitch === true
     }
 
@@ -105,6 +118,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     create(): void {
+        this.isPaused = false
+        this.cursorVisible = undefined
         this.commandTypingMode = this.customCommandTypingMode ?? loadCommandTypingMode()
         this.tutorial3RecordedSlot = undefined
         this.tutorial3ExecutedSlot = undefined
@@ -113,6 +128,7 @@ export class GameScene extends Phaser.Scene {
         this.session = createRoomSession({
             movementBindings: INPUT_BINDINGS.movement,
             worldState: createGameWorldState(ROOM_OBJECTS, this.startingRoomId),
+            allowMouseTarget: ALLOW_MOUSE_TARGET,
         })
         const previouslySavedTutorialRoomId = this.session.getSavedCurrentRoomId()
         if (!this.resumeFromSave || !this.session.loadSavedState()) {
@@ -128,6 +144,7 @@ export class GameScene extends Phaser.Scene {
         this.roomView.setOverlayOffsetY(WORLD_VIEW_OFFSET_Y)
         this.uiCamera = createUiCamera(this)
         this.roomView.mount(this, worldState, false)
+        this.ambienceView.mount(this)
         this.audioView.reset(worldState, this.session.inputMode)
         this.hud = new PhaserGameHud(this, this.uiCamera)
         this.hud.update(
@@ -184,6 +201,7 @@ export class GameScene extends Phaser.Scene {
         this.commandLogView.mount(this)
         this.errorFloatView.mount(this)
         this.glitchView.mount(this, this.uiCamera)
+        this.throwGlitchView.mount(this)
         this.configureCameraFilters()
         if (this.playResetGlitch) {
             this.playResetGlitch = false
@@ -197,14 +215,19 @@ export class GameScene extends Phaser.Scene {
         if (this.initialOpenCommandEditor) {
             this.commandEditor.open()
         }
+        this.syncCursorVisibility()
 
         const keyboard = this.input.keyboard
         keyboard?.on('keyup', this.handleKeyUp)
         this.game.events.on(Phaser.Core.Events.BLUR, this.handleBlur)
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.isPaused = false
+            this.setCursorVisible(true)
+            this.cursorVisible = undefined
             this.roomScroll?.finish()
             this.roomScroll = undefined
+            this.ambienceView.destroy()
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
                 this.handleObjectAddedToScene,
@@ -223,6 +246,7 @@ export class GameScene extends Phaser.Scene {
             this.commandLogView.destroy()
             this.errorFloatView.destroy()
             this.glitchView.destroy()
+            this.throwGlitchView.clear()
             this.audioView.clear()
             inlineCommandInputView.destroy()
             this.roomView.destroy()
@@ -282,6 +306,13 @@ export class GameScene extends Phaser.Scene {
             delta,
             this.session.inputMode,
         )
+        this.updateThrowGlitch(worldState, delta)
+        this.ambienceView.update(worldState, delta * this.session.getTimeScale(), (objectId) => {
+            const sprite = this.roomView.getObjectDisplay(objectId).sprite
+            return sprite
+                ? { x: sprite.x, y: sprite.y, width: sprite.displayWidth, height: sprite.displayHeight, visible: sprite.visible }
+                : undefined
+        })
         this.audioView.update(worldState, this.session.inputMode)
         if (scrollFromRoomId && this.cameras?.main) {
             this.roomScroll = beginRoomScroll({
@@ -297,6 +328,7 @@ export class GameScene extends Phaser.Scene {
             })
         }
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
+        this.syncCursorVisibility()
         this.hud?.update(
             worldState,
             this.session.inputMode,
@@ -304,7 +336,7 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.commandEditor?.update(delta)
-        this.errorFloatView.update(delta * this.session.getTimeScale())
+        this.errorFloatView.update(delta)
 
         if (worldState.outcome === 'game-over') {
             this.slotHoldTimer?.remove()
@@ -326,6 +358,10 @@ export class GameScene extends Phaser.Scene {
         return this.commandEditor?.isOpen() ?? false
     }
 
+    public isRecordedCommandsAllowed(): boolean {
+        return this.allowRecordedCommands
+    }
+
     public getCommandTypingMode(): CommandTypingMode {
         return this.commandTypingMode
     }
@@ -337,14 +373,17 @@ export class GameScene extends Phaser.Scene {
 
     public toggleCommandEditor(): void {
         this.commandEditor?.toggle()
+        this.syncCursorVisibility()
     }
 
     public openCommandEditor(): void {
         this.commandEditor?.open()
+        this.syncCursorVisibility()
     }
 
     public closeCommandEditor(): void {
         this.commandEditor?.close()
+        this.syncCursorVisibility()
     }
 
     public getCommandEditor(): CommandEditorOverlay | undefined {
@@ -373,13 +412,37 @@ export class GameScene extends Phaser.Scene {
         ;(this.session as unknown as {
             dependencies: { simulationClock: { setTimeScale: (scale: number) => void } }
         }).dependencies.simulationClock.setTimeScale(0)
+        this.isPaused = true
+        this.syncCursorVisibility()
         this.scene.launch('pause')
         this.scene.pause()
     }
 
     public resumeFromPause(): void {
+        this.isPaused = false
         this.scene.resume()
         this.session.syncTimeScale()
+        this.syncCursorVisibility()
+    }
+
+    private shouldShowCursor(): boolean {
+        const outcome = this.session?.getWorldState?.().outcome
+        return Boolean(
+            this.isPaused ||
+            this.isCommandEditorOpen() ||
+            this.outcomePanel?.menuActive ||
+            outcome === 'congratulations',
+        )
+    }
+
+    private setCursorVisible(visible: boolean): void {
+        if (this.cursorVisible === visible) return
+        this.cursorVisible = visible
+        this.input?.setDefaultCursor?.(visible ? '' : 'none')
+    }
+
+    private syncCursorVisibility(): void {
+        this.setCursorVisible(this.shouldShowCursor())
     }
 
     // Returns whether the command input should process the key event.
@@ -420,6 +483,7 @@ export class GameScene extends Phaser.Scene {
             const unlocks = getTutorialFeatureUnlocks(
                 this.session.getWorldState().currentRoomId,
                 this.savedTutorialRoomId,
+                { allowRecordedCommands: this.allowRecordedCommands },
             )
 
             if ((key === ' ' || key === 'space' || key === 'p') && !this.outcomePanel?.menuActive) {
@@ -446,7 +510,7 @@ export class GameScene extends Phaser.Scene {
                 return false
             }
 
-            if (key === 'enter') {
+            if (key === 'enter' || key === 'tab') {
                 event.preventDefault()
                 if (unlocks.commandInput && enterOpensCommandInput(this.commandTypingMode) && !event.repeat) {
                     this.openCommandInput(false)
@@ -547,6 +611,7 @@ export class GameScene extends Phaser.Scene {
             this.tutorial3ExecutedSlot = undefined
         }
         this.lastRoomId = worldState.currentRoomId
+        this.throwGlitchView.clear()
         this.roomView.mount(this, worldState, false)
         this.hud?.destroy()
         this.hud = new PhaserGameHud(this, this.uiCamera)
@@ -557,9 +622,19 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.configureCameraFilters()
+        this.syncCursorVisibility()
         this.audioView.reset(worldState, this.session.inputMode)
         this.audioView.playReset()
         this.glitchView.triggerResetGlitch()
+    }
+
+    /** Glitches what the command draft names and what `acc` has thrown. */
+    private updateThrowGlitch(worldState: WorldState, delta: number): void {
+        const draft = this.session.inputMode === 'command' ? this.inlineCommandInputView?.getValue() : undefined
+        const preview = draft
+            ? resolveAccPreview(worldState, draft, ALLOW_MOUSE_TARGET ? this.mousePoint : undefined)
+            : EMPTY_ACC_PREVIEW
+        this.throwGlitchView.update(worldState, preview, (id) => this.roomView.getObjectDisplay(id).sprite, delta)
     }
 
     /** Submits a command, then shows it in the Command Log and floats a rejection above the player. */
@@ -579,6 +654,7 @@ export class GameScene extends Phaser.Scene {
             commandOpenedByShift: this.enteredByShift,
             recordedSlot: this.tutorial3RecordedSlot,
             executedSlot: this.tutorial3ExecutedSlot,
+            allowRecordedCommands: this.allowRecordedCommands,
         }
     }
 

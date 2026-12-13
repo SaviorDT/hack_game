@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { gameSoundEngine, type SoundPlayer } from './SoundEngine.ts'
 import {
   COLOR_DIM,
   PANEL_BG,
@@ -87,6 +88,11 @@ export class InlineCommandInputView {
   private playerX = 960
   private playerY = 540
   private charWidth = 13
+  private readonly sound: SoundPlayer
+
+  constructor(sound: SoundPlayer = gameSoundEngine) {
+    this.sound = sound
+  }
 
   mount(
     scene: Phaser.Scene,
@@ -298,6 +304,7 @@ export class InlineCommandInputView {
         this.value = characters.join('')
         this.cursorVisible = true
         this.render()
+        this.sound.play('keyBackspace')
       }
       return
     }
@@ -310,6 +317,7 @@ export class InlineCommandInputView {
         this.value = characters.join('')
         this.cursorVisible = true
         this.render()
+        this.sound.play('keyBackspace')
       }
       return
     }
@@ -363,6 +371,7 @@ export class InlineCommandInputView {
       this.value = characters.join('')
       this.cursorVisible = true
       this.render()
+      this.sound.play('keyType')
     }
   }
 
@@ -392,6 +401,7 @@ export class InlineCommandInputView {
         this.cursorIndex = charIndex
         this.cursorVisible = true
         this.render()
+        this.sound.play('keyType')
         if (charIndex === command.length) {
           this.autoTypeEvent = undefined
         }
@@ -518,10 +528,15 @@ export class InlineCommandInputView {
       completion.tokenEnd - completion.tokenStart,
       ...Array.from(replacement),
     )
-    this.value = characters.join('')
+    const completedValue = characters.join('')
+    const changed = completedValue !== this.value
+    this.value = completedValue
     this.cursorIndex = completion.tokenStart + Array.from(replacement).length
     this.cursorVisible = true
     this.render()
+    if (changed) {
+      this.sound.play('keyComplete')
+    }
   }
 
   private getCommonPrefix(values: readonly string[]): string {

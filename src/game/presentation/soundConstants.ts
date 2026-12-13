@@ -6,6 +6,9 @@ export type SoundId =
   | 'commandExit'
   | 'commandSubmit'
   | 'commandError'
+  | 'keyType'
+  | 'keyComplete'
+  | 'keyBackspace'
   | 'attack'
   | 'hitEnemy'
   | 'hitPlayer'
@@ -84,6 +87,21 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 220, offsetSec: 0, durationSec: 0.08, gain: 0.44 },
       { wave: 'square', startHz: 165, offsetSec: 0.1, durationSec: 0.12, gain: 0.44 },
     ],
+  },
+  // Mechanical keyboard rather than a beep: a noise snap over a low "thock".
+  keyType: {
+    tones: [{ wave: 'triangle', startHz: 120, endHz: 90, offsetSec: 0, durationSec: 0.028, gain: 0.62 }],
+    noises: [{ offsetSec: 0, durationSec: 0.012, gain: 0.3 }],
+  },
+  keyComplete: {
+    tones: [
+      { wave: 'square', startHz: 1175, offsetSec: 0, durationSec: 0.025, gain: 0.26 },
+      { wave: 'square', startHz: 1568, offsetSec: 0.028, durationSec: 0.025, gain: 0.26 },
+      { wave: 'square', startHz: 2093, offsetSec: 0.056, durationSec: 0.04, gain: 0.26 },
+    ],
+  },
+  keyBackspace: {
+    tones: [{ wave: 'square', startHz: 440, endHz: 250, offsetSec: 0, durationSec: 0.035, gain: 0.26 }],
   },
   attack: {
     tones: [{ wave: 'square', startHz: 620, endHz: 210, offsetSec: 0, durationSec: 0.065, gain: 0.32 }],

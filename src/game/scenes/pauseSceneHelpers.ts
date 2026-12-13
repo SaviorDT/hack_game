@@ -306,7 +306,7 @@ const COMMAND_LINE_HELP: Record<CommandTypingMode, string[]> = {
 
 const ALL_TUTORIAL_FEATURES_UNLOCKED: TutorialFeatureUnlocks = {
   commandInput: true,
-  recordedCommands: true,
+  recordedCommands: false,
 }
 
 export function getHelpLines(
@@ -321,12 +321,11 @@ export function getHelpLines(
       ...COMMAND_LINE_HELP[mode],
       '',
       '-- VIRTUAL COMMANDS --',
-      '  acc <src> <target>   Accelerate object towards target',
-      '  acc <src> $mouse     Throw object towards the mouse cursor',
+      '  acc <src> <target>   Throw object towards target',
       '',
       '-- TYPEING TIPS --',
-      '  TAB                  Auto-complete object labels',
-      '  CTRL+BACKSPACE       Delete a whole word in prompt',
+      '  TAB                  Auto-complete command name or object label',
+      '  CTRL+BACKSPACE       Delete previous word in prompt',
       '  UP / DOWN            Browse command history',
     ]
     : []

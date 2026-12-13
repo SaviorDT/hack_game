@@ -6,6 +6,7 @@ import {
   DEFAULT_GLITCH_SHAKE_RATE,
   DEFAULT_GLITCH_SHAKE_SPEED,
 } from './glitchShaderConstants.ts'
+import { registerFilterRenderNode } from './filterRenderNodeRegistry.ts'
 
 export const GLITCH_FILTER_NAME = 'FilterGlitch'
 
@@ -102,11 +103,5 @@ export function createGlitchRenderNodeClass(BaseFilterShaderClass: any): any {
 export const GlitchFilterRenderNode = createGlitchRenderNodeClass(class {})
 
 export function registerGlitchFilter(renderer: unknown): void {
-  const r = renderer as { renderNodes?: { _nodeConstructors?: Record<string, unknown>; addNodeConstructor?: (name: string, ctor: unknown) => void } }
-  if (!r?.renderNodes?.addNodeConstructor) return
-  if (!r.renderNodes._nodeConstructors?.[GLITCH_FILTER_NAME]) {
-    const BaseClass = r.renderNodes._nodeConstructors?.BaseFilterShader ?? class {}
-    const nodeCtor = createGlitchRenderNodeClass(BaseClass)
-    r.renderNodes.addNodeConstructor(GLITCH_FILTER_NAME, nodeCtor)
-  }
+  registerFilterRenderNode(renderer, GLITCH_FILTER_NAME, createGlitchRenderNodeClass)
 }

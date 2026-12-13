@@ -111,7 +111,7 @@ A command-facing address that resolves to a room or world object inside the game
 _Avoid_: File path, filesystem path (when referring to the host computer)
 
 **Throw**:
-The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
+The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. A Thrown Character does not walk until the Throw ends. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
 _Avoid_: Shot, launch
 
 **Mv Limit**:

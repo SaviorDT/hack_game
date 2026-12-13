@@ -38,6 +38,7 @@ import {
   DAGGER_TEXTURE_KEY,
   BOULDER_TEXTURE_KEY,
 } from '../presentation/PhaserRoomView.ts'
+import { getWeaponAttackDurationMs } from '../content/weaponConstants.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import {
   EditorHistory,
@@ -2052,7 +2053,7 @@ export class LevelEditorScene extends Phaser.Scene {
 
     this.stopTestAttack()
 
-    const durationMs = weapon.attackDurationMs ?? GAME_WEAPON_CONFIG.attackDurationMs
+    const durationMs = getWeaponAttackDurationMs(weapon.kind)
     const attackDistance = weapon.attackDistance ?? GAME_WEAPON_CONFIG.attackDistance
 
     this.testAttackAnimation = {

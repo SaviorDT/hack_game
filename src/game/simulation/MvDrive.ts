@@ -1,5 +1,5 @@
 import { GAME_MV_CONFIG, type MvConfig } from '../commands/mvConstants.ts'
-import { destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject } from '../domain/MvLimit.ts'
+import { destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject, shouldDestroyWeaponOnArrival } from '../domain/MvLimit.ts'
 import { resolvePhysicsAttr } from '../domain/PhysicsAttr.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
@@ -122,7 +122,7 @@ export class MvDrive {
   }
 
   private stopArrived(state: WorldState): void {
-    for (const { body, thrown } of this.thrownObjects(state)) {
+    for (const { worldObject, body, thrown } of this.thrownObjects(state)) {
       if (!thrown.arrived) {
         continue
       }
@@ -130,6 +130,10 @@ export class MvDrive {
       body.vy = 0
       body.thrown = null
       this.discover(state, thrown)
+      const target = state.worldObjects.find((candidate) => candidate.id === thrown.targetObjectId)
+      if (shouldDestroyWeaponOnArrival(worldObject, target)) {
+        body.pendingDestroy = true
+      }
     }
   }
 

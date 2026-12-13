@@ -7,6 +7,7 @@ import {
   isDestroyed,
   isSpent,
   mvLimitOf,
+  shouldDestroyWeaponOnArrival,
   spendMvLimit,
 } from './MvLimit.ts'
 import type { WorldState } from './WorldState.ts'
@@ -76,5 +77,23 @@ describe('Mv Limit', () => {
 
     expect(holder.state).toMatchObject({ weaponId: null })
     expect(dagger.state).toMatchObject({ equippedBy: null, destroyed: true })
+  })
+})
+
+describe('shouldDestroyWeaponOnArrival', () => {
+  const withRole = (id: string, role: string) =>
+    new BasicWorldObject(id, 'room', { name: id, role }, [], { x: 0, y: 0, alive: true })
+
+  it('destroys a weapon arriving at a non-player target such as a plate', () => {
+    expect(shouldDestroyWeaponOnArrival(withRole('dagger', 'weapon'), withRole('plate', 'object'))).toBe(true)
+  })
+
+  it('destroys a weapon arriving at a point target ($mouse or an Exit)', () => {
+    expect(shouldDestroyWeaponOnArrival(withRole('dagger', 'weapon'), undefined)).toBe(true)
+  })
+
+  it('spares a weapon arriving at the player, or a non-weapon source', () => {
+    expect(shouldDestroyWeaponOnArrival(withRole('dagger', 'weapon'), withRole('player', 'player'))).toBe(false)
+    expect(shouldDestroyWeaponOnArrival(withRole('crate', 'object'), withRole('plate', 'object'))).toBe(false)
   })
 })

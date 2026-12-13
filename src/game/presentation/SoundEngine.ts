@@ -1,8 +1,12 @@
 import { loadSoundEnabled } from '../application/gameSettings.ts'
 import {
   DEFAULT_SOUND_MUTED,
+  SOUND_COOLDOWN_EXEMPT_IDS,
+  SOUND_COOLDOWN_SEC,
   SOUND_ENV_FLOOR,
   SOUND_MASTER_VOLUME,
+  SOUND_PITCH_JITTER_IDS,
+  SOUND_PITCH_JITTER_RANGE,
   SOUND_RECIPES,
   type NoiseStep,
   type SoundId,
@@ -34,6 +38,7 @@ function createDefaultAudioContext(): AudioContext | null {
 export class SoundEngine implements SoundPlayer {
   private context: AudioContext | null = null
   private noiseBuffer: AudioBuffer | null = null
+  private readonly lastPlayedAt = new Map<SoundId, number>()
   private muted = DEFAULT_SOUND_MUTED
   private masterVolume = SOUND_MASTER_VOLUME
   private readonly createContext: AudioContextFactory
@@ -50,9 +55,21 @@ export class SoundEngine implements SoundPlayer {
     if (!ctx) return
 
     const now = ctx.currentTime
+    if (!SOUND_COOLDOWN_EXEMPT_IDS.has(id)) {
+      const last = this.lastPlayedAt.get(id)
+      if (last !== undefined && now >= last && now - last < SOUND_COOLDOWN_SEC) {
+        return
+      }
+      this.lastPlayedAt.set(id, now)
+    }
+
+    const pitchScale = SOUND_PITCH_JITTER_IDS.has(id)
+      ? 1 + (Math.random() * 2 - 1) * SOUND_PITCH_JITTER_RANGE
+      : 1
+
     if (recipe.tones) {
       for (const step of recipe.tones) {
-        this.scheduleTone(ctx, step, now)
+        this.scheduleTone(ctx, step, now, pitchScale)
       }
     }
     if (recipe.noises) {
@@ -89,16 +106,17 @@ export class SoundEngine implements SoundPlayer {
     return this.context
   }
 
-  private scheduleTone(ctx: AudioContext, step: ToneStep, baseTime: number): void {
+  private scheduleTone(ctx: AudioContext, step: ToneStep, baseTime: number, pitchScale: number): void {
     const start = baseTime + step.offsetSec
     const end = start + step.durationSec
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
 
     osc.type = step.wave
-    osc.frequency.setValueAtTime(step.startHz, start)
+    const startHz = Math.max(20, step.startHz * pitchScale)
+    osc.frequency.setValueAtTime(startHz, start)
     if (step.endHz !== undefined && step.endHz !== step.startHz) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, step.endHz), end)
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, step.endHz * pitchScale), end)
     }
 
     const peak = Math.max(SOUND_ENV_FLOOR, step.gain * this.masterVolume)

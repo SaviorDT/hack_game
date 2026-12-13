@@ -191,6 +191,11 @@ describe('GameAudioView', () => {
     guardState.alive = false
     view.update(base, 'movement')
 
+    // Destroying a weapon plays weaponBreak (not enemyDefeat)
+    const daggerState = base.worldObjects[2].state as Record<string, unknown>
+    daggerState.alive = false
+    view.update(base, 'movement')
+
     expect(played).toEqual([
       'enemyPreAttack',
       'arrowShoot',
@@ -199,6 +204,7 @@ describe('GameAudioView', () => {
       'plateRelease',
       'exitUnlock',
       'enemyDefeat',
+      'weaponBreak',
     ])
   })
 })

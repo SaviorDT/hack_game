@@ -143,6 +143,7 @@ export class GameAudioView {
     let playedArrowShoot = false
     let playedArrowHit = false
     let playedPreAttack = false
+    let playedWeaponBreak = false
 
     for (const object of state.worldObjects) {
       activeIds.add(object.id)
@@ -190,6 +191,9 @@ export class GameAudioView {
           this.sound.play('playerDefeat')
         } else if (isDefeatableEnemy(object)) {
           this.sound.play('enemyDefeat')
+        } else if (object.metadata.role === 'weapon' && !playedWeaponBreak) {
+          this.sound.play('weaponBreak')
+          playedWeaponBreak = true
         }
       } else if (current.damage > previous.damage) {
         this.sound.play(isPlayer ? 'hitPlayer' : 'hitEnemy')

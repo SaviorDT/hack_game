@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SoundEngine } from './SoundEngine.ts'
-import { SOUND_MASTER_VOLUME, SOUND_RECIPES, type SoundId } from './soundConstants.ts'
+import {
+  SOUND_COOLDOWN_SEC,
+  SOUND_MASTER_VOLUME,
+  SOUND_RECIPES,
+  type SoundId,
+} from './soundConstants.ts'
 
 function createFakeAudioContext(state: AudioContextState = 'running') {
   const oscillators: Array<{
@@ -113,5 +118,24 @@ describe('SoundEngine', () => {
       expect(() => engine.play(id)).not.toThrow()
     }
     expect(fake.oscillators.length).toBeGreaterThanOrEqual(ids.length)
+  })
+
+  it('deduplicates rapid duplicate combat cues within cooldown while allowing rapid typing cues', () => {
+    const fake = createFakeAudioContext()
+    const engine = new SoundEngine(() => fake.ctx)
+
+    engine.play('hitEnemy')
+    const afterFirst = fake.oscillators.length
+    engine.play('hitEnemy')
+    expect(fake.oscillators.length).toBe(afterFirst)
+
+    ;(fake.ctx as unknown as { currentTime: number }).currentTime += SOUND_COOLDOWN_SEC + 0.001
+    engine.play('hitEnemy')
+    expect(fake.oscillators.length).toBeGreaterThan(afterFirst)
+
+    const beforeType = fake.oscillators.length
+    engine.play('keyType')
+    engine.play('keyType')
+    expect(fake.oscillators.length).toBeGreaterThan(beforeType + 1)
   })
 })

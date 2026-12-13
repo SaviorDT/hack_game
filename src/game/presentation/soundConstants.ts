@@ -24,6 +24,7 @@ export type SoundId =
   | 'arrowShoot'
   | 'arrowHit'
   | 'enemyPreAttack'
+  | 'weaponBreak'
   | 'victory'
 
 export interface ToneStep {
@@ -49,6 +50,26 @@ export interface SoundRecipe {
 export const SOUND_MASTER_VOLUME = 0.22
 export const SOUND_ENV_FLOOR = 0.0001
 export const DEFAULT_SOUND_MUTED = false
+/** Minimum gap (seconds) between duplicate triggers of the same combat/event sound to prevent harsh stacking. */
+export const SOUND_COOLDOWN_SEC = 0.04
+/** Fractional pitch jitter (+/-) applied to high-frequency combat/impact cues for a less mechanical feel. */
+export const SOUND_PITCH_JITTER_RANGE = 0.04
+
+export const SOUND_COOLDOWN_EXEMPT_IDS: ReadonlySet<SoundId> = new Set([
+  'keyType',
+  'keyComplete',
+  'keyBackspace',
+])
+
+export const SOUND_PITCH_JITTER_IDS: ReadonlySet<SoundId> = new Set([
+  'attack',
+  'hitEnemy',
+  'hitPlayer',
+  'arrowShoot',
+  'arrowHit',
+  'weaponBreak',
+  'keyType',
+])
 
 /**
  * PC-speaker / BIOS buzzer style procedural sound recipes.
@@ -180,6 +201,13 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 440, offsetSec: 0, durationSec: 0.04, gain: 0.3 },
       { wave: 'square', startHz: 660, offsetSec: 0.045, durationSec: 0.045, gain: 0.32 },
     ],
+  },
+  weaponBreak: {
+    tones: [
+      { wave: 'square', startHz: 1680, endHz: 940, offsetSec: 0, durationSec: 0.045, gain: 0.34 },
+      { wave: 'square', startHz: 1180, endHz: 520, offsetSec: 0.045, durationSec: 0.065, gain: 0.3 },
+    ],
+    noises: [{ offsetSec: 0, durationSec: 0.065, gain: 0.22 }],
   },
   victory: {
     tones: [

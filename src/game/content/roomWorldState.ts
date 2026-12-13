@@ -5,6 +5,7 @@ import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { defaultColliderTags } from '../domain/ColliderTag.ts'
 import { defaultMvLimit } from '../domain/MvLimit.ts'
+import { weaponIdForKind } from '../domain/WeaponDefinition.ts'
 import { PHYSICS_ATTR_KEYS, type PhysicsAttrOverride } from '../domain/PhysicsAttr.ts'
 import { ALWAYS_ACTIVE_BEHAVIOR } from '../processes/BehaviorRule.ts'
 import {
@@ -248,6 +249,9 @@ function bossStartState(bossId: string) {
     bladeIds: bladeIdsFor(bossId),
     bossMode: 'chase',
     bossModeElapsedMs: 0,
+    /** Rolled on the Boss's first chasing tick. */
+    chaseRemainingMs: null as number | null,
+    phaseDiff: 0,
     wavesFired: 0,
     volleyRules: [] as string[],
     dashDirX: 1,
@@ -291,6 +295,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
             frictionAcceleration: obj.speed.frictionAcceleration ?? 1200,
             turnaroundAcceleration: obj.speed.turnaroundAcceleration,
             maxSpeed: obj.speed.maxSpeed,
+            ...(obj.speed.movementMode !== undefined ? { movementMode: obj.speed.movementMode } : {}),
           }
           : obj.speed !== undefined
             ? obj.speed
@@ -329,7 +334,14 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
     return createRoomWorldObject(
       roomId,
       obj.id,
-      { name: obj.name ?? obj.id, role: 'weapon', weaponId: 'dagger', discoverable: true, colliderTags: defaultColliderTags('weapon') },
+      {
+        name: obj.name ?? obj.id,
+        role: 'weapon',
+        weaponId: weaponIdForKind(obj.kind),
+        ...(obj.kind ? { kind: obj.kind } : {}),
+        discoverable: true,
+        colliderTags: defaultColliderTags('weapon'),
+      },
       [alwaysActiveRule(PROCESS_IDS.dagger)],
       {
         ...placedBodyState(obj, width, height, scaleX, scaleY),
@@ -390,7 +402,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
     [alwaysActiveRule(enemyProcessId(obj))],
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
-      speed: obj.speed ?? 210,
+      speed: typeof obj.speed === 'number' ? obj.speed : 210,
       health: obj.maxHealth ?? MAX_HEALTH,
       maxHealth: obj.maxHealth ?? MAX_HEALTH,
       alive: true,

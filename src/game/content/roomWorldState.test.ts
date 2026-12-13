@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   createInitialWorldState,
+  createRoomObjects,
   computeCollisionSize,
   resolveScale,
 } from './roomWorldState.ts'
 import { CHARACTER_SIZE, DAGGER_SIZE, CHARACTER_BASE_SIZE } from './roomConstants.ts'
 import type { RoomObjectConfig } from './room.ts'
+import { dagger, spear } from './roomPieces.ts'
 import { ShapeCollisionWorld } from '../domain/CollisionWorld.ts'
 import { readPhysicsAttrOverride } from '../domain/PhysicsAttr.ts'
 import { collidesPhysically, colliderTagsOf } from '../domain/ColliderTag.ts'
@@ -319,5 +321,14 @@ describe('circle collider shape', () => {
   it('gives the shipped Room 1 boulder a circle collider', () => {
     const boulder = createInitialWorldState().worldObjects.find((object) => object.id === 'boulder')!
     expect((boulder.state as Record<string, unknown>).shape).toBe('circle')
+  })
+})
+
+describe('spear objects', () => {
+  it('builds a spear as a Weapon that gives its holder the spear, drawn with its own kind', () => {
+    const [spearObject, daggerObject] = createRoomObjects([spear('s', 100, 100), dagger('d', 200, 100)], 'yard')
+    expect(spearObject.metadata).toMatchObject({ role: 'weapon', kind: 'spear', weaponId: 'spear', name: 'spear' })
+    expect(daggerObject.metadata).toMatchObject({ role: 'weapon', weaponId: 'dagger' })
+    expect(daggerObject.metadata.kind).toBeUndefined()
   })
 })

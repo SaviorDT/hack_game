@@ -1,9 +1,13 @@
 import Phaser from 'phaser'
+import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import {
   loadCommandTypingMode,
+  loadSoundEnabled,
   saveCommandTypingMode,
+  saveSoundEnabled,
   type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
+  DEFAULT_SOUND_ENABLED,
 } from '../application/gameSettings.ts'
 import {
   focusForMode,
@@ -53,13 +57,16 @@ export class PauseScene extends Phaser.Scene {
   private settingsPromptCommand?: Phaser.GameObjects.Text
   private settingsReturnBtn?: Phaser.GameObjects.Text
   private settingModeTexts: Phaser.GameObjects.Text[] = []
+  private settingSoundTexts: Phaser.GameObjects.Text[] = []
   private confirmQuestion?: Phaser.GameObjects.Text
   private confirmDialog?: ConfirmDialogRefs
   private confirmIndex = 1
   private inConfirm = false
   private settingDescText?: Phaser.GameObjects.Text
+  private settingSoundDescText?: Phaser.GameObjects.Text
   private helpManualText?: Phaser.GameObjects.Text
   private currentTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
+  private currentSoundEnabled = DEFAULT_SOUND_ENABLED
   private settingFocusIndex: SettingFocus = 0
   private inHelp = false
   private inSettings = false
@@ -78,6 +85,8 @@ export class PauseScene extends Phaser.Scene {
     this.isTransitioning = true
     this.cameras.main.setBackgroundColor('#000000')
     this.currentTypingMode = loadCommandTypingMode()
+    this.currentSoundEnabled = loadSoundEnabled()
+    gameSoundEngine.setMuted(!this.currentSoundEnabled)
     this.settingFocusIndex = focusForMode(this.currentTypingMode)
 
     const overlay = this.add.graphics()
@@ -170,11 +179,18 @@ export class PauseScene extends Phaser.Scene {
     )
     this.helpPromptCommand = help.promptCommand
     this.helpManualText = help.manualText
-    const setting = buildSettingScreen(this, this.settingsScreenContainer, this.currentTypingMode)
+    const setting = buildSettingScreen(
+      this,
+      this.settingsScreenContainer,
+      this.currentTypingMode,
+      this.currentSoundEnabled,
+    )
     this.settingsPromptCommand = setting.promptCommand
     this.settingsReturnBtn = setting.returnBtn
     this.settingModeTexts = setting.modeTexts
+    this.settingSoundTexts = setting.soundTexts
     this.settingDescText = setting.descText
+    this.settingSoundDescText = setting.soundDescText
 
     this.updateSelection()
     this.input.keyboard?.on('keydown', this.handleKeyDown)
@@ -238,10 +254,16 @@ export class PauseScene extends Phaser.Scene {
       event.preventDefault()
       this.confirmIndex = this.confirmIndex === 0 ? 1 : 0
       this.updateConfirmSelection()
+      gameSoundEngine.play('uiMove')
     } else if (key === 'ENTER') {
       event.preventDefault()
-      if (this.getConfirmChoice() === 'YES') this.returnToTitle()
-      else this.cancelTitleConfirm()
+      if (this.getConfirmChoice() === 'YES') {
+        gameSoundEngine.play('uiConfirm')
+        this.returnToTitle()
+      } else {
+        gameSoundEngine.play('uiCancel')
+        this.cancelTitleConfirm()
+      }
     }
   }
 
@@ -308,9 +330,11 @@ export class PauseScene extends Phaser.Scene {
     if (this.inHelp || this.inSettings || this.inConfirm || this.isTransitioning) return
     this.selectedIndex = (this.selectedIndex + delta + PAUSE_MENU_ITEMS.length) % PAUSE_MENU_ITEMS.length
     this.updateSelection()
+    gameSoundEngine.play('uiMove')
   }
 
   private confirmSelection(): void {
+    gameSoundEngine.play('uiConfirm')
     if (this.getSelectedChoice() === 'RESUME') this.resumeWithAnimation()
     if (this.getSelectedChoice() === 'ROOM RESET') this.resumeWithAnimation(() => this.resetRoomOnGameScene())
     if (this.getSelectedChoice() === 'SETTING') this.showSettings()
@@ -400,10 +424,13 @@ export class PauseScene extends Phaser.Scene {
     if (!this.settingsReturnBtn || !this.settingDescText) return
     updateSettingDisplay({
       typingMode: this.currentTypingMode,
+      soundEnabled: this.currentSoundEnabled,
       focusIndex: this.settingFocusIndex,
       returnBtn: this.settingsReturnBtn,
       modeTexts: this.settingModeTexts,
+      soundTexts: this.settingSoundTexts,
       descText: this.settingDescText,
+      soundDescText: this.settingSoundDescText,
     })
   }
 
@@ -444,29 +471,45 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private handleSettingsKey(key: string, event: KeyboardEvent): void {
-    const nextFocus = nextSettingFocus(this.settingFocusIndex, this.currentTypingMode, key)
+    const nextFocus = nextSettingFocus(
+      this.settingFocusIndex,
+      this.currentTypingMode,
+      key,
+      this.currentSoundEnabled,
+    )
     if (nextFocus !== undefined) {
       event.preventDefault()
       if (nextFocus !== this.settingFocusIndex) {
         this.settingFocusIndex = nextFocus
         this.updateSettingDisplay()
+        gameSoundEngine.play('uiMove')
       }
       return
     }
     if (key !== 'ENTER') return
     event.preventDefault()
     const choice = settingChoiceAt(this.settingFocusIndex)
-    if (choice === 'return') {
+    if (choice.kind === 'return') {
+      gameSoundEngine.play('uiConfirm')
       this.exitSettings()
       return
     }
-    this.currentTypingMode = choice
-    saveCommandTypingMode(choice)
+    if (choice.kind === 'sound') {
+      this.currentSoundEnabled = choice.value
+      saveSoundEnabled(choice.value)
+      gameSoundEngine.setMuted(!choice.value)
+      this.updateSettingDisplay()
+      gameSoundEngine.play('uiConfirm')
+      return
+    }
+    this.currentTypingMode = choice.value
+    saveCommandTypingMode(choice.value)
     this.updateSettingDisplay()
-    this.helpManualText?.setText(getHelpLines(choice, this.tutorialUnlocks, this.hasSavedGame))
+    this.helpManualText?.setText(getHelpLines(choice.value, this.tutorialUnlocks, this.hasSavedGame))
     const gameScene = this.scene.get('game') as unknown as {
       setCommandTypingMode?: (mode: CommandTypingMode) => void
     }
-    gameScene?.setCommandTypingMode?.(choice)
+    gameScene?.setCommandTypingMode?.(choice.value)
+    gameSoundEngine.play('uiConfirm')
   }
 }

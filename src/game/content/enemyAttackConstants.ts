@@ -5,9 +5,9 @@
  * Human-adjustable parameters for combat feel tuning.
  */
 
-export const DEFAULT_GUARD_PRE_ATTACK_MS = 150
+export const DEFAULT_GUARD_PRE_ATTACK_MS = 0
 export const DEFAULT_ARCHER_PRE_ATTACK_MS = 100
-export const DEFAULT_BOSS_MELEE_PRE_ATTACK_MS = 150
+export const DEFAULT_BOSS_MELEE_PRE_ATTACK_MS = 0
 export const DEFAULT_BOSS_VOLLEY_PRE_ATTACK_MS = 1500
 export const DEFAULT_BOSS_DASH_PRE_ATTACK_MS = 1000
 export const DEFAULT_BT_CHARGE_PRE_ATTACK_MS = 300

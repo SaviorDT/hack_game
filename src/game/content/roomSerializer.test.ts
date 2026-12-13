@@ -111,6 +111,30 @@ describe('roomSerializer', () => {
     expect(source).not.toContain('fractionAcceleration')
     expect(source).toContain('turnaroundAcceleration: 1600')
     expect(source).toContain('maxSpeed: 240')
+    expect(source).not.toContain('movementMode:')
+  })
+
+  it('serializes movementMode when set to constant', () => {
+    const objects: RoomObjectConfig[] = [
+      {
+        id: 'player',
+        role: 'player',
+        x: 250,
+        y: 205,
+        displayWidth: 176,
+        displayHeight: 176,
+        speed: {
+          acceleration: 800,
+          frictionAcceleration: 1200,
+          turnaroundAcceleration: 1600,
+          maxSpeed: 240,
+          movementMode: 'constant',
+        },
+      },
+    ]
+
+    const source = generateRoomSource(objects)
+    expect(source).toContain('movementMode: "constant"')
   })
 
   it('does not couple mv speed to room serialization', () => {

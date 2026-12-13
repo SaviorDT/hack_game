@@ -1,3 +1,5 @@
+import { isHostileRole } from './CharacterState.ts'
+import { colliderTagsOf, isSolidTagged } from './ColliderTag.ts'
 import type { WorldObject } from './WorldObject.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from './WorldObjectState.ts'
 import type { WorldState } from './WorldState.ts'
@@ -5,9 +7,9 @@ import type { WorldState } from './WorldState.ts'
 /** An `mvLimit` of `-1` means the object can be thrown with `acc` without limit and the count never changes. */
 export const UNLIMITED_MV_LIMIT = -1
 
-/** A Weapon can be thrown once, everything else without limit. */
-export function defaultMvLimit(role: string | undefined): number {
-  return role === 'weapon' ? 1 : UNLIMITED_MV_LIMIT
+/** By default, objects have no `acc` throw limit; weapons are destroyed on collision instead. */
+export function defaultMvLimit(_role: string | undefined): number {
+  return UNLIMITED_MV_LIMIT
 }
 
 /** The object's Mv Limit; an object without one (an arrow, an old save) is unlimited. */
@@ -37,8 +39,39 @@ export function destroyWorldObject(state: WorldState, worldObject: WorldObject):
   body.destroyed = true
   body.alive = false
   body.thrown = null
+  body.pendingDestroy = false
   body.vx = 0
   body.vy = 0
+}
+
+/**
+ * Whether a thrown (`acc`'ed) Weapon should be destroyed on colliding with `other`:
+ * destroys on any active non-floor object except `player` and enemies, or on the `acc` target itself.
+ */
+export function shouldDestroyThrownWeaponOnObject(
+  weapon: WorldObject,
+  other: WorldObject,
+  targetObjectId: string | null | undefined,
+): boolean {
+  if (weapon.metadata.role !== 'weapon' || other.id === weapon.id) {
+    return false
+  }
+  const otherState = other.state as { alive?: unknown; equippedBy?: unknown; thrown?: unknown }
+  if (otherState.alive === false || (otherState.equippedBy && !otherState.thrown)) {
+    return false
+  }
+  const otherTags = colliderTagsOf(other)
+  if (otherTags.some((tag) => tag.class === 'floor')) {
+    return false
+  }
+  if (targetObjectId && other.id === targetObjectId) {
+    return true
+  }
+  if (!isSolidTagged(otherTags)) {
+    return false
+  }
+  const otherRole = other.metadata.role
+  return otherRole !== 'player' && !isHostileRole(otherRole)
 }
 
 /**

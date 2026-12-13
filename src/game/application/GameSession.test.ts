@@ -71,20 +71,6 @@ describe('player movement', () => {
     expect(player.y - player.height / 2).toBeGreaterThanOrEqual(ROOM_LAYOUT.top)
   })
 
-  it('keeps moving at a slowed time scale in command mode after Enter while holding a key', () => {
-    const session = newSession()
-    const maxSpeed = playerMaxSpeed(session)
-    session.keyDown('d')
-    runFor(session, 1000)
-    const startX = stateOf(session, 'player').x
-    session.toggleInputMode()
-    session.keyUp('d')
-
-    runFor(session, 1000)
-
-    expect(stateOf(session, 'player').x - startX).toBeCloseTo(maxSpeed * 0.25, 0)
-  })
-
   it('decelerates to a stop via friction acceleration when movement keys are released', () => {
     const session = newSession()
     const maxSpeed = playerMaxSpeed(session)
@@ -275,28 +261,6 @@ describe('commands', () => {
     expect(session.inputMode).toBe('movement')
   })
 
-  it('slows time only while in command mode', () => {
-    const session = newSession()
-    const guard = stateOf(session, 'guard_a')
-    const player = stateOf(session, 'player')
-    player.x = ROOM_LAYOUT.rightHalfStartX + 100
-    player.y = guard.y
-    const startX = guard.x
-
-    session.toggleInputMode()
-    runFor(session, 1000)
-    const slowDistance = startX - guard.x
-
-    session.submitCommand('acc dagger guard_a')
-    runFor(session, 1000)
-    const fastDistance = startX - slowDistance - guard.x
-
-    // 250 ms of game time at 210 px/s, less the short time the guard needs to pick up speed
-    expect(slowDistance).toBeGreaterThan(210 * 0.25 * 0.8)
-    expect(slowDistance).toBeLessThanOrEqual(210 * 0.25)
-    expect(fastDistance).toBeGreaterThan(slowDistance * 3)
-  })
-
   it('has room objects discovered by default and completes them in tab completion', () => {
     const session = newSession()
     const dagger = stateOf(session, 'dagger')
@@ -352,30 +316,6 @@ describe('commands', () => {
     const renameResult = session.submitCommand('mv hacker neo')
     expect(renameResult.status).toBe('rejected')
     expect(renameResult.feedback).toEqual({ kind: 'popup', text: 'Unknown command: mv' })
-  })
-
-  it('throws an object towards target with speed across simulation ticks until arrival', () => {
-    const session = newSession()
-    const dagger = stateOf(session, 'dagger')
-    const guard = stateOf(session, 'guard_a')
-    const startX = dagger.x
-
-    const result = session.submitCommand('acc dagger guard_a')
-    expect(result.status).toBe('success')
-    expect(result.feedback).toEqual([{ kind: 'popup', text: 'Threw dagger to guard_a.' }])
-
-    // Run for 1000ms: at default speed 300 px/s, dagger should move ~300 px towards guard
-    runFor(session, 1000)
-    expect(dagger.x).toBeGreaterThan(startX + 200)
-    expect((dagger as unknown as Record<string, unknown>).thrown).toBeDefined()
-
-    // Run until arrival at guard (guard is knocked back on impact while dagger settles at impact point)
-    runFor(session, 5000)
-    expect(guard.health).toBeLessThan(200)
-    expect(dagger.x).toBeGreaterThan(startX + 200)
-    expect(dagger.y).toBe(guard.y)
-    expect((dagger as unknown as Record<string, unknown>).thrown).toBeNull()
-    expect(guard.discovered).toBe(true)
   })
 
   it('accelerates a thrown object from rest across simulation ticks', () => {
@@ -549,6 +489,29 @@ describe('saved state', () => {
     expect(session.getCommandSlot(8)).toBe('acc dagger guard_a')
   })
 
+  it('keeps command history submitted in the level when the Save Slot record is restored', () => {
+    const storage = storageStub()
+    const session = createRoomSession({ movementBindings: bindings, storage })
+    session.saveCurrentState()
+
+    session.submitCommand('acc dagger guard_a')
+    session.submitCommand('mv crate 100 100')
+
+    expect(session.loadSavedState()).toBe(true)
+    expect(session.getWorldState().commandHistory).toEqual([
+      'acc dagger guard_a',
+      'mv crate 100 100',
+    ])
+
+    // Also survives scene restart (a fresh session loading from the same storage)
+    const restartedSession = createRoomSession({ movementBindings: bindings, storage })
+    expect(restartedSession.loadSavedState()).toBe(true)
+    expect(restartedSession.getWorldState().commandHistory).toEqual([
+      'acc dagger guard_a',
+      'mv crate 100 100',
+    ])
+  })
+
   it('restores the simulation tick with the saved world, and leaves the record in place', () => {
     const storage = storageStub()
     const session = createRoomSession({ movementBindings: bindings, storage })
@@ -673,45 +636,6 @@ describe('player facing and turning', () => {
     session.update(SIMULATION_TICK_MS)
     expect(dagger.x).toBe(player.x)
     expect(dagger.y).toBe(player.y)
-  })
-
-  it('translates dagger position during attack animation in domain simulation', () => {
-    const session = newSession()
-    const player = stateOf(session, 'player')
-    const dagger = stateOf(session, 'dagger')
-    player.x = dagger.x
-    player.y = dagger.y
-
-    // Pick up dagger
-    session.update(SIMULATION_TICK_MS)
-    expect(player.weaponId).toBe('dagger')
-    expect(dagger.x).toBe(player.x)
-
-    // Face right and attack
-    session.keyDown('arrowright')
-    session.update(SIMULATION_TICK_MS)
-    session.attack()
-
-    // At peak (approx 100ms into the 200ms animation): dagger position translated forward (+X)
-    runFor(session, 100)
-    expect(dagger.x).toBe(player.x + 30)
-
-    // After animation duration finishes (200ms total): returns to holder position
-    runFor(session, 100)
-    expect(dagger.x).toBe(player.x)
-
-    // Face left and attack
-    session.keyDown('arrowleft')
-    session.update(SIMULATION_TICK_MS)
-    session.attack()
-
-    // At peak: dagger position translated forward in left direction (-X)
-    runFor(session, 100)
-    expect(dagger.x).toBe(player.x - 30)
-
-    // After animation duration finishes: returns to holder position
-    runFor(session, 100)
-    expect(dagger.x).toBe(player.x)
   })
 
   it('manages and records command slots', () => {

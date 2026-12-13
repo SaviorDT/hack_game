@@ -63,7 +63,7 @@ describe('wheel', () => {
     const session = wheelSession()
     expect(body(session, 'wheeldagger').x).toBeLessThan(body(session, WHEEL_DUMMY.id).x)
     expect(body(session, WHEEL_DUMMY.id).x).toBeGreaterThan(960)
-    expect(body(session, 'wheeldagger')).toMatchObject({ mvLimit: 1 })
+    expect(body(session, 'wheeldagger')).toMatchObject({ mvLimit: -1 })
   })
 
   it('has a Target Dummy with 1000 Health that nothing collides with', () => {
@@ -89,7 +89,7 @@ describe('wheel', () => {
     expect(player.x).toBeGreaterThan(dummy.x)
   })
 
-  it('hurts the dummy when a thrown dagger flies through it, without stopping the dagger', () => {
+  it('hurts the dummy and destroys the thrown dagger when it hits the dummy', () => {
     const session = wheelSession()
     const dagger = body(session, 'wheeldagger')
     const dummy = body(session, WHEEL_DUMMY.id)
@@ -97,7 +97,23 @@ describe('wheel', () => {
     runFor(session, 1500)
     expect(dummy.health!).toBeLessThan(1000)
     expect(dummy.alive).toBe(true)
-    expect(Math.hypot(dagger.x - dummy.x, dagger.y - dummy.y)).toBeLessThan(20)
+    expect(dagger.alive).toBe(false)
+  })
+
+  it('hurts the dummy without destroying the dagger when acc-ed to hacker and touching dummy', () => {
+    const session = wheelSession()
+    const player = body(session, 'player')
+    const dagger = body(session, 'wheeldagger')
+    const dummy = body(session, WHEEL_DUMMY.id)
+    player.x = dummy.x + 600
+    player.y = dummy.y
+    dagger.x = dummy.x - 150
+    dagger.y = dummy.y
+    expect(session.submitCommand('acc dagger hacker').status).toBe('success')
+    runFor(session, 350)
+    expect(dummy.health!).toBeLessThan(WHEEL_DUMMY.maxHealth)
+    expect(dagger.x).toBeGreaterThan(dummy.x)
+    expect(dagger.alive).not.toBe(false)
   })
 
   it('bars the exit to room on the right wall until the dummy is defeated', () => {

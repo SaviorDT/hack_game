@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { BasicWorldObject } from './BasicWorldObject.ts'
 import { CombatService } from './CombatService.ts'
+import { DAGGER, SPEAR, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
+import { GAME_WEAPON_CONFIG } from '../content/weaponConstants.ts'
 import type { CharacterState } from './CharacterState.ts'
 import type { WorldObject } from './WorldObject.ts'
 import type { WorldState } from './WorldState.ts'
@@ -115,6 +117,31 @@ describe('attack', () => {
     expect(stateOf(guard).health).toBe(65)
   })
 
+  it('extends dagger damage reach by the equipped weapon attack distance', () => {
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
+    const dagger = new BasicWorldObject(
+      'dagger',
+      'room',
+      { role: 'weapon' },
+      [],
+      {
+        x: 0,
+        y: 0,
+        width: SIZE,
+        height: SIZE,
+        equippedBy: 'player',
+        weaponAttackDistance: GAME_WEAPON_CONFIG.attackDistance,
+      } as never,
+    )
+    const gap = DAGGER.reach + GAME_WEAPON_CONFIG.attackDistance - 1
+    const guard = character('guard', 'guard', SIZE + gap)
+
+    expect(combat.attack(worldOf(player, dagger, guard), 'player')).toMatchObject({
+      status: 'hit',
+      targetId: 'guard',
+    })
+  })
+
   it('hits only the nearest character in reach', () => {
     const player = character('player', 'player', 0, { weaponId: 'dagger' })
     const near = character('near', 'guard', SIZE + 2)
@@ -221,5 +248,33 @@ describe('attack cooldown', () => {
     expect(result).toEqual({ status: 'missed' })
     expect(stateOf(guard).attackCooldownMs).toBe(1000)
     expect((stateOf(guard) as { attackSequence?: number }).attackSequence).toBe(1)
+  })
+})
+
+describe('spear', () => {
+  const combat = new CombatService()
+  /** An 80 px crate sits between the player and the archer: their boxes are 80 px apart. */
+  const CRATE_GAP = 80
+
+  it('reaches further than a dagger but hits for less', () => {
+    expect(weaponFor('spear')).toBe(SPEAR)
+    expect(SPEAR.reach).toBeGreaterThan(CRATE_GAP)
+    expect(SPEAR.reach).toBeGreaterThan(DAGGER.reach)
+    expect(SPEAR.damage).toBeLessThan(DAGGER.damage)
+  })
+
+  it('stabs a Character across a crate-sized gap, where a dagger misses', () => {
+    const archerX = SIZE + CRATE_GAP
+    const withSpear = worldOf(character('player', 'player', 0, { weaponId: 'spear' }), character('archer', 'enemy', archerX))
+    expect(combat.attack(withSpear, 'player')).toEqual({ status: 'hit', targetId: 'archer', damage: SPEAR.damage })
+
+    const withDagger = worldOf(character('player', 'player', 0, { weaponId: 'dagger' }), character('archer', 'enemy', archerX))
+    expect(combat.attack(withDagger, 'player')).toEqual({ status: 'no-target' })
+  })
+
+  it('is the Weapon of a spear-kind object; every other weapon object is a dagger', () => {
+    expect(weaponIdForKind('spear')).toBe('spear')
+    expect(weaponIdForKind(undefined)).toBe('dagger')
+    expect(weaponIdForKind('crate')).toBe('dagger')
   })
 })

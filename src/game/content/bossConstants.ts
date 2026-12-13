@@ -9,9 +9,14 @@ export const BOSS_CONFIG = {
   strikeDamage: 40,
   /** Melee wind-up while chasing before swinging (ms). */
   meleeWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs,
-  /** Each tick, the chance of starting the Blade volley, and (on top of it) of starting the retreat and dash. */
-  volleyChancePerTick: 0.001,
-  retreatChancePerTick: 0.001,
+  /**
+   * Each time the Boss starts chasing it waits a uniformly random time in [chaseMinMs, chaseMaxMs], counted only
+   * while it could switch (not winding up a strike, not knocked back), then starts the volley or the retreat and dash.
+   */
+  chaseMinMs: 5000,
+  chaseMaxMs: 15000,
+  /** How far apart the counts of retreat-and-dash and volley starts may get; at the limit the other one is forced. */
+  maxPhaseDiff: 3,
   /** Volley: the Boss stands still this long, then fires `waves` waves `waveIntervalMs` apart. */
   volleyWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossVolleyMs,
   waves: 3,

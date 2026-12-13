@@ -1,8 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type Phaser from 'phaser'
 import {
   PhaserRoomView,
-  DAGGER_ATTACK_DISTANCE,
   DAGGER_ATTACK_DURATION_MS,
   DAMAGE_FLASH_DURATION_MS,
   DAMAGE_FLICKER_ALPHA,
@@ -15,8 +14,12 @@ import {
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
   HIT_CAMERA_SHAKE_CONFIG,
-  computeDaggerAttackTranslation,
 } from './PhaserRoomView.ts'
+import {
+  GAME_WEAPON_CONFIG,
+  getDaggerAttackDurationMs,
+  WEAPON_ATTACK_VISUAL_CONFIG,
+} from '../content/weaponConstants.ts'
 import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
 import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
@@ -499,18 +502,21 @@ describe('PhaserRoomView', () => {
     expect(daggerImage.x).toBe(326) // 400 - 44 - 30
     expect(daggerImage.y).toBe(338)
 
-    // Dynamic computation from attackElapsedMs at peak (100ms / 200ms)
+    // Dynamic computation at the configured end of Startup and hold.
     delete daggerState.attackOffsetX
-    daggerState.attackDurationMs = DAGGER_ATTACK_DURATION_MS
-    daggerState.attackElapsedMs = DAGGER_ATTACK_DURATION_MS / 2 // peak: +30px translation
+    daggerState.attackDurationMs = getDaggerAttackDurationMs()
+    daggerState.attackElapsedMs =
+      WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs + WEAPON_ATTACK_VISUAL_CONFIG.daggerHoldMs
 
     playerState.facing = 'right'
     view.update(worldState)
-    expect(daggerImage.x).toBe(474)
+    expect(daggerImage.x).toBe(400 + 44 + GAME_WEAPON_CONFIG.attackDistance)
+    expect(daggerImage.angle).not.toBe(0)
 
     playerState.facing = 'left'
     view.update(worldState)
-    expect(daggerImage.x).toBe(326)
+    expect(daggerImage.x).toBe(400 - 44 - GAME_WEAPON_CONFIG.attackDistance)
+    expect(daggerImage.angle).not.toBe(0)
 
     // After animation completes, returns to resting position
     daggerState.attackElapsedMs = DAGGER_ATTACK_DURATION_MS
@@ -520,14 +526,49 @@ describe('PhaserRoomView', () => {
     expect(daggerImage.x).toBe(356) // 400 - 44 + 0
   })
 
-  it('computes dagger attack translation using sine-wave easing', () => {
-    expect(computeDaggerAttackTranslation(0, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(100, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(DAGGER_ATTACK_DISTANCE)
-    expect(computeDaggerAttackTranslation(200, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(-10, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(250, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(0)
-    expect(computeDaggerAttackTranslation(50, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
-    expect(computeDaggerAttackTranslation(150, DAGGER_ATTACK_DURATION_MS, DAGGER_ATTACK_DISTANCE)).toBe(21)
+  it('lunges the player and draws a pixel slash arc on player attack', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, graphics } = createMockScene()
+    const state = createInitialWorldState()
+    const player = state.worldObjects.find((o) => o.id === 'player')!
+    const playerState = player.state as { x: number; facing?: 'left' | 'right'; attackSequence?: number }
+    playerState.facing = 'right'
+    view.mount(mockScene, state)
+    const baseX = images[state.worldObjects.indexOf(player)].x
+
+    const fillRectSpy = vi.spyOn(graphics[1], 'fillRect')
+    playerState.attackSequence = 1
+    view.update(state)
+    state.simulationTick += 3
+    view.update(state)
+
+    expect(images[state.worldObjects.indexOf(player)].x).toBeGreaterThan(baseX)
+    expect(fillRectSpy).toHaveBeenCalled()
+  })
+
+  it('rotates thrown weapons and draws pixel trails while in flight, resetting angle when settled', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images, graphics } = createMockScene()
+    const state = createInitialWorldState()
+    const dagger = state.worldObjects.find((o) => o.id === 'dagger')!
+    const daggerState = dagger.state as { vx?: number; vy?: number; thrown?: { targetX: number; targetY: number } | null }
+    view.mount(mockScene, state)
+    const daggerImage = images[state.worldObjects.indexOf(dagger)]
+
+    const fillRectSpy = vi.spyOn(graphics[1], 'fillRect')
+    daggerState.vx = 400
+    daggerState.vy = 0
+    daggerState.thrown = { targetX: 600, targetY: 300 }
+    state.simulationTick += 4
+    view.update(state)
+
+    expect(daggerImage.angle).not.toBe(0)
+    expect(fillRectSpy).toHaveBeenCalled()
+
+    daggerState.vx = 0
+    daggerState.thrown = null
+    view.update(state)
+    expect(daggerImage.angle).toBe(0)
   })
 
   it('exposes overlay elements including name labels without health bar graphics', () => {

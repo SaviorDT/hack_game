@@ -38,6 +38,7 @@ import {
   DAGGER_TEXTURE_KEY,
   BOULDER_TEXTURE_KEY,
 } from '../presentation/PhaserRoomView.ts'
+import { getWeaponAttackDurationMs } from '../content/weaponConstants.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import {
   EditorHistory,
@@ -80,6 +81,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   plate: 'plate',
   dummy: GUARD_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
+  spear: 'spear',
 }
 
 export interface SpawnObjectConfig extends PhysicsAttrConfig {
@@ -723,7 +725,7 @@ export class LevelEditorScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
     spawnCrateBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.()
-      this.spawnWorldObject('object', { kind: 'crate', colliderWidth: 80, colliderHeight: 80, mass: 3 })
+      this.spawnWorldObject('object', { kind: 'crate', colliderWidth: 80, colliderHeight: 80, mass: 3, friction: 3 })
     })
 
     const spawnBoulderBtn = this.add
@@ -2051,7 +2053,7 @@ export class LevelEditorScene extends Phaser.Scene {
 
     this.stopTestAttack()
 
-    const durationMs = weapon.attackDurationMs ?? GAME_WEAPON_CONFIG.attackDurationMs
+    const durationMs = getWeaponAttackDurationMs(weapon.kind)
     const attackDistance = weapon.attackDistance ?? GAME_WEAPON_CONFIG.attackDistance
 
     this.testAttackAnimation = {
@@ -2759,11 +2761,14 @@ export class LevelEditorScene extends Phaser.Scene {
           (typeof obj.speed === 'object' && obj.speed !== null
             ? obj.speed.turnaroundAcceleration
             : 1600)
+        const existingMovementMode =
+          typeof obj.speed === 'object' && obj.speed !== null ? obj.speed.movementMode : undefined
         speed = {
           acceleration,
           frictionAcceleration,
           turnaroundAcceleration,
           maxSpeed,
+          ...(existingMovementMode ? { movementMode: existingMovementMode } : {}),
         }
       } else if (obj.role === 'guard' || obj.role === 'enemy') {
         speed = typeof obj.speed === 'number' ? obj.speed : (obj.maxSpeed ?? 210)

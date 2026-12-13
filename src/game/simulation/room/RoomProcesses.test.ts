@@ -298,6 +298,37 @@ describe('RoomProcesses braking only below the top speed', () => {
     expect(player.vx as number).toBe(0)
   })
 
+  it('keeps speed within maxSpeed on diagonal transitions and applies friction on release in accel mode', () => {
+    const { state, player, engine } = setup()
+    player.speed = {
+      acceleration: 5000,
+      frictionAcceleration: 10000,
+      turnaroundAcceleration: 10000,
+      maxSpeed: 500,
+      movementMode: 'acceleration',
+    }
+
+    // Reach full speed going left
+    player.moveX = -1
+    player.moveY = 0
+    for (let i = 0; i < 10; i++) engine.advance(state, 16.67)
+    expect(Math.hypot(player.vx as number, player.vy as number)).toBeCloseTo(500, 1)
+
+    // Add up (diagonal) — total speed must never exceed maxSpeed
+    player.moveX = -Math.SQRT1_2
+    player.moveY = -Math.SQRT1_2
+    for (let i = 0; i < 10; i++) {
+      engine.advance(state, 16.67)
+      expect(Math.hypot(player.vx as number, player.vy as number)).toBeLessThanOrEqual(500.05)
+    }
+
+    // Release both — frictionAcceleration (10000 px/s^2) immediately brakes to 0 within ~4 ticks
+    player.moveX = 0
+    player.moveY = 0
+    for (let i = 0; i < 4; i++) engine.advance(state, 16.67)
+    expect(Math.hypot(player.vx as number, player.vy as number)).toBe(0)
+  })
+
   it('does not brake a knocked idle guard until it is below its own speed', () => {
     const { state, get, engine } = setup()
     const guard = get(WORLD_OBJECT_IDS.guard)
@@ -338,7 +369,7 @@ describe('enemy pre-attack wind-up', () => {
     for (let i = 0; i < ticks; i++) engine.advance(state, DT)
   }
 
-  it('holds guard in preAttacking before striking, and swings with cooldown if player dodges out of reach', () => {
+  it('strikes at once with no wind-up when in reach, and swings with cooldown if the player is out of reach by then', () => {
     const state = createInitialWorldState()
     const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
       state.worldObjects.find((o) => o.id === id)!,
@@ -353,51 +384,10 @@ describe('enemy pre-attack wind-up', () => {
 
     const engine = new TickSimulationEngine(ROOM_PROCESSES)
     engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(true)
-    expect(player.health).toBe(100)
-
-    // Still winding up right before guardMeleeMs elapses.
-    const halfWindUp = Math.max(0, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs - 2 * DT)
-    if (halfWindUp > 0) {
-      advanceMs(engine, state, halfWindUp)
-      expect(guard.preAttacking).toBe(true)
-      expect(player.health).toBe(100)
-    }
-
-    // Player dodges far out of reach mid-windup; guard still commits to the swing and goes on cooldown.
-    player.x = 980
-    advanceMs(engine, state, 3 * DT)
-    expect(guard.preAttacking).toBe(false)
-    expect(player.health).toBe(100)
+    expect(guard.preAttacking).toBeFalsy()
+    expect(player.health as number).toBeLessThan(100)
     expect(guard.attackSequence).toBe(1)
     expect(guard.attackCooldownMs as number).toBeGreaterThan(0)
-  })
-
-  it('cancels guard preAttacking when knocked back and hits normally when target stays in reach', () => {
-    const state = createInitialWorldState()
-    const get = (id: string) => getMutableWorldObjectState<MutableWorldObjectState>(
-      state.worldObjects.find((o) => o.id === id)!,
-    )
-    for (const id of ['boulder', 'guard_b', 'guard_c']) get(id).alive = false
-    const player = get(WORLD_OBJECT_IDS.player)
-    const guard = get(WORLD_OBJECT_IDS.guard)
-    player.x = 1200
-    player.y = 365
-    guard.x = 1200 + (player.width as number) / 2 + (guard.width as number) / 2 + 2
-    guard.y = 365
-
-    const engine = new TickSimulationEngine(ROOM_PROCESSES)
-    engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(true)
-
-    guard.knockbackMs = 100
-    engine.advance(state, DT)
-    expect(guard.preAttacking).toBe(false)
-
-    guard.knockbackMs = 0
-    advanceMs(engine, state, ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs + 2 * DT)
-    expect(guard.preAttacking).toBe(false)
-    expect(player.health as number).toBeLessThan(100)
   })
 
   it('holds archer in preAttacking before loosing an arrow, and cancels if player leaves range', () => {
@@ -425,5 +415,57 @@ describe('enemy pre-attack wind-up', () => {
     advanceMs(engine, state, ENEMY_PRE_ATTACK_CONFIG.archerShotMs + 2 * DT)
     expect(arch.preAttacking).toBe(false)
     expect(arrows.some((a) => (a.state as { alive: boolean }).alive === true)).toBe(true)
+  })
+
+  it('moves at constant velocity and stops directly on release when movementMode is constant', () => {
+    const state = createInitialWorldState([
+      {
+        id: 'player',
+        role: 'player',
+        x: 400,
+        y: 365,
+        displayWidth: 94,
+        displayHeight: 94,
+        maxHealth: 100,
+        speed: {
+          acceleration: 500,
+          frictionAcceleration: 500,
+          turnaroundAcceleration: 500,
+          maxSpeed: 300,
+          movementMode: 'constant',
+        },
+      },
+    ])
+    const player = getMutableWorldObjectState<MutableWorldObjectState>(state.worldObjects.find((o) => o.id === 'player')!)
+    const engine = new TickSimulationEngine(ROOM_PROCESSES)
+
+    player.moveX = 1
+    player.moveY = 0
+    engine.advance(state, DT)
+    expect(player.vx as number).toBeCloseTo(300, 1)
+    expect(player.vy as number).toBeCloseTo(0, 1)
+
+    player.moveX = 0
+    player.moveY = 0
+    engine.advance(state, DT)
+    expect(player.vx as number).toBeCloseTo(0, 1)
+    expect(player.vy as number).toBeCloseTo(0, 1)
+
+    // Tapping one direction then adding a second (diagonal) keeps speed at maxSpeed and still stops to 0 on release.
+    player.moveX = -1
+    player.moveY = 0
+    engine.advance(state, DT)
+    expect(Math.hypot(player.vx as number, player.vy as number)).toBeCloseTo(300, 1)
+
+    player.moveX = -Math.SQRT1_2
+    player.moveY = -Math.SQRT1_2
+    engine.advance(state, DT)
+    expect(Math.hypot(player.vx as number, player.vy as number)).toBeCloseTo(300, 1)
+
+    player.moveX = 0
+    player.moveY = 0
+    engine.advance(state, DT)
+    expect(player.vx as number).toBeCloseTo(0, 1)
+    expect(player.vy as number).toBeCloseTo(0, 1)
   })
 })

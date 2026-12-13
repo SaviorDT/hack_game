@@ -31,6 +31,9 @@ export function generateRoomSource(objects: RoomObjectConfig[]): string {
         lines.push(`      frictionAcceleration: ${speed.frictionAcceleration},`)
         lines.push(`      turnaroundAcceleration: ${speed.turnaroundAcceleration},`)
         lines.push(`      maxSpeed: ${speed.maxSpeed},`)
+        if (speed.movementMode && speed.movementMode !== 'acceleration') {
+          lines.push(`      movementMode: ${JSON.stringify(speed.movementMode)},`)
+        }
         lines.push('    },')
       }
     }
@@ -90,12 +93,14 @@ export function generateRoomSource(objects: RoomObjectConfig[]): string {
   inferPrefabId,
 } from '../domain/Prefab.ts'
 
+export type PlayerMovementMode = 'acceleration' | 'constant'
+
 export interface PlayerSpeedConfig {
   acceleration: number
   frictionAcceleration: number
   turnaroundAcceleration: number
   maxSpeed: number
-  [key: string]: number
+  movementMode?: PlayerMovementMode
 }
 
 /** Per-object physics values; unset fields fall back to the global defaults. */
@@ -137,7 +142,7 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   /** Health a guard's melee hit takes from its target; defaults to the guard-strike weapon's damage. */
   strikeDamage?: number
   /** A special object: a pushable \`crate\`, a pressure \`plate\`, an \`archer\` enemy, a Target \`dummy\`, or a \`boss\`. */
-  kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss'
+  kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear'
   /** The prefab template ID this object was instantiated from. */
   prefabId?: string
 }

@@ -10,7 +10,7 @@ import type { CombatService } from '../domain/CombatService.ts'
 import type { PickUpService } from '../domain/PickUpService.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
-import { startDaggerAttackAnimation } from '../content/weaponConstants.ts'
+import { getWeaponAttackDurationMs, startDaggerAttackAnimation } from '../content/weaponConstants.ts'
 import type { InputMode, InputModeController } from './InputModeController.ts'
 import {
   loadCommandSlots,
@@ -117,7 +117,7 @@ export class GameSession {
     }
 
     const state = getMutableWorldObjectState<MutableWorldObjectState>(daggerObj)
-    startDaggerAttackAnimation(state)
+    startDaggerAttackAnimation(state, getWeaponAttackDurationMs(typeof daggerObj.metadata.kind === 'string' ? daggerObj.metadata.kind : undefined))
   }
 
   update(realDeltaMs: number): void {
@@ -136,6 +136,7 @@ export class GameSession {
 
   submitCommand(rawText: string, context?: CommandContext): CommandResult {
     this.dependencies.worldState.commandHistory.push(rawText)
+    this.persistCommandHistory()
     const result = this.dependencies.commandSubmission.submit(rawText, this.dependencies.worldState, context)
     this.dependencies.inputMode.finishCommand(result.inputAfter)
     this.syncTimeScale()
@@ -206,6 +207,20 @@ export class GameSession {
     return true
   }
 
+  private persistCommandHistory(): void {
+    const snapshot = this.readSavedSnapshot()
+    if (!snapshot) {
+      return
+    }
+    this.dependencies.saveRepository.save({
+      ...snapshot,
+      worldState: {
+        ...snapshot.worldState,
+        commandHistory: [...this.dependencies.worldState.commandHistory],
+      },
+    })
+  }
+
   private readSavedSnapshot(): SaveSnapshot | null {
     try {
       const snapshot = this.dependencies.saveRepository.load()
@@ -250,6 +265,11 @@ export class GameSession {
 
     const state = getMutableWorldObjectState<{ facing?: 'left' | 'right' }>(player)
     state.facing = facing
+  }
+
+  /** Game-time seconds per real second in the current input state (0 while paused is not reflected here). */
+  public getTimeScale(): number {
+    return this.dependencies.inputMode.timeScale
   }
 
   public syncTimeScale(): void {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { PhaserGameHud } from './PhaserGameHud.ts'
+import { WORLD_VIEW_OFFSET_Y } from './worldViewLayout.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import {
   COLOR_DIM,
@@ -556,6 +557,18 @@ describe('PhaserGameHud', () => {
     hud.destroy()
   })
 
+  it('clips the banner mask in the coordinates of the camera that draws the HUD', () => {
+    const { mockScene, createdContainers } = setupMockScene()
+    const uiCamera = { id: 2 } as never
+    new PhaserGameHud(mockScene, uiCamera)
+
+    expect(createdContainers[3].filters.external.addMask).toHaveBeenCalledWith(
+      expect.anything(),
+      false,
+      uiCamera,
+    )
+  })
+
   it('clips tutorial prompt scrolling to its popup bounds', () => {
     const { mockScene, createdContainers, popupMaskGraphics, popupGeometryMask } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)
@@ -563,7 +576,7 @@ describe('PhaserGameHud', () => {
     const moveBanner = createdContainers[3]
     const attackBanner = createdContainers[5]
 
-    expect(popupMaskGraphics.fillRect).toHaveBeenCalledWith(120, 96, 1680, 92)
+    expect(popupMaskGraphics.fillRect).toHaveBeenCalledWith(120, 96 + WORLD_VIEW_OFFSET_Y, 1680, 92)
     expect(moveBanner.filters.external.addMask).toHaveBeenCalledWith(
       popupMaskGraphics,
       false,

@@ -28,9 +28,8 @@ function worldOf(...objects: BasicWorldObject[]): WorldState {
 }
 
 describe('Mv Limit', () => {
-  it('gives a Weapon one throw and everything else no limit', () => {
-    expect(defaultMvLimit('weapon')).toBe(1)
-    for (const role of ['player', 'enemy', 'guard', 'object', undefined]) {
+  it('gives all roles no limit by default', () => {
+    for (const role of ['weapon', 'player', 'enemy', 'guard', 'object', undefined]) {
       expect(defaultMvLimit(role)).toBe(UNLIMITED_MV_LIMIT)
     }
   })

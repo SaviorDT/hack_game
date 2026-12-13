@@ -14,6 +14,7 @@ export const UNUSED_ROOM_IDS: readonly string[] = [
   "unused_tut4",
   "tutorial4",
   "tutorial3",
+  "tutorial5",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
@@ -33,10 +34,11 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.53,
         "scaleY": 0.53,
         "speed": {
-          "acceleration": 4000,
-          "frictionAcceleration": 3000,
-          "turnaroundAcceleration": 10000,
-          "maxSpeed": 500
+          "acceleration": 40000,
+          "frictionAcceleration": 6000,
+          "turnaroundAcceleration": 6000,
+          "maxSpeed": 500,
+          "movementMode": "acceleration"
         },
         "maxHealth": 100,
         "colliderWidth": 50,
@@ -52,7 +54,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -103,6 +104,10 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.68,
         "scaleY": 0.68,
         "attackDistance": 30,
+        "prefabId": "dagger",
+        "colliderWidth": 72,
+        "colliderHeight": 72,
+        "colliderShape": "box",
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -152,6 +157,106 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       "endsGame": false
     }
   },
+  "tutorial3": {
+    "id": "tutorial3",
+    "hint": "<Hold 8,9,0> record command",
+    "goal": "Defeat the fast guard.",
+    "objects": [
+      {
+        "id": "tutorial3dagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 430,
+        "y": 600,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "runner",
+        "role": "enemy",
+        "name": "guard",
+        "strikeDamage": 100,
+        "x": 1550,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 380,
+        "maxHealth": 30,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      }
+    ],
+    "exit": {
+      "targetRoomId": "tutorial4",
+      "label": "tutorial4",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "runner"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "tutorial4": {
+    "id": "tutorial4",
+    "hint": "move your mouse and type: acc boulder $mouse",
+    "goal": "Get through to the far side.",
+    "objects": [
+      {
+        "id": "tutorial4boulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 910,
+        "y": 400,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      }
+    ],
+    "walls": [
+      {
+        "x": 910,
+        "y": 205,
+        "width": 60,
+        "height": 250
+      },
+      {
+        "x": 910,
+        "y": 585,
+        "width": 60,
+        "height": 230
+      }
+    ],
+    "exit": {
+      "targetRoomId": "tutorial5",
+      "label": "tutorial5",
+      "endsGame": false
+    }
+  },
+  "tutorial5": {
+    "id": "tutorial5",
+    "hint": "You can throw yourself too. Try: acc hacker bl, then acc hacker storage",
+    "goal": "Throw yourself to the exit.",
+    "objects": [],
+    "exit": {
+      "targetRoomId": "storage",
+      "label": "storage",
+      "endsGame": false
+    }
+  },
   "storage": {
     "id": "storage",
     "goal": "The way on is shut tight.",
@@ -169,7 +274,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "storagecrate2",
@@ -184,7 +290,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "storageplate",
@@ -233,21 +340,22 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "goal": "Deal with the archer.",
     "objects": [
       {
-        "id": "yarddagger",
-        "name": "dagger",
+        "id": "yardspear",
+        "name": "spear",
         "role": "weapon",
         "x": 430,
         "y": 600,
-        "displayWidth": 49,
+        "displayWidth": 98,
         "displayHeight": 49,
-        "scaleX": 0.68,
+        "scaleX": 1.36,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
+        "prefabId": "spear",
+        "kind": "spear",
+        "colliderWidth": 96,
+        "colliderHeight": 48,
         "colliderShape": "box",
-        "attackDistance": 30,
-        "attackDurationMs": 200,
+        "attackDistance": 50,
+        "attackDurationMs": 260,
         "holdOffsetX": 20,
         "holdOffsetY": 26
       },
@@ -266,7 +374,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 80,
         "colliderHeight": 80,
         "colliderShape": "box",
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "yardarcher",
@@ -429,7 +538,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -447,7 +555,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "colliderWidth": 80,
         "colliderHeight": 80,
-        "mass": 3
+        "mass": 3,
+        "friction": 3
       },
       {
         "id": "gateboulder",
@@ -582,7 +691,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -631,10 +739,11 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.53,
         "scaleY": 0.53,
         "speed": {
-          "acceleration": 4000,
-          "frictionAcceleration": 3000,
-          "turnaroundAcceleration": 10000,
-          "maxSpeed": 500
+          "acceleration": 40000,
+          "frictionAcceleration": 6000,
+          "turnaroundAcceleration": 6000,
+          "maxSpeed": 500,
+          "movementMode": "acceleration"
         },
         "maxHealth": 100,
         "colliderWidth": 50,
@@ -665,7 +774,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -743,7 +851,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 72,
         "colliderHeight": 72,
         "colliderShape": "box",
-        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
@@ -967,99 +1074,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "exit": {
       "targetRoomId": "tutorial5",
       "label": "tutorial5"
-    }
-  },
-  "tutorial4": {
-    "id": "tutorial4",
-    "hint": "move your mouse and type: acc boulder $mouse",
-    "goal": "Get through to the far side.",
-    "objects": [
-      {
-        "id": "player",
-        "role": "player",
-        "name": "hacker",
-        "x": 250,
-        "y": 420,
-        "displayWidth": 94,
-        "displayHeight": 94,
-        "scaleX": 0.53,
-        "scaleY": 0.53,
-        "speed": {
-          "acceleration": 4000,
-          "frictionAcceleration": 3000,
-          "turnaroundAcceleration": 10000,
-          "maxSpeed": 500
-        },
-        "maxHealth": 100,
-        "colliderWidth": 50,
-        "colliderHeight": 71
-      }
-    ],
-    "walls": [
-      {
-        "x": 910,
-        "y": 205,
-        "width": 60,
-        "height": 250
-      },
-      {
-        "x": 910,
-        "y": 585,
-        "width": 60,
-        "height": 230
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial5",
-      "label": "tutorial5"
-    }
-  },
-  "tutorial3": {
-    "id": "tutorial3",
-    "hint": "<Hold 8,9,0> record command",
-    "goal": "Defeat the fast guard.",
-    "objects": [
-      {
-        "id": "tutorial3dagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "runner",
-        "role": "enemy",
-        "name": "guard",
-        "strikeDamage": 100,
-        "x": 1550,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 380,
-        "maxHealth": 30,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial4",
-      "label": "tutorial4",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "runner"
-        ]
-      }
     }
   }
 }

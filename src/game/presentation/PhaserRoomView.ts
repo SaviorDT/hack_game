@@ -23,6 +23,7 @@ import playerDeadImageUrl from '../../assets/game/characters/player/dead.png'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
 import guardStepB from '../../assets/game/characters/guard/step-b.png'
 import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
+import { drawDoorway } from './drawDoorway.ts'
 import type Phaser from 'phaser'
 import guardImageUrl from '../../assets/game/characters/guard/idle-retro.png'
 import archerImageUrl from '../../assets/game/characters/archer/idle.png'
@@ -33,12 +34,13 @@ import plateImageUrl from '../../assets/game/objects/plate.png'
 import platePressedImageUrl from '../../assets/game/objects/plate-pressed.png'
 import playerImageUrl from '../../assets/game/characters/player/idle-retro.png'
 import daggerImageUrl from '../../assets/game/items/weapons/dagger-horizontal.png'
+import spearImageUrl from '../../assets/game/items/weapons/spear-horizontal.png'
 import boulderImageUrl from '../../assets/game/objects/boulder-retro.png'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import type { InputMode } from '../application/InputModeController.ts'
 import { WORLD_OBJECT_IDS, ROOM_LAYOUT, ROOM_NAMES } from '../content/roomConstants.ts'
-import { isExitOpen } from '../domain/RoomTravel.ts'
+import { exitSideOf, isExitOpen, oppositeSide, type ExitSide } from '../domain/RoomTravel.ts'
 import { isPlatePressed } from '../domain/PressurePlate.ts'
 import { WorldObjectViewRegistry } from './WorldObjectViewRegistry.ts'
 import { TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
@@ -74,6 +76,10 @@ export {
 } from '../content/weaponConstants.ts'
 import {
   computeDaggerAttackTranslation,
+  computeDaggerSlashAngle,
+  computeSpearThrustTranslation,
+  computeAttackLungeOffset,
+  computeThrownWeaponAngle,
   GAME_WEAPON_CONFIG,
 } from '../content/weaponConstants.ts'
 
@@ -89,6 +95,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   [PLAYER_TEXTURE_KEY]: playerImageUrl,
   [GUARD_TEXTURE_KEY]: guardImageUrl,
   [DAGGER_TEXTURE_KEY]: daggerImageUrl,
+  spear: spearImageUrl,
   [BOULDER_TEXTURE_KEY]: boulderImageUrl,
   archer: archerImageUrl,
   'archer-pre-attack': archerPreAttack,
@@ -107,6 +114,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   dummy: GUARD_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
   blade: DAGGER_TEXTURE_KEY,
+  spear: 'spear',
 }
 
 /** A Boss is drawn with the guard sprite, tinted red. */
@@ -115,9 +123,12 @@ const BOSS_TINT = 0xff8080
 interface DisplayState {
   x?: unknown
   y?: unknown
+  vx?: unknown
+  vy?: unknown
   discovered?: unknown
   alive?: unknown
   equippedBy?: unknown
+  weaponId?: unknown
   thrown?: unknown
   width?: unknown
   height?: unknown
@@ -150,6 +161,8 @@ export class PhaserRoomView {
   private readonly objectViews = new WorldObjectViewRegistry()
   private readonly spriteById = new Map<string, Phaser.GameObjects.Image>()
   private readonly labelById = new Map<string, Phaser.GameObjects.Text>()
+  /** Added to the y of labels drawn on the UI camera, so they follow a shifted world camera. */
+  private overlayOffsetY = 0
   private readonly lastPositionById = new Map<string, { x: number; y: number }>()
   private roomTitle: Phaser.GameObjects.Text | undefined
   private roomFrame: Phaser.GameObjects.Graphics | undefined
@@ -259,6 +272,7 @@ export class PhaserRoomView {
       const py = Math.round((particle.y - particle.size / 2) / snap) * snap
       this.combatParticles?.fillStyle(particle.color, 1 - t).fillRect(px, py, particle.size, particle.size)
     }
+    this.drawAttackVisuals(state, positionOf)
     const currentRoom = state.rooms.find((room) => room.id === state.currentRoomId)
     this.roomTitle?.setText(currentRoom ? ROOM_NAMES[currentRoom.id] ?? currentRoom.id : 'NO ROOM')
     this.drawDoors(state)
@@ -297,17 +311,29 @@ export class PhaserRoomView {
       } else if (isDyingEnemy) {
         renderX = enemyDeathView.x + enemyDeathView.jitterX
         renderY = enemyDeathView.y + enemyDeathView.jitterY
+      } else if (worldObject.metadata.role === 'player') {
+        const playerAttackAge = this.combatFeedback.attacks.get(worldObject.id)
+        if (playerAttackAge !== undefined) {
+          renderX += computeAttackLungeOffset(playerAttackAge, ATTACK_ANIMATION_DURATION_MS, shouldFlip)
+        }
       }
 
+      let weaponAttackAngle = 0
       if (equipped && typeof objectState.equippedBy === 'string') {
         const holderObj = state.worldObjects.find((o) => o.id === objectState.equippedBy)
         if (holderObj) {
           const holderState = displayState(holderObj)
           holderAlive = holderState.alive !== false
           const holderRendered = positionOf(holderObj.id)
-          const holderX = holderRendered?.x ?? (typeof holderState.x === 'number' ? holderState.x : x)
-          const holderY = holderRendered?.y ?? (typeof holderState.y === 'number' ? holderState.y : y)
           const isHolderFacingLeft = holderState.facing === 'left'
+          const holderAttackAge = holderObj.metadata.role === 'player'
+            ? this.combatFeedback.attacks.get(holderObj.id)
+            : undefined
+          const holderLunge = holderAttackAge !== undefined && holderAlive
+            ? computeAttackLungeOffset(holderAttackAge, ATTACK_ANIMATION_DURATION_MS, isHolderFacingLeft)
+            : 0
+          const holderX = (holderRendered?.x ?? (typeof holderState.x === 'number' ? holderState.x : x)) + holderLunge
+          const holderY = holderRendered?.y ?? (typeof holderState.y === 'number' ? holderState.y : y)
 
           let attackOffsetX = 0
           if (typeof objectState.attackOffsetX === 'number') {
@@ -321,12 +347,26 @@ export class PhaserRoomView {
               typeof objectState.weaponAttackDistance === 'number'
                 ? objectState.weaponAttackDistance
                 : GAME_WEAPON_CONFIG.attackDistance
-            const translation = computeDaggerAttackTranslation(
-              objectState.attackElapsedMs,
-              objectState.attackDurationMs,
-              maxDist,
-            )
+            const isSpear = worldObject.metadata.kind === 'spear'
+            const translation = isSpear
+              ? computeSpearThrustTranslation(
+                  objectState.attackElapsedMs,
+                  objectState.attackDurationMs,
+                  maxDist,
+                )
+              : computeDaggerAttackTranslation(
+                  objectState.attackElapsedMs,
+                  objectState.attackDurationMs,
+                  maxDist,
+                )
             attackOffsetX = isHolderFacingLeft ? -translation : translation
+            if (!isSpear) {
+              weaponAttackAngle = computeDaggerSlashAngle(
+                objectState.attackElapsedMs,
+                objectState.attackDurationMs,
+                isHolderFacingLeft,
+              )
+            }
           }
 
           const holdX = typeof objectState.holdOffsetX === 'number' ? objectState.holdOffsetX : GAME_WEAPON_CONFIG.holdOffsetX
@@ -387,8 +427,25 @@ export class PhaserRoomView {
         this.lastPositionById.set(worldObject.id, { x, y })
       }
       // Anchor the horizontal texture at its grip, mirroring the grip with facing.
+      const isThrownWeapon = worldObject.metadata.role === 'weapon' && !equipped && Boolean(objectState.thrown)
       if (typeof sprite.setAngle === 'function' && worldObject.metadata.role === 'weapon') {
-        sprite.setAngle(0)
+        const vx = typeof objectState.vx === 'number' ? objectState.vx : 0
+        const vy = typeof objectState.vy === 'number' ? objectState.vy : 0
+        const angle = equipped
+          ? weaponAttackAngle
+          : isThrownWeapon
+            ? computeThrownWeaponAngle(
+                kind,
+                vx,
+                vy,
+                x,
+                y,
+                objectState.thrown as { targetX?: number; targetY?: number },
+                state.simulationTick,
+                SIMULATION_TICK_MS,
+              )
+            : 0
+        sprite.setAngle(angle)
         sprite.setOrigin(equipped ? (shouldFlip ? 0.75 : 0.25) : 0.5, 0.5)
       }
       sprite.setPosition(renderX, renderY)
@@ -404,7 +461,7 @@ export class PhaserRoomView {
       }
 
       if (typeof sprite.setFlipX === 'function') {
-        sprite.setFlipX(kind === 'arrow' || kind === 'blade' ? false : shouldFlip)
+        sprite.setFlipX(kind === 'arrow' || kind === 'blade' || isThrownWeapon ? false : shouldFlip)
       }
 
       const isWeapon = worldObject.metadata.role === 'weapon' || worldObject.id === WORLD_OBJECT_IDS.dagger
@@ -447,7 +504,7 @@ export class PhaserRoomView {
               holderLabel
                 .setText(holderName)
                 .setOrigin(0.5, 1)
-                .setPosition(holderX, holderY - holderOffsetY)
+                .setPosition(holderX, this.overlayOffsetY + holderY - holderOffsetY)
                 .setScale(1)
                 .setAlpha(1)
                 .setColor(nameTagColorForHealth(holderState.health, holderState.maxHealth))
@@ -458,7 +515,7 @@ export class PhaserRoomView {
               .setOrigin(0, 1)
               .setPosition(
                 holderX + (holderLabel?.width ?? 0) / 2,
-                holderY - holderOffsetY,
+                this.overlayOffsetY + holderY - holderOffsetY,
               )
               .setScale(1)
               .setAlpha(1)
@@ -471,13 +528,22 @@ export class PhaserRoomView {
         label
           .setText(objectName)
           .setOrigin(0.5, 1)
-          .setPosition(renderX, renderY - labelOffsetY)
+          .setPosition(renderX, this.overlayOffsetY + renderY - labelOffsetY)
           .setScale(1)
           .setAlpha(1)
           .setColor(nameTagColorForHealth(objectState.health, objectState.maxHealth))
           .setVisible(visible && worldObject.metadata.hidden !== true)
       }
     }
+  }
+
+  setOverlayOffsetY(offsetY: number): void {
+    this.overlayOffsetY = offsetY
+  }
+
+  /** The sprite and name label drawn for a World Object, if it has any. */
+  getObjectDisplay(id: string): { sprite?: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Text } {
+    return { sprite: this.spriteById.get(id), label: this.labelById.get(id) }
   }
 
   getOverlayElements(): readonly Phaser.GameObjects.GameObject[] {
@@ -524,6 +590,83 @@ export class PhaserRoomView {
     this.doorFrame = undefined
   }
 
+  private drawAttackVisuals(
+    state: WorldState,
+    positionOf: (objectId: string) => { x: number; y: number } | undefined,
+  ): void {
+    if (!this.combatParticles) return
+    this.drawThrownWeaponTrails(state, positionOf)
+    if (this.combatFeedback.attacks.size === 0) return
+    for (const [attackerId, ageMs] of this.combatFeedback.attacks) {
+      const attacker = state.worldObjects.find((o) => o.id === attackerId)
+      if (!attacker || attacker.roomId !== state.currentRoomId) continue
+      const attackerState = displayState(attacker)
+      if (attackerState.alive === false) continue
+
+      const pos = positionOf(attackerId)
+      const cx = pos?.x ?? (typeof attackerState.x === 'number' ? attackerState.x : 0)
+      const cy = (pos?.y ?? (typeof attackerState.y === 'number' ? attackerState.y : 0)) + 16
+      const facingLeft = attackerState.facing === 'left'
+      const dir = facingLeft ? -1 : 1
+      const progress = Math.max(0, Math.min(1, ageMs / ATTACK_ANIMATION_DURATION_MS))
+      const alpha = Math.max(0, 1 - progress)
+
+      const weaponId = typeof attackerState.weaponId === 'string' ? attackerState.weaponId : null
+      const weapon = weaponId ? state.worldObjects.find((o) => o.id === weaponId) : undefined
+      if (weapon?.metadata.kind === 'spear') {
+        const streakLen = Math.round(52 * (1 - progress * 0.4))
+        const startX = cx + dir * 48
+        for (let px = 0; px < streakLen; px += 6) {
+          const sx = Math.round((startX + dir * px) / 3) * 3
+          const sy = Math.round((cy + 8) / 3) * 3
+          this.combatParticles.fillStyle(px > streakLen - 14 ? 0xffffff : 0xa7dcc5, alpha).fillRect(sx, sy, 6, 4)
+        }
+        continue
+      }
+
+      const radius = weapon ? 58 : 44
+      const segments = 7
+      for (let i = 0; i < segments; i++) {
+        const t = i / (segments - 1)
+        if (t > progress * 1.45 + 0.25) continue
+        const rad = (-0.95 + t * 1.9) * dir
+        const arcX = cx + dir * 24 + Math.cos(rad) * radius * dir * 0.75
+        const arcY = cy + Math.sin(rad * dir) * radius
+        const sx = Math.round(arcX / 3) * 3
+        const sy = Math.round(arcY / 3) * 3
+        const size = i >= 2 && i <= 4 ? 6 : 4
+        this.combatParticles.fillStyle(i % 2 === 0 ? 0xffffff : 0xd6d6d6, alpha * 0.85).fillRect(sx, sy, size, size)
+      }
+    }
+  }
+
+  private drawThrownWeaponTrails(
+    state: WorldState,
+    positionOf: (objectId: string) => { x: number; y: number } | undefined,
+  ): void {
+    if (!this.combatParticles) return
+    for (const object of state.worldObjects) {
+      if (object.metadata.role !== 'weapon' || object.roomId !== state.currentRoomId) continue
+      const objState = displayState(object)
+      if (objState.alive === false || !objState.thrown) continue
+      const vx = typeof objState.vx === 'number' ? objState.vx : 0
+      const vy = typeof objState.vy === 'number' ? objState.vy : 0
+      const speed = Math.hypot(vx, vy)
+      if (speed <= 10) continue
+      const pos = positionOf(object.id)
+      const x = pos?.x ?? (typeof objState.x === 'number' ? objState.x : 0)
+      const y = pos?.y ?? (typeof objState.y === 'number' ? objState.y : 0)
+      const nx = vx / speed
+      const ny = vy / speed
+      for (let i = 1; i <= 3; i++) {
+        const tx = Math.round((x - nx * i * 14) / 3) * 3
+        const ty = Math.round((y - ny * i * 14) / 3) * 3
+        const size = i === 1 ? 6 : 4
+        this.combatParticles.fillStyle(0xd6d6d6, 0.7 - i * 0.18).fillRect(tx, ty, size, size)
+      }
+    }
+  }
+
   private setTexturePreservingSize(sprite: Phaser.GameObjects.Image, texture: string): void {
     if (typeof sprite.setTexture === 'function' && sprite.texture.key !== texture) {
       const w = sprite.displayWidth
@@ -557,36 +700,32 @@ export class PhaserRoomView {
     }
   }
 
-  /** Draws a door for each Exit of the current room: teal with an arrow when open, red and barred when locked. */
+  /**
+   * Draws a doorway through the wall for each Exit of the current room (barred while locked), and an open doorway on
+   * the wall the player came in through for each Exit elsewhere that leads here, so neighbouring rooms line up.
+   */
   private drawDoors(state: WorldState): void {
     const room = state.rooms.find((candidate) => candidate.id === state.currentRoomId)
     const exits = room?.exits ?? []
     const open = exits.map((exit) => (room ? isExitOpen(state, room, exit) : true))
-    const key = `${room?.id}|${exits.map((exit, i) => `${exit.label}@${exit.x},${exit.y}:${open[i]}`).join(';')}`
+    const entrances = room ? entrancesOf(state, room.id) : []
+    const key = `${room?.id}|${exits.map((exit, i) => `${exit.label}@${exit.x},${exit.y}:${open[i]}`).join(';')}|${entrances
+      .map((entrance) => `${entrance.side}@${entrance.along}`)
+      .join(';')}`
     if (key === this.doorKey || !this.doorFrame) {
       return
     }
     this.doorKey = key
 
     const frame = this.doorFrame.clear()
+    for (const entrance of entrances) {
+      drawDoorway(frame, entrance.side, entrance.along, 'entrance')
+    }
     exits.forEach((exit, index) => {
       const { x, y } = exit
       const isOpen = open[index]
-      const edge = isOpen ? 0x799594 : 0xa0484c
-      const accent = isOpen ? 0xa7dcc5 : 0xe07a72
-      frame.fillStyle(0x0b1620, 1).fillRect(x - 42, y - 84, 84, 168)
-      frame.lineStyle(6, edge, 1).strokeRect(x - 42, y - 84, 84, 168)
-      frame.fillStyle(isOpen ? 0x7fc5b3 : 0xc0504d, 0.12).fillRect(x - 34, y - 76, 68, 152)
-      if (isOpen) {
-        frame.fillStyle(accent, 1).fillRect(x - 20, y - 3, 40, 6)
-        frame.lineStyle(3, accent, 1)
-          .lineBetween(x + 20, y, x + 8, y - 12)
-          .lineBetween(x + 20, y, x + 8, y + 12)
-      } else {
-        for (const barX of [x - 20, x - 4, x + 12]) {
-          frame.fillStyle(accent, 1).fillRect(barX, y - 70, 8, 140)
-        }
-      }
+      const side = room ? exitSideOf(room, exit) : 'right'
+      drawDoorway(frame, side, side === 'left' || side === 'right' ? y : x, isOpen ? 'open' : 'locked')
 
       let label = this.doorLabels[index]
       if (!label && this.scene) {
@@ -600,7 +739,7 @@ export class PhaserRoomView {
         label.setText(isOpen ? exit.label : `${exit.label}\nLOCKED`).setVisible(true)
         // Keep long room names inside the room's right wall.
         const centreX = Math.min(x, ROOM_LAYOUT.right - label.width / 2)
-        label.setPosition(centreX, y + 92)
+        label.setPosition(centreX, this.overlayOffsetY + y + 92)
       }
     })
     for (const label of this.doorLabels.slice(exits.length)) {
@@ -630,4 +769,18 @@ export class PhaserRoomView {
         return undefined
     }
   }
+}
+
+/** Where Exits in other rooms that lead into `roomId` come in: the opposite wall, at the same place along it. */
+function entrancesOf(state: WorldState, roomId: string): { side: ExitSide; along: number }[] {
+  const entrances: { side: ExitSide; along: number }[] = []
+  for (const other of state.rooms) {
+    if (other.id === roomId) continue
+    for (const exit of other.exits) {
+      if (exit.targetRoomId !== roomId || exit.endsGame) continue
+      const side = oppositeSide(exitSideOf(other, exit))
+      entrances.push({ side, along: side === 'left' || side === 'right' ? exit.y : exit.x })
+    }
+  }
+  return entrances
 }

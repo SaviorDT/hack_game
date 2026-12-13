@@ -171,7 +171,7 @@ describe('TitleScene', () => {
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.scene.start).toHaveBeenCalledWith('game', { resumeFromSave: true })
 
-    ;(scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
+      ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('RESTART')
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -270,7 +270,7 @@ describe('TitleScene', () => {
     expect(scene.scene.start).toHaveBeenCalledWith('game')
 
     // Confirm HELP
-    ;(scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
+    ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown(enterEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')
@@ -366,22 +366,29 @@ describe('TitleScene', () => {
     expect(scene.getSettingSelectedIndex()).toBe(2)
     expect(scene.getCurrentTypingMode()).toBe('enter-sticky')
 
-    // Move focus down to [ RETURN ] button (focus row 1)
+    // Move focus down to sound row (focus row 1) and toggle sound OFF
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSettingFocusRow()).toBe(1)
+    expect(scene.isSoundEnabled()).toBe(true)
+    handleKeyDown({ key: 'ArrowLeft', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    handleKeyDown(enterEvent)
+    expect(scene.isSoundEnabled()).toBe(false)
 
-    // Move focus back up to toggle switch
+    // Move focus back up to typing mode row (focus row 0)
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSettingFocusRow()).toBe(0)
 
-    // Move focus to [ RETURN ] using S key
+    // Move focus down through sound row to [ RETURN ] using S key (focus row 2)
     handleKeyDown({ key: 's', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSettingFocusRow()).toBe(1)
+    handleKeyDown({ key: 's', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    expect(scene.getSettingFocusRow()).toBe(2)
 
     // Press Enter while focused on [ RETURN ] to return to main menu
     handleKeyDown(enterEvent)
     expect(scene.isInSettings()).toBe(false)
     expect(scene.getCurrentTypingMode()).toBe('enter-sticky')
+    expect(scene.isSoundEnabled()).toBe(false)
   })
 
   it('displays command line bindings in help screen matching the active typing mode', () => {
@@ -404,10 +411,10 @@ describe('TitleScene', () => {
     expect(linesSticky.some((line: string) => line.includes('ENTER on empty bar'))).toBe(true)
     expect(linesSticky.some((line: string) => line.includes('SPACE / P'))).toBe(true)
 
-    // In hybrid mode both bindings are listed
+    // In hybrid mode combined Shift + Enter bindings are listed
     const linesHybrid = (scene as any).getHelpLines('hybrid')
-    expect(linesHybrid.some((line: string) => line.includes('HOLD SHIFT'))).toBe(true)
-    expect(linesHybrid.some((line: string) => line.includes('ENTER on empty bar'))).toBe(true)
+    expect(linesHybrid.some((line: string) => line.includes('HOLD SHIFT / ENTER'))).toBe(true)
+    expect(linesHybrid.some((line: string) => line.includes('RELEASE SHIFT/ENTER'))).toBe(true)
 
     // Changing mode updates the help manual text
     const setTextSpy = vi.spyOn(helpTextObj, 'setText')

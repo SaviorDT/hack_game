@@ -1,7 +1,12 @@
 import type Phaser from 'phaser'
-import { COMMAND_TYPING_MODES, type CommandTypingMode } from '../application/gameSettings.ts'
+import { COMMAND_TYPING_MODES, SOUND_OPTIONS, type CommandTypingMode } from '../application/gameSettings.ts'
 import type { TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
-import { focusForMode, SETTING_RETURN_FOCUS, type SettingFocus } from './settingsFocus.ts'
+import {
+  focusForMode,
+  SETTING_RETURN_FOCUS,
+  SETTING_SOUND_START_FOCUS,
+  type SettingFocus,
+} from './settingsFocus.ts'
 import {
   COLOR_DIM,
   COLOR_MUTED,
@@ -25,7 +30,11 @@ export {
   TERMINAL_FONT,
   TYPING_SPEED_MS,
 }
-import { SCROLL_SPEED_MS } from '../presentation/uiTransitions.ts'
+import {
+  offsetDisplayObject,
+  SCROLL_SPEED_MS,
+  tweenPointScale,
+} from '../presentation/uiTransitions.ts'
 export { SCROLL_SPEED_MS, scrollTransition } from '../presentation/uiTransitions.ts'
 const LEGACY_DIM = '#555555'
 const LEGACY_PROMPT = '#888888'
@@ -109,8 +118,11 @@ export interface SettingScreenRefs {
   returnBtn: Phaser.GameObjects.Text
   /** One selector label per entry of `COMMAND_TYPING_MODES`, in order. */
   modeTexts: Phaser.GameObjects.Text[]
+  /** One selector label per entry of `SOUND_OPTIONS`, in order. */
+  soundTexts: Phaser.GameObjects.Text[]
   separators: Phaser.GameObjects.Text[]
   descText: Phaser.GameObjects.Text
+  soundDescText: Phaser.GameObjects.Text
 }
 
 export function typeCommand(
@@ -196,29 +208,6 @@ function wrapChildrenAtPoint(
   return pivot
 }
 
-function tweenPointScale(
-  scene: Phaser.Scene,
-  pivot: Phaser.GameObjects.Container,
-  scale: number,
-  duration: number,
-  ease: string,
-  onComplete: () => void,
-): void {
-  if (scene.tweens?.add) {
-    scene.tweens.add({
-      targets: pivot,
-      scaleX: scale,
-      scaleY: scale,
-      duration,
-      ease,
-      onComplete,
-    })
-  } else {
-    pivot.setScale(scale)
-    onComplete()
-  }
-}
-
 function restoreChildrenAtOrigin(
   pivot: Phaser.GameObjects.Container,
   offsetX: number,
@@ -228,17 +217,6 @@ function restoreChildrenAtOrigin(
     offsetDisplayObject(child, offsetX, offsetY)
   }
   pivot.setPosition(0, 0)
-}
-
-function offsetDisplayObject(child: Phaser.GameObjects.GameObject, offsetX: number, offsetY: number): void {
-  const displayObject = child as Phaser.GameObjects.GameObject & {
-    x?: number
-    y?: number
-    setPosition?: (x: number, y: number) => void
-  }
-  if (displayObject.x !== undefined && displayObject.y !== undefined && displayObject.setPosition) {
-    displayObject.setPosition(displayObject.x + offsetX, displayObject.y + offsetY)
-  }
 }
 
 export function buildSubscreenChrome(
@@ -315,11 +293,15 @@ const ENTER_STICKY_HELP = [
   '  ENTER                Open command prompt (slows time to 0.25x)',
   '  ENTER on empty bar   Close command prompt without executing',
 ]
+const HYPER_SHIFT_HELP = [
+  '  HOLD SHIFT / ENTER   Open command prompt',
+  '  RELEASE SHIFT/ENTER  Execute typed command',
+]
 
 const COMMAND_LINE_HELP: Record<CommandTypingMode, string[]> = {
   'hold-shift': HOLD_SHIFT_HELP,
   'enter-sticky': ENTER_STICKY_HELP,
-  hybrid: [...HOLD_SHIFT_HELP, ...ENTER_STICKY_HELP],
+  hybrid: HYPER_SHIFT_HELP,
 }
 
 const ALL_TUTORIAL_FEATURES_UNLOCKED: TutorialFeatureUnlocks = {
@@ -334,41 +316,41 @@ export function getHelpLines(
 ): string[] {
   const commandHelp = unlocks.commandInput
     ? [
-        '',
-        '-- COMMAND LINE --',
-        ...COMMAND_LINE_HELP[mode],
-        '',
-        '-- VIRTUAL COMMANDS --',
-        '  acc <src> <target>   Throw object towards target',
-        '',
-        '-- TYPEING TIPS --',
-        '  TAB                  Auto-complete command name or object label',
-        '  CTRL+BACKSPACE       Delete previous word in prompt',
-        '  UP / DOWN            Browse command history',
-      ]
+      '',
+      '-- COMMAND LINE --',
+      ...COMMAND_LINE_HELP[mode],
+      '',
+      '-- VIRTUAL COMMANDS --',
+      '  acc <src> <target>   Throw object towards target',
+      '',
+      '-- TYPEING TIPS --',
+      '  TAB                  Auto-complete command name or object label',
+      '  CTRL+BACKSPACE       Delete previous word in prompt',
+      '  UP / DOWN            Browse command history',
+    ]
     : []
   const recordedCommandHelp = unlocks.recordedCommands
     ? [
-        '  8, 9, 0              Execute recorded command',
-        '  HOLD 8, 9, 0         Record last executed command to slot (0.5s)',
-      ]
+      '  8, 9, 0              Execute recorded command',
+      '  HOLD 8, 9, 0         Record last executed command to slot (0.5s)',
+    ]
     : []
 
   return [
     ...(hasSavedGame
       ? [
-          '-- MOVEMENT & COMBAT --',
-          '  WASD                 Move hacker',
-          '  J                    Attack with equipped weapon (auto-pickup on touch)',
-          '',
-        ]
+        '-- MOVEMENT & COMBAT --',
+        '  WASD                 Move',
+        '  J                    Attack',
+        '',
+      ]
       : []),
     ...commandHelp,
     '',
     '-- SHORTCUTS --',
     ...recordedCommandHelp,
     '  SPACE / P            Open pause menu',
-    '  R                    Reset the current room to its last save',
+    '  R                    Reset current room',
   ]
 }
 
@@ -420,11 +402,25 @@ const MODE_DESCRIPTIONS: Record<CommandTypingMode, string> = {
 
 /** Left edge of each mode label; widths differ, so positions are fixed per slot. */
 const MODE_LABEL_X = [110, 460, 750]
+const SOUND_LABEL_X = [110, 310]
+
+function formatToggleOption(
+  text: Phaser.GameObjects.Text | undefined,
+  label: string,
+  selected: boolean,
+  focused: boolean,
+): void {
+  if (!text) return
+  const tag = `${selected ? '* ' : '  '}${label}${selected ? ' *' : '  '}`
+  text.setText(focused ? `> [${tag}] <` : `  [${tag}]  `)
+  text.setColor(focused ? COLOR_WHITE : LEGACY_DIM)
+}
 
 export function buildSettingScreen(
   scene: Phaser.Scene,
   container: Phaser.GameObjects.Container,
   typingMode: CommandTypingMode,
+  soundEnabled = false,
 ): SettingScreenRefs {
   const chrome = buildSubscreenChrome(
     scene,
@@ -455,41 +451,98 @@ export function buildSettingScreen(
     color: COLOR_DIM,
   })
 
-  container.add([header, ...modeTexts, ...separators, descText])
+  const soundHeader = scene.add.text(80, 285, '-- SOUND (PC SPEAKER) --', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '15px',
+    color: COLOR_PROMPT,
+  })
+  const soundTexts = SOUND_OPTIONS.map((_opt, index) =>
+    scene.add.text(SOUND_LABEL_X[index], 325, '', {
+      fontFamily: TERMINAL_FONT,
+      fontSize: '15px',
+      color: LEGACY_DIM,
+    }))
+  const soundSep = scene.add.text(SOUND_LABEL_X[1] - 35, 325, '-', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '15px',
+    color: COLOR_DIM,
+  })
+  const soundDescText = scene.add.text(110, 370, '', {
+    fontFamily: TERMINAL_FONT,
+    fontSize: '14px',
+    color: COLOR_DIM,
+  })
+
+  container.add([
+    header,
+    ...modeTexts,
+    ...separators,
+    descText,
+    soundHeader,
+    ...soundTexts,
+    soundSep,
+    soundDescText,
+  ])
   updateSettingDisplay({
     typingMode,
+    soundEnabled,
     focusIndex: focusForMode(typingMode),
     returnBtn: chrome.returnBtn,
     modeTexts,
+    soundTexts,
     descText,
+    soundDescText,
   })
 
-  return { promptCommand: chrome.bottomCommandText, returnBtn: chrome.returnBtn, modeTexts, separators, descText }
+  return {
+    promptCommand: chrome.bottomCommandText,
+    returnBtn: chrome.returnBtn,
+    modeTexts,
+    soundTexts,
+    separators: [...separators, soundSep],
+    descText,
+    soundDescText,
+  }
 }
 
 export function updateSettingDisplay({
   typingMode,
+  soundEnabled = false,
   focusIndex,
   returnBtn,
   modeTexts,
+  soundTexts = [],
   descText,
+  soundDescText,
 }: {
   typingMode: CommandTypingMode
+  soundEnabled?: boolean
   focusIndex: SettingFocus
   returnBtn: Phaser.GameObjects.Text
   modeTexts: Phaser.GameObjects.Text[]
+  soundTexts?: Phaser.GameObjects.Text[]
   descText: Phaser.GameObjects.Text
+  soundDescText?: Phaser.GameObjects.Text
 }): void {
   COMMAND_TYPING_MODES.forEach((mode, index) => {
-    const text = modeTexts[index]
-    if (!text) return
-    const tag = `${mode === typingMode ? '* ' : '  '}${MODE_LABELS[mode]}${mode === typingMode ? ' *' : '  '}`
-    const focused = focusIndex === index
-    text.setText(focused ? `> [${tag}] <` : `  [${tag}]  `)
-    text.setColor(focused ? COLOR_WHITE : LEGACY_DIM)
+    formatToggleOption(modeTexts[index], MODE_LABELS[mode], mode === typingMode, focusIndex === index)
   })
-
   descText.setText(MODE_DESCRIPTIONS[COMMAND_TYPING_MODES[focusIndex] ?? typingMode])
+
+  SOUND_OPTIONS.forEach((opt, index) => {
+    formatToggleOption(
+      soundTexts[index],
+      opt ? 'ON' : 'OFF',
+      opt === soundEnabled,
+      focusIndex === SETTING_SOUND_START_FOCUS + index,
+    )
+  })
+  const focusedSound = SOUND_OPTIONS[focusIndex - SETTING_SOUND_START_FOCUS] ?? soundEnabled
+  soundDescText?.setText(
+    focusedSound
+      ? 'PC-speaker buzzer sound effects enabled.'
+      : 'Sound effects muted.',
+  )
 
   const isReturnFocused = focusIndex === SETTING_RETURN_FOCUS
   returnBtn.setText(isReturnFocused ? '> [ RETURN ] <' : '  [ RETURN ]  ')

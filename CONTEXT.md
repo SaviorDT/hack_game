@@ -9,7 +9,7 @@ A discrete game area that can be entered and revisited. It is represented throug
 _Avoid_: Folder, level (when referring to the loaded area)
 
 **Exit**:
-A route from one Room to another Room.
+A route from one Room to another Room, drawn as a doorway through the Room's wall. Going through one scrolls the screen to the next Room, which the player enters at the matching doorway on the opposite wall.
 _Avoid_: Door (when referring to the room-to-room connection)
 
 **Locked Exit**:
@@ -80,6 +80,9 @@ _Avoid_: Enemy (when referring to the glossary term), faction
 A World Object that a Character can equip and use to defeat another Character.
 _Avoid_: Equipment (when referring specifically to an object used in combat)
 
+**Spear**:
+A Weapon with a longer reach than a Dagger but less damage per hit, long enough to stab a Character across a crate.
+
 **Health**:
 The amount of damage a Character can take before being defeated.
 _Avoid_: HP, life (when referring to the glossary term)
@@ -108,7 +111,7 @@ A command-facing address that resolves to a room or world object inside the game
 _Avoid_: File path, filesystem path (when referring to the host computer)
 
 **Throw**:
-The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
+The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. A Thrown Character does not walk until the Throw ends. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
 _Avoid_: Shot, launch
 
 **Mv Limit**:
@@ -226,6 +229,10 @@ _Avoid_: Continue, retry
 **Command History**:
 The raw command text the player has submitted.
 _Avoid_: Command result log
+
+**Command Log**:
+The list of submitted commands shown in the game view with the results of those that were rejected. It is not saved and is separate from Command History; it survives Room travel and Room Reset, and starts empty when the game scene restarts.
+_Avoid_: Command History (that is only the raw text), terminal output
 
 **Command Feedback**:
 A result shown in the game view, either attached to a specific world object or shown as a general message.

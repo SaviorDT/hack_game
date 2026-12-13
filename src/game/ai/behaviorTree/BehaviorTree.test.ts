@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialWorldState } from '../../content/roomWorldState.ts'
+import { GUARD_STRIKE } from '../../domain/WeaponDefinition.ts'
 import { BehaviorTreeEvaluator } from './BehaviorTreeEvaluator.ts'
 import {
   STANDARD_GUARD_TREE,
@@ -9,7 +10,6 @@ import {
   TANK_BOSS_TREE,
 } from './BehaviorTreePresets.ts'
 import { BehaviorTreeProcess } from './BehaviorTreeProcess.ts'
-import { ENEMY_PRE_ATTACK_CONFIG } from '../../content/enemyAttackConstants.ts'
 import type {
   BehaviorTreeContext,
   BehaviorTreeNodeDef,
@@ -260,7 +260,7 @@ describe('BehaviorTreeEvaluator', () => {
       expect(tracker.has('root-selector')).toBe(true)
     })
 
-    it('sets preAttacking during melee_attack and charge_attack wind-ups', () => {
+    it('strikes at once on melee_attack and sets preAttacking during charge_attack wind-up', () => {
       const { context } = makeContext()
       const guard = context.entity.state as { x: number; y: number; width: number; preAttacking?: boolean }
       const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
@@ -270,22 +270,36 @@ describe('BehaviorTreeEvaluator', () => {
       guard.y = 365
 
       const meleeNode: BehaviorTreeNodeDef = { id: 'act-melee', type: 'melee_attack', name: 'Melee' }
-      expect(BehaviorTreeEvaluator.evaluate(meleeNode, context)).toBe('RUNNING')
-      expect(guard.preAttacking).toBe(true)
-      expect(player.health).toBe(100)
-
-      const ticks = Math.ceil(ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs / context.tickDurationMs) + 1
-      let finalStatus: BehaviorTreeStatus = 'RUNNING'
-      for (let i = 0; i < ticks && finalStatus === 'RUNNING'; i++) {
-        finalStatus = BehaviorTreeEvaluator.evaluate(meleeNode, context)
-      }
-      expect(finalStatus).toBe('SUCCESS')
-      expect(guard.preAttacking).toBe(false)
+      expect(BehaviorTreeEvaluator.evaluate(meleeNode, context)).toBe('SUCCESS')
+      expect(guard.preAttacking).toBeFalsy()
       expect(player.health).toBeLessThan(100)
 
       const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }
       expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
       expect(guard.preAttacking).toBe(true)
+    })
+
+    it('keeps charging until the player is within Reach, so the hit lands', () => {
+      const { context } = makeContext()
+      const guard = context.entity.state as { x: number; y: number; width: number }
+      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
+      player.x = 1200
+      player.y = 365
+      const touchingX = 1200 + player.width / 2 + guard.width / 2
+      guard.x = touchingX + 200
+      guard.y = 365
+      const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }
+      BehaviorTreeEvaluator.evaluate(chargeNode, context)
+      BehaviorTreeEvaluator.evaluate(chargeNode, { ...context, tickDurationMs: 1000 })
+
+      // Just outside the guard-strike Reach: swinging here would miss.
+      guard.x = touchingX + GUARD_STRIKE.reach + 2
+      expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
+      expect(player.health).toBe(100)
+
+      guard.x = touchingX + GUARD_STRIKE.reach - 1
+      expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('SUCCESS')
+      expect(player.health).toBeLessThan(100)
     })
   })
 })

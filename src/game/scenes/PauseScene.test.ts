@@ -344,7 +344,7 @@ describe('PauseScene', () => {
     scene.exitSettings(false)
     expect(scene.isInSettings()).toBe(false)
 
-    // Navigating down twice selects HELP
+    // Navigating to HELP and confirming opens help subscreen
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')

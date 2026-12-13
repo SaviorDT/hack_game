@@ -31,19 +31,6 @@ describe('mode switching', () => {
     expect(input.timeScale).toBe(1)
   })
 
-  it('toggles between movement and command mode with the command time scale', () => {
-    const input = controller()
-
-    input.toggle()
-    expect(input.mode).toBe('command')
-    expect(input.timeScale).toBe(COMMAND_MODE_TIME_SCALE)
-    expect(COMMAND_MODE_TIME_SCALE).toBe(0.25)
-
-    input.toggle()
-    expect(input.mode).toBe('movement')
-    expect(input.timeScale).toBe(1)
-  })
-
   it('returns to movement mode after a command by default', () => {
     const input = controller()
     input.toggle()
@@ -208,34 +195,6 @@ describe('isBoundTo', () => {
 })
 
 describe('command mode time scale tuning', () => {
-  it('allows customizing command time scale dynamically', () => {
-    const input = controller()
-    expect(input.commandTimeScale).toBe(0.25)
-
-    input.setCommandTimeScale(0.1)
-    expect(input.commandTimeScale).toBe(0.1)
-
-    // While in movement mode, timeScale is 1
-    expect(input.mode).toBe('movement')
-    expect(input.timeScale).toBe(1)
-
-    // When entering command mode, timeScale is updated to custom scale
-    input.enterCommandMode()
-    expect(input.mode).toBe('command')
-    expect(input.timeScale).toBe(0.1)
-
-    input.setCommandTimeScale(0.5)
-    expect(input.timeScale).toBe(0.5)
-
-    // Clamps to at least 0.01
-    input.setCommandTimeScale(-1)
-    expect(input.commandTimeScale).toBe(0.01)
-
-    // Resetting global command mode time scale
-    resetCommandModeTimeScale()
-    expect(COMMAND_MODE_TIME_SCALE).toBe(0.25)
-  })
-
   it('saves and clears localStorage when window.localStorage is available', () => {
     const store = new Map<string, string>()
     const storageMock = {

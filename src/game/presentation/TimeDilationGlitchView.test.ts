@@ -5,6 +5,9 @@ import {
   DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_START_DURATION_MS,
   DEFAULT_GLITCH_SHAKE_COLOR_RATE,
+  RESET_GLITCH_COLOR_RATE,
+  RESET_GLITCH_DURATION_MS,
+  RESET_GLITCH_SHAKE_POWER_MAX,
   resolveGlitchTimeSection,
   resolveHorizontalShiftScale,
 } from './glitchShaderConstants.ts'
@@ -22,6 +25,17 @@ describe('TimeDilationGlitchView', () => {
         },
       },
     }
+
+    const addUiFilterMock = vi.fn()
+    const removeUiFilterMock = vi.fn()
+    const mockUiCamera = {
+      filters: {
+        internal: {
+          add: addUiFilterMock,
+          remove: removeUiFilterMock,
+        },
+      },
+    } as unknown as Phaser.Cameras.Scene2D.Camera
 
     const mockRenderer = {
       renderNodes: {
@@ -65,9 +79,12 @@ describe('TimeDilationGlitchView', () => {
     return {
       mockScene,
       mockCamera,
+      mockUiCamera,
       mockRenderer,
       addFilterMock,
       removeFilterMock,
+      addUiFilterMock,
+      removeUiFilterMock,
       addTweenMock,
       tweensList,
     }
@@ -241,5 +258,52 @@ describe('TimeDilationGlitchView', () => {
     endFadeTween?.onComplete?.()
     expect(view.isActive()).toBe(false)
     expect(view.getImpulseFactor()).toBe(0)
+  })
+
+  it('keeps uiCamera filter inactive during Command Mode and activates both world + UI filters on triggerResetGlitch', () => {
+    const { mockScene, mockUiCamera, addUiFilterMock, removeUiFilterMock, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene, mockUiCamera)
+
+    expect(addUiFilterMock).toHaveBeenCalledTimes(1)
+    const uiFilter = view.getUiFilter()!
+    const worldFilter = view.getFilter()!
+    expect(uiFilter.active).toBe(false)
+
+    // Command mode keeps uiFilter inactive
+    view.setMode('command')
+    expect(worldFilter.active).toBe(true)
+    expect(uiFilter.active).toBe(false)
+
+    view.setMode('movement')
+    tweensList.at(-1)?.onComplete?.()
+    expect(worldFilter.active).toBe(false)
+    expect(uiFilter.active).toBe(false)
+
+    // Reset glitch activates both world and UI filters with huge parameters
+    view.triggerResetGlitch()
+    expect(worldFilter.active).toBe(true)
+    expect(uiFilter.active).toBe(true)
+    expect(view.getResetGlitchFactor()).toBe(1)
+    expect(worldFilter.shakePowerMax).toBeCloseTo(RESET_GLITCH_SHAKE_POWER_MAX)
+    expect(uiFilter.shakePowerMax).toBeCloseTo(RESET_GLITCH_SHAKE_POWER_MAX)
+    expect(worldFilter.shakeColorRate).toBeCloseTo(RESET_GLITCH_COLOR_RATE)
+    expect(uiFilter.shakeColorRate).toBeCloseTo(RESET_GLITCH_COLOR_RATE)
+
+    const resetTween = tweensList.at(-1)
+    expect(resetTween?.duration).toBe(RESET_GLITCH_DURATION_MS)
+
+    view.update(50)
+    expect(worldFilter.time).toBeGreaterThan(0)
+    expect(uiFilter.time).toBeCloseTo(worldFilter.time)
+
+    resetTween?.onComplete?.()
+    expect(view.getResetGlitchFactor()).toBe(0)
+    expect(worldFilter.active).toBe(false)
+    expect(uiFilter.active).toBe(false)
+
+    view.destroy()
+    expect(removeUiFilterMock).toHaveBeenCalledWith(uiFilter)
+    expect(view.getUiFilter()).toBeUndefined()
   })
 })

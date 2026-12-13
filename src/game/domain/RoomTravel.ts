@@ -35,6 +35,62 @@ export function exitZoneOf(exit: RoomExit): Box {
   return { x: exit.x, y: exit.y, ...EXIT_ZONE_SIZE }
 }
 
+/** The wall of its room an Exit is on: the room edge nearest to it. */
+export type ExitSide = 'left' | 'right' | 'top' | 'bottom'
+
+const OPPOSITE_SIDE: Readonly<Record<ExitSide, ExitSide>> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
+
+/** How far inside the wall the Player Character comes in, past its own half-size. */
+export const EDGE_ENTRY_INSET = 4
+
+/** Which wall the Exit is on, from the edge of the room's bounds it is closest to (`right` for a room without bounds). */
+export function exitSideOf(room: Room, exit: RoomExit): ExitSide {
+  const bounds = room.bounds
+  if (!bounds) {
+    return 'right'
+  }
+  const distances: readonly [ExitSide, number][] = [
+    ['right', Math.abs(bounds.right - exit.x)],
+    ['left', Math.abs(exit.x - bounds.left)],
+    ['bottom', Math.abs(bounds.bottom - exit.y)],
+    ['top', Math.abs(exit.y - bounds.top)],
+  ]
+  return distances.reduce((nearest, candidate) => (candidate[1] < nearest[1] ? candidate : nearest))[0]
+}
+
+export function oppositeSide(side: ExitSide): ExitSide {
+  return OPPOSITE_SIDE[side]
+}
+
+function clampInto(value: number, low: number, high: number): number {
+  return Math.min(high, Math.max(low, value))
+}
+
+/**
+ * Where the Player Character comes into `to` after leaving through an Exit on `side`: just inside the opposite wall,
+ * at the same place along it (clamped into the room), like crossing from one screen to the next. Undefined when `to`
+ * has no bounds or that spot is inside one of its walls; the caller then falls back to the room's entry point.
+ */
+export function edgeEntryOf(to: Room, side: ExitSide, traveller: Box): { x: number; y: number } | undefined {
+  const bounds = to.bounds
+  if (!bounds) {
+    return undefined
+  }
+  const halfWidth = traveller.width / 2
+  const halfHeight = traveller.height / 2
+  const alongX = clampInto(traveller.x, bounds.left + halfWidth, bounds.right - halfWidth)
+  const alongY = clampInto(traveller.y, bounds.top + halfHeight, bounds.bottom - halfHeight)
+  const entry = {
+    right: { x: bounds.left + halfWidth + EDGE_ENTRY_INSET, y: alongY },
+    left: { x: bounds.right - halfWidth - EDGE_ENTRY_INSET, y: alongY },
+    bottom: { x: alongX, y: bounds.top + halfHeight + EDGE_ENTRY_INSET },
+    top: { x: alongX, y: bounds.bottom - halfHeight - EDGE_ENTRY_INSET },
+  }[side]
+  const box = { x: entry.x, y: entry.y, width: traveller.width, height: traveller.height }
+  const blocked = (to.walls ?? []).some((wall) => collision.overlaps(box, wall))
+  return blocked ? undefined : entry
+}
+
 export function currentRoomOf(state: WorldState): Room | undefined {
   return state.rooms.find((room) => room.id === state.currentRoomId)
 }
@@ -116,7 +172,7 @@ export function isPlayerAtExit(state: WorldState, exit: RoomExit, reach: number,
 }
 
 export type TravelResult =
-  | { readonly status: 'entered'; readonly roomId: string }
+  | { readonly status: 'entered'; readonly roomId: string; readonly side: ExitSide }
   | { readonly status: 'ended' }
   | { readonly status: 'locked'; readonly reason: string }
   | { readonly status: 'missing' }
@@ -144,8 +200,10 @@ function dropHeldWeapon(state: WorldState, player: WorldObject, playerState: Tra
 }
 
 /**
- * Takes the Player Character through an Exit of the current room: into the target room at its entry
- * point, or to the end of the run for an Exit that `endsGame`. A locked Exit changes nothing.
+ * Takes the Player Character through an Exit of the current room, or to the end of the run for an Exit that
+ * `endsGame`. A locked Exit changes nothing. The player comes in just inside the opposite wall of the target room, at
+ * the same height (for a side wall), and keeps their momentum, so walking on carries them into the room; where that
+ * spot is blocked they come in at the room's entry point instead.
  */
 export function travelThroughExit(state: WorldState, exit: RoomExit, playerId = 'player'): TravelResult {
   const from = currentRoomOf(state)
@@ -182,12 +240,12 @@ export function travelThroughExit(state: WorldState, exit: RoomExit, playerId = 
   })
   player.roomId = to.id
 
+  const side = exitSideOf(from, exit)
   const bounds = to.bounds
-  const entry = to.entry ?? (bounds ? { x: bounds.left + 150, y: (bounds.top + bounds.bottom) / 2 } : { x: playerState.x, y: playerState.y })
+  const fallback = to.entry ?? (bounds ? { x: bounds.left + 150, y: (bounds.top + bounds.bottom) / 2 } : { x: playerState.x, y: playerState.y })
+  const entry = edgeEntryOf(to, side, boxFromState(playerState)) ?? fallback
   playerState.x = entry.x
   playerState.y = entry.y
-  playerState.vx = 0
-  playerState.vy = 0
   playerState.forceX = 0
   playerState.forceY = 0
   playerState.knockbackMs = 0
@@ -198,5 +256,5 @@ export function travelThroughExit(state: WorldState, exit: RoomExit, playerId = 
   }
 
   state.currentRoomId = to.id
-  return { status: 'entered', roomId: to.id }
+  return { status: 'entered', roomId: to.id, side }
 }

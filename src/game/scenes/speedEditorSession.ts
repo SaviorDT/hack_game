@@ -65,6 +65,7 @@ export function getPlayerSpeedFromObjects(objects: RoomObjectConfig[]): PlayerSp
       frictionAcceleration: player.speed.frictionAcceleration ?? DEFAULT_SPEED_CONFIG.frictionAcceleration,
       turnaroundAcceleration: player.speed.turnaroundAcceleration ?? DEFAULT_SPEED_CONFIG.turnaroundAcceleration,
       maxSpeed: player.speed.maxSpeed ?? DEFAULT_SPEED_CONFIG.maxSpeed,
+      ...(player.speed.movementMode !== undefined ? { movementMode: player.speed.movementMode } : {}),
     }
   }
   return { ...DEFAULT_SPEED_CONFIG }

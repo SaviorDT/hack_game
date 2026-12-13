@@ -4,6 +4,8 @@ status: accepted
 
 # Circle colliders beside boxes, resolved along the contact normal
 
+> ADR 0018 changes the Collision normal of box pairs: it is now the normal of the face they meet on, not the line between the centres.
+
 The boulder's sprite is round, but its collider was a square box, so Characters and thrown Weapons were stopped by the empty corners of that box and could not slide around the rock. ADR 0007 kept collision rectangular and said to reconsider "when collision needs non-rectangular shapes"; this is that case.
 
 A collider now has a shape, `box` (the default) or `circle`. A World Object opts in with `colliderShape: 'circle'` in `room.ts`; its state then carries `shape: 'circle'` and a circle uses `colliderWidth` as its diameter (its `width` and `height` are kept equal, and the radius is half the smaller side if they ever differ). Box objects store no `shape`, so their saved form is unchanged. Only the boulder uses a circle (diameter 128, matching the visible rock in the 154 px sprite).

@@ -4,6 +4,8 @@ status: accepted
 
 # All movement is Forces integrated by one physics step, with Collisions that exchange motion
 
+> ADR 0018 replaces the line between box centres, below, with the normal of the face the boxes meet on.
+
 > Note: the throwing command `mv` was later renamed `acc` (`mv` remains as a hidden, rename-only command). "mv" below refers to what is now `acc`; identifiers such as `mv_acceleration` and `mvLimit` keep their names.
 
 Movement no longer lives in each process. Player walking, guard and behavior-tree pursuit and `mv` only apply Forces to a body (`mass × acceleration` for walking, pursuit and a Throw, so mass only matters in Collisions). One `PhysicsWorld.step` then adds up the Forces, applies `drag` and ground `friction` (not while the body is in a Throw) and `max_velocity` (which only limits what a Force can add, never speed that a Collision gave), moves every body, resolves Collisions and calls an `onCollision` hook. A tick runs the processes (which apply Forces), then the physics step, then `ContactResolver` (triggers only, ADR 0008), then the defeat check. This replaces the order of ADR 0009, where flight ran before the processes.

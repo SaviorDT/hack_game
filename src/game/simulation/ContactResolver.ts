@@ -3,6 +3,7 @@ import type { CollisionWorld } from '../domain/CollisionWorld.ts'
 import { colliderTagsOf, type ColliderTag, type WeaponColliderTag } from '../domain/ColliderTag.ts'
 import type { CharacterState } from '../domain/CharacterState.ts'
 import { applyDamage } from '../domain/Damage.ts'
+import { destroyWorldObject, shouldDestroyThrownWeaponOnObject } from '../domain/MvLimit.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
@@ -113,6 +114,7 @@ export class ContactResolver {
         continue
       }
       const actorTags = colliderTagsOf(actor)
+      let destroyActor = false
 
       for (const subject of inRoom) {
         if (subject === actor || this.collision.gap(actorBody, bodyOf(subject)) > 0) {
@@ -127,6 +129,14 @@ export class ContactResolver {
             ;(rule as ContactRule<ColliderTag, ColliderTag>).apply(actor, actorTag, subject, subjectTag, context)
           }
         }
+
+        if (shouldDestroyThrownWeaponOnObject(actor, subject, actorBody.thrown.targetObjectId)) {
+          destroyActor = true
+        }
+      }
+
+      if (destroyActor) {
+        destroyWorldObject(state, actor)
       }
     }
 

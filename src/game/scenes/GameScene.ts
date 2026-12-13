@@ -326,7 +326,7 @@ export class GameScene extends Phaser.Scene {
             this.getTutorialHudContext(),
         )
         this.commandEditor?.update(delta)
-        this.errorFloatView.update(delta * this.session.getTimeScale())
+        this.errorFloatView.update(delta)
 
         if (worldState.outcome === 'game-over') {
             this.slotHoldTimer?.remove()

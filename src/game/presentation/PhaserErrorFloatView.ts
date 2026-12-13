@@ -4,13 +4,13 @@ import { roomToScreenY } from './worldViewLayout.ts'
 
 const FONT_SIZE = 16
 const DEPTH = 22
-/** Game time over which an error rises and fades out. */
+/** Real time over which an error rises and fades out. */
 export const ERROR_FLOAT_DURATION_MS = 3000
 export const ERROR_FLOAT_RISE_PX = 60
 /** Distance from the player's centre to the bottom of the error text, clearing the name label. */
 export const ERROR_FLOAT_HEAD_OFFSET_PX = 112
 
-/** Rise and opacity of a floating error after `ageMs` of game time. */
+/** Rise and opacity of a floating error after `ageMs` of real time. */
 export function computeErrorFloat(ageMs: number): { rise: number; alpha: number; done: boolean } {
   const progress = Math.min(1, Math.max(0, ageMs / ERROR_FLOAT_DURATION_MS))
   return { rise: ERROR_FLOAT_RISE_PX * progress, alpha: 1 - progress, done: progress >= 1 }
@@ -22,7 +22,7 @@ interface FloatingError {
   ageMs: number
 }
 
-/** Red error text that drifts up from above the Player Character and fades, in game time. */
+/** Red error text that drifts up from above the Player Character and fades, in real time. */
 export class PhaserErrorFloatView {
   private container: Phaser.GameObjects.Container | undefined
   private scene: Phaser.Scene | undefined
@@ -61,11 +61,11 @@ export class PhaserErrorFloatView {
     this.onContentChanged()
   }
 
-  /** `gameDeltaMs` is already scaled by the Time Scale, so Command Mode slows the float. */
-  update(gameDeltaMs: number): void {
+  /** `deltaMs` is the unscaled frame delta, so Command Mode does not slow the float. */
+  update(deltaMs: number): void {
     if (this.floats.length === 0) return
     for (const float of this.floats) {
-      float.ageMs += gameDeltaMs
+      float.ageMs += deltaMs
       const state = computeErrorFloat(float.ageMs)
       float.text.setY(float.baseY - state.rise).setAlpha(state.alpha)
     }

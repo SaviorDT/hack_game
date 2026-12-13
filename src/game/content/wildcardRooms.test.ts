@@ -5,7 +5,7 @@ import { ROOM_OBJECTS } from './room.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
 import {
   REFLECT_ARCHERS,
-  REFLECT_HINT,
+  REFLECT_PILLARS,
   SWARM_DUMMY_HEALTH,
   SWARM_HINT,
   SWARM_ROWS,
@@ -144,12 +144,13 @@ describe('arrows and acc', () => {
 })
 
 describe('reflect', () => {
-  it('hints at sending arrows back and holds three archers and no weapon', () => {
+  it('holds three archers and no weapon, with no hint', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.reflect)
     const room = session.getWorldState().rooms.find((candidate) => candidate.id === WILDCARD_ROOM_IDS.reflect)!
-    expect(room.hint).toBe(REFLECT_HINT)
+    expect(room.hint).toBeUndefined() // the arrows' own labels give it away
     expect(session.getWorldState().worldObjects.filter((o) => o.roomId === room.id && o.metadata.role === 'weapon')).toHaveLength(0)
     expect(REFLECT_ARCHERS.map(({ id }) => body(session, id).alive)).toEqual([true, true, true])
+    expect(room.walls).toHaveLength(REFLECT_PILLARS.length)
   })
 
   it('brings archer1 into range a few steps in, and the other two only further across', () => {
@@ -167,6 +168,15 @@ describe('reflect', () => {
     expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
   })
 
+  it('gives cover: behind the middle pillar, archer1\'s arrows hit the stone', () => {
+    const session = gameIn(WILDCARD_ROOM_IDS.reflect)
+    body(session, 'reflectarcher2').passive = true
+    body(session, 'reflectarcher3').passive = true
+    walkTo(session, 820, 390)
+    runFor(session, 4000)
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
+  })
+
   it('opens once every archer has fallen to the arrows sent back at it', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.reflect)
     walkTo(session, 500, 390)
@@ -180,7 +190,8 @@ describe('reflect', () => {
     expect(REFLECT_ARCHERS.map(({ id }) => body(session, id).alive)).toEqual([false, false, false])
     expect(body(session, 'player').alive).toBe(true)
     expect(exitOpen(session)).toBe(true)
-    walkTo(session, 1770, 365)
+    // Around the middle pillar, then straight to the Exit.
+    for (const [x, y] of [[700, 300], [1000, 300], [1000, 390], [1770, 365]]) walkTo(session, x, y)
     expect(session.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.gate)
   })
 })

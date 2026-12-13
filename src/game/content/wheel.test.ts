@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { ARENA_IDS } from './arena.ts'
-import { HOME_AREA_IDS } from './homeArea.ts'
-import { WHEEL_DEFINITION, WHEEL_DUMMY, WHEEL_HINT } from './wheel.ts'
+import { WHEEL_DEFINITION, WHEEL_DUMMY } from './wheel.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
@@ -12,7 +11,7 @@ import { collidesPhysically, colliderTagsOf } from '../domain/ColliderTag.ts'
 import { isExitOpen, isExitVisible, visibleExitsOf } from '../domain/RoomTravel.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 
-const NEXT_ID = HOME_AREA_IDS.storage
+const NEXT_ID = TUTORIAL_ROOM_IDS.selfThrow
 
 const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], right: ['arrowright'] }
 const memoryStorage = { getItem: () => null, setItem: () => undefined } as unknown as Storage
@@ -45,7 +44,7 @@ function wheelOf(session: GameSession) {
 }
 
 describe('wheel', () => {
-  it('is reached from pierce, leads to storage, and the arena (not wheel or room) ends the game', () => {
+  it('is reached from pierce, leads to tutorial5, and the arena (not wheel or room) ends the game', () => {
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0]
     expect(exitOf('pierce').targetRoomId).toBe(TUTORIAL_ROOM_IDS.flyAround)
@@ -57,9 +56,9 @@ describe('wheel', () => {
     expect(state.rooms.filter((room) => room.id === TUTORIAL_ROOM_IDS.flyAround)).toHaveLength(1)
   })
 
-  it('holds only a dagger on the left and a Target Dummy in the middle, with a hint', () => {
+  it('holds only a dagger on the left and a Target Dummy in the middle, with no hint', () => {
     const { room } = wheelOf(wheelSession())
-    expect(room.hint).toBe(WHEEL_HINT)
+    expect(room.hint).toBeUndefined() // the layout teaches it: pierce came first
     expect(room.objectIds.filter((id) => id !== 'player').sort()).toEqual(['wheeldagger', WHEEL_DUMMY.id].sort())
     const session = wheelSession()
     expect(body(session, 'wheeldagger').x).toBeLessThan(body(session, WHEEL_DUMMY.id).x)
@@ -117,7 +116,7 @@ describe('wheel', () => {
     expect(dagger.alive).not.toBe(false)
   })
 
-  it('bars the exit to storage on the right wall until the dummy is defeated', () => {
+  it('bars the exit to tutorial5 on the right wall until the dummy is defeated', () => {
     const session = wheelSession()
     const { state, room } = wheelOf(session)
     const exit = room.exits[0]
@@ -151,7 +150,7 @@ describe('wheel', () => {
     expect(objectOf(session, 'wheeldagger').metadata.name).toBe('dagger')
   })
 
-  it('leads on to storage when the player walks into the open exit', () => {
+  it('leads on to tutorial5 when the player walks into the open exit', () => {
     const session = wheelSession()
     body(session, WHEEL_DUMMY.id).alive = false
     const player = body(session, 'player')

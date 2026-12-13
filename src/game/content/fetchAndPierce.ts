@@ -33,7 +33,6 @@ export const PIERCE_DUMMIES = [
   { id: 'piercedummy3', name: 'dummy3', x: 1300, y: 420 },
 ] as const
 export const PIERCE_DUMMY_HEALTH = 30
-export const PIERCE_HINT = 'A thrown dagger flies through anything it is not aimed at.'
 
 /**
  * pierce: teaches that a thrown dagger passes through what it is not aimed at and hurts it on the way. Three dummies
@@ -42,7 +41,6 @@ export const PIERCE_HINT = 'A thrown dagger flies through anything it is not aim
  */
 export const PIERCE_DEFINITION: RoomDefinition = {
   id: FETCH_PIERCE_IDS.pierce,
-  hint: PIERCE_HINT,
   goal: 'Defeat all three dummies.',
   objects: [
     ...PIERCE_DUMMIES.map(({ id, name, x, y }) => targetDummy(id, x, y, { name, maxHealth: PIERCE_DUMMY_HEALTH })),

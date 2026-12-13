@@ -10,7 +10,6 @@ import {
   FETCH_PLATE,
   PIERCE_DUMMIES,
   PIERCE_DUMMY_HEALTH,
-  PIERCE_HINT,
 } from './fetchAndPierce.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
@@ -53,10 +52,10 @@ function exitOpen(session: GameSession): boolean {
 }
 
 describe('fetch and pierce', () => {
-  it('come after tutorial3 and lead into wheel', () => {
+  it('come after tutorial2 and lead into wheel', () => {
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0].targetRoomId
-    expect(exitOf(TUTORIAL_ROOM_IDS.slowTime)).toBe(FETCH_PIERCE_IDS.fetch)
+    expect(exitOf(TUTORIAL_ROOM_IDS.throw)).toBe(FETCH_PIERCE_IDS.fetch)
     expect(exitOf(FETCH_PIERCE_IDS.fetch)).toBe(FETCH_PIERCE_IDS.pierce)
     expect(exitOf(FETCH_PIERCE_IDS.pierce)).toBe(TUTORIAL_ROOM_IDS.flyAround)
   })
@@ -100,8 +99,9 @@ describe('fetch', () => {
 })
 
 describe('pierce', () => {
-  it('hints that a thrown dagger passes through what it is not aimed at', () => {
-    expect(PIERCE_HINT).toContain('flies through')
+  it('has no hint: its layout teaches it', () => {
+    const state = createGameWorldState(ROOM_OBJECTS, FETCH_PIERCE_IDS.pierce)
+    expect(state.rooms.find((room) => room.id === FETCH_PIERCE_IDS.pierce)?.hint).toBeUndefined()
   })
 
   it('takes all three dummies down with one dagger thrown at the player, who catches it', () => {

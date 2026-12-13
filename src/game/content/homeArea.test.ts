@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
-import { createGameWorldState, TUTORIAL_ROOM_IDS } from './tutorialRooms.ts'
+import { createGameWorldState } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
 import { ROOM_LAYOUT } from './roomConstants.ts'
 import type { GameSession } from '../application/GameSession.ts'
@@ -103,7 +103,8 @@ describe('home area', () => {
     runFor(session, 2500)
     expect(body(session, 'player').health).toBe(100) // the entrance is behind the middle pillar
     walk(session, { x: 520, y: 250 }, { x: 760, y: 150 })
-    runFor(session, 1500)
+    // The first arrow may lead the player past where they stopped (archers aim ahead of a walker); the next one hits.
+    runFor(session, 3000)
     expect(body(session, 'player').health!).toBeLessThan(100) // out in the open you get hit
     // Arrows would otherwise kill the player on the way: keep them alive for the route.
     body(session, 'player').health = 100000
@@ -165,7 +166,7 @@ describe('home area', () => {
     runFor(session, 3000)
     expect(body(session, 'player').health).toBe(before)
     walk(session, { x: 1700, y: 520 }, { x: EXIT.x, y: EXIT.y })
-    expect(session.getWorldState().currentRoomId).toBe(TUTORIAL_ROOM_IDS.selfThrow)
+    expect(session.getWorldState().currentRoomId).toBe('swarm')
   })
 
   it('keeps arrows that are not flying out of tab completion and acc', () => {

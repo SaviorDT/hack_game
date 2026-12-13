@@ -1,3 +1,4 @@
+import { wallFromEdges } from '../domain/Room.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
 import { archer, dagger, targetDummy, type RoomDefinition } from './roomPieces.ts'
 
@@ -46,16 +47,26 @@ export const REFLECT_ARCHERS = [
   { id: 'reflectarcher2', name: 'archer2', x: 1740, y: 180 },
   { id: 'reflectarcher3', name: 'archer3', x: 1740, y: 600 },
 ] as const
-export const REFLECT_HINT = 'Arrows have names while they fly. Open the prompt to stop time, then: acc arrow* archer1'
+
+/** Pillar centres (80 px stone blocks): cover to wait behind for the next volley. */
+export const REFLECT_PILLARS = [
+  { x: 540, y: 230 },
+  { x: 540, y: 550 },
+  { x: 900, y: 390 },
+  { x: 1240, y: 250 },
+  { x: 1240, y: 530 },
+] as const
 
 /**
  * reflect: teaches that flying arrows can be thrown, and with a Wildcard all at once, as the warden's Blades will be.
- * There is no weapon in the room; each archer falls to its own (and its neighbours') arrows.
+ * There is no weapon in the room; each archer falls to its own (and its neighbours') arrows. Five pillars give
+ * cover: an arrow aimed at a player behind one hits the pillar, so the player steps out to draw a volley and sends it
+ * back while it flies in the open.
  */
 export const REFLECT_DEFINITION: RoomDefinition = {
   id: WILDCARD_ROOM_IDS.reflect,
-  hint: REFLECT_HINT,
-  goal: 'Defeat the three archers with their own arrows.',
+  goal: 'Defeat the three archers. There is no weapon here.',
+  walls: REFLECT_PILLARS.map(({ x, y }) => wallFromEdges(x - 40, y - 40, x + 40, y + 40)),
   objects: REFLECT_ARCHERS.map(({ id, name, x, y }) => archer(id, x, y, { name })),
   exit: {
     targetRoomId: HOME_AREA_IDS.gate,

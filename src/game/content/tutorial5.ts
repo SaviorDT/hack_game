@@ -1,28 +1,46 @@
+import { wallFromEdges } from '../domain/Room.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
+import { HOME_AREA_IDS } from './homeArea.ts'
 import { ARENA_PLATES } from './arena.ts'
-import { plate, type RoomDefinition } from './roomPieces.ts'
+import { archer, plate, type RoomDefinition } from './roomPieces.ts'
 
-/** Arena plates tutorial5 leaves out: the top row (under the hint banner) and `r` (under the Exit). */
-const HIDDEN_PLATES: readonly string[] = ['tl', 't', 'tr', 'r']
+/** The two walls that close off the gap, each with a doorway in the middle (y 300 to 430). */
+export const TUTORIAL5_GAP = { left: 620, right: 1300, doorTop: 300, doorBottom: 430, wallWidth: 60 } as const
 
 /**
- * tutorial5's plates: the arena's plates with the same names and places, minus those the hint banner or the Exit
- * would cover, so the player practises `acc hacker <plate>` on the names they will need against the Boss.
+ * The line of archers along the top and the bottom of the gap. They lead a walking player (`ARCHER_CONFIG`), so
+ * crossing on foot takes arrows; a Throw is too fast for them. The walls keep both sides of the gap out of their aim.
  */
-export const TUTORIAL5_PLATES = ARENA_PLATES.filter(({ name }) => !HIDDEN_PLATES.includes(name)).map(
+export const TUTORIAL5_ARCHERS = [780, 960, 1140].flatMap((x, index) => [
+  { id: `tutorial5archer${index * 2 + 1}`, x, y: 170 },
+  { id: `tutorial5archer${index * 2 + 2}`, x, y: 610 },
+])
+
+/** The arena's `l` and `r`, in their arena places: one on each side of the gap (`r` in front of the Exit). */
+export const TUTORIAL5_PLATES = ARENA_PLATES.filter(({ name }) => name === 'l' || name === 'r').map(
   ({ name, x, y }) => ({ id: `tutorial5${name}`, name, x, y }),
 )
 
-export const TUTORIAL5_HINT = 'You can throw yourself too. Try: acc hacker b, then acc hacker swarm'
+export const TUTORIAL5_HINT = 'Archers aim ahead of anyone on foot. Throw yourself across: acc hacker r'
+
+function gapWall(left: number): ReturnType<typeof wallFromEdges>[] {
+  const right = left + TUTORIAL5_GAP.wallWidth
+  return [wallFromEdges(left, 80, right, TUTORIAL5_GAP.doorTop), wallFromEdges(left, TUTORIAL5_GAP.doorBottom, right, 700)]
+}
 
 /**
- * tutorial5: teaches throwing yourself, the way tutorial4 teaches `$mouse`: the hint shows the command and the room
- * is built around it, but walking works too. The Exit (to swarm) on the right wall is open from the start.
+ * tutorial5: teaches throwing yourself. A gap crosses the middle of the room between two walls with a doorway each,
+ * and a line of archers covers it from above and below. Walking across takes arrows; `acc hacker r` crosses in one
+ * Throw, too fast for them, and lands on the Exit, which is open from the start.
  */
 export const TUTORIAL5_DEFINITION: RoomDefinition = {
   id: TUTORIAL_ROOM_IDS.selfThrow,
   hint: TUTORIAL5_HINT,
-  goal: 'Throw yourself to the exit.',
-  objects: TUTORIAL5_PLATES.map(({ id, name, x, y }) => plate(id, x, y, name)),
-  exit: { targetRoomId: 'swarm', label: 'swarm' },
+  goal: 'Get across the gap.',
+  walls: [...gapWall(TUTORIAL5_GAP.left), ...gapWall(TUTORIAL5_GAP.right - TUTORIAL5_GAP.wallWidth)],
+  objects: [
+    ...TUTORIAL5_PLATES.map(({ id, name, x, y }) => plate(id, x, y, name)),
+    ...TUTORIAL5_ARCHERS.map(({ id, x, y }) => archer(id, x, y)),
+  ],
+  exit: { targetRoomId: HOME_AREA_IDS.storage, label: HOME_AREA_IDS.storage },
 }

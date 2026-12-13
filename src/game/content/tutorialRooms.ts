@@ -53,9 +53,6 @@ function roomProgressIndex(roomId: string | null): number {
   return tutorialIndex < 0 ? TUTORIAL_ROOM_ORDER.length : tutorialIndex
 }
 
-/** tutorial3's hint: the runner is too fast to fight by walking, but Command Mode all but stops time. */
-export const TUTORIAL3_HINT = 'Hold SHIFT or press ENTER to type a command. Time almost stops while you type. Died? Press R.'
-
 export const TUTORIAL_ROOMS: RoomDefinition[] = [
   {
     id: TUTORIAL_ROOM_IDS.move,
@@ -82,22 +79,22 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
       guard('sentry', 1500, 420, { speed: 0, maxHealth: 30, strikeDamage: 100, mass: STANDS_FIRM }),
     ],
     exit: {
-      targetRoomId: TUTORIAL_ROOM_IDS.slowTime,
-      label: TUTORIAL_ROOM_IDS.slowTime,
+      targetRoomId: FETCH_PIERCE_IDS.fetch,
+      label: FETCH_PIERCE_IDS.fetch,
       requires: { kind: 'defeat', objectIds: ['sentry'] },
     },
   },
   {
     id: TUTORIAL_ROOM_IDS.slowTime,
-    hint: TUTORIAL3_HINT,
+    hint: '<Hold 8,9,0> record command',
     goal: 'Defeat the fast guard.',
     objects: [
       dagger('tutorial3dagger', 430, 600),
       guard('runner', 1550, 420, { speed: 380, maxHealth: 30, strikeDamage: 100 }),
     ],
     exit: {
-      targetRoomId: FETCH_PIERCE_IDS.fetch,
-      label: FETCH_PIERCE_IDS.fetch,
+      targetRoomId: TUTORIAL_ROOM_IDS.mouseThrow,
+      label: TUTORIAL_ROOM_IDS.mouseThrow,
       requires: { kind: 'defeat', objectIds: ['runner'] },
     },
   },

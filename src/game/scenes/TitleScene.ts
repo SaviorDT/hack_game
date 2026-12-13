@@ -49,7 +49,7 @@ export {
 } from './pauseSceneHelpers.ts'
 
 export const TITLE_MENU_ITEMS = ['START', 'HELP'] as const
-export const ALL_TITLE_MENU_ITEMS = ['RESTART', 'RESUME', 'HELP'] as const
+export const ALL_TITLE_MENU_ITEMS = ['NEW GAME', 'RESUME', 'HELP'] as const
 export type TitleMenuItem = (typeof TITLE_MENU_ITEMS)[number] | (typeof ALL_TITLE_MENU_ITEMS)[number] | 'SETTING'
 
 export const TYPING_MODES: readonly CommandTypingMode[] = COMMAND_TYPING_MODES
@@ -218,7 +218,7 @@ export class TitleScene extends Phaser.Scene {
     const choice = this.getSelectedChoice()
     gameSoundEngine.play('uiConfirm')
     console.log(`[TitleScene] selected: ${choice}`)
-    if (choice === 'RESTART') {
+    if (choice === 'NEW GAME') {
       this.showRestartConfirm()
     } else if (choice === 'START') {
       this.startWithAnimation()
@@ -525,7 +525,7 @@ export class TitleScene extends Phaser.Scene {
     this.confirmDialog = buildConfirmDialog(
       this,
       this.mainMenuContainer,
-      'RESTART FROM THE\nBEGINNING?',
+      'START A NEW GAME\nFROM THE BEGINNING?',
       510,
       600,
     )

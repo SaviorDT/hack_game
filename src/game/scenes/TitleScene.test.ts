@@ -148,8 +148,8 @@ describe('TitleScene', () => {
     }))
     const { scene, handleKeyDown } = setupScene()
 
-    expect(scene.getMenuItems()).toEqual(['RESTART', 'RESUME', 'HELP'])
-    expect(ALL_TITLE_MENU_ITEMS).toEqual(['RESTART', 'RESUME', 'HELP'])
+    expect(scene.getMenuItems()).toEqual(['NEW GAME', 'RESUME', 'HELP'])
+    expect(ALL_TITLE_MENU_ITEMS).toEqual(['NEW GAME', 'RESUME', 'HELP'])
     expect(scene.getSelectedIndex()).toBe(1)
     expect(scene.getSelectedChoice()).toBe('RESUME')
 
@@ -158,7 +158,7 @@ describe('TitleScene', () => {
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('RESUME')
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    expect(scene.getSelectedChoice()).toBe('RESTART')
+    expect(scene.getSelectedChoice()).toBe('NEW GAME')
   })
 
   it('restarts fresh or resumes based on the confirmed title choice', () => {
@@ -173,11 +173,11 @@ describe('TitleScene', () => {
 
       ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    expect(scene.getSelectedChoice()).toBe('RESTART')
+    expect(scene.getSelectedChoice()).toBe('NEW GAME')
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.isInRestartConfirm()).toBe(true)
     expect(scene.getConfirmChoice()).toBe('NO')
-    expect(scene.getConfirmQuestionText()).toBe('RESTART FROM THE\nBEGINNING?')
+    expect(scene.getConfirmQuestionText()).toBe('START A NEW GAME\nFROM THE BEGINNING?')
     handleKeyDown({ key: 'ArrowLeft', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getConfirmChoice()).toBe('YES')
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -202,7 +202,7 @@ describe('TitleScene', () => {
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
 
     expect(scene.isInConfirm()).toBe(false)
-    expect(scene.getSelectedChoice()).toBe('RESTART')
+    expect(scene.getSelectedChoice()).toBe('NEW GAME')
     expect(scene.scene.start).not.toHaveBeenCalled()
   })
 

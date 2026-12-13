@@ -44,6 +44,15 @@ function runFor(session: GameSession, ms: number): void {
 }
 
 describe('player movement', () => {
+  it('reports whether a movement key is held', () => {
+    const session = newSession()
+    expect(session.isMoveInputHeld()).toBe(false)
+    session.keyDown('d')
+    expect(session.isMoveInputHeld()).toBe(true)
+    session.keyUp('d')
+    expect(session.isMoveInputHeld()).toBe(false)
+  })
+
   it('accelerates up to max speed while a movement key is held', () => {
     const session = newSession()
     const maxSpeed = playerMaxSpeed(session)

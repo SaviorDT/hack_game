@@ -85,6 +85,12 @@ export class GameSession {
     }
   }
 
+  /** True while a movement key is held (in Command Mode, the latched move still counts). */
+  isMoveInputHeld(): boolean {
+    const { x, y } = this.dependencies.inputMode.moveVector()
+    return x !== 0 || y !== 0
+  }
+
   releaseAllKeys(): void {
     this.dependencies.inputMode.releaseAll()
   }

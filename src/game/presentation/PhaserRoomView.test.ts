@@ -10,6 +10,8 @@ import {
   PLAYER_DEAD_TEXTURE_KEY,
   PLAYER_DEATH_DURATION_MS,
   PLAYER_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_TEXTURE_KEY,
+  PLAYER_EXECUTE_POSE_TEXTURE_KEY,
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
@@ -21,6 +23,7 @@ import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
 import { CombatService } from '../domain/CombatService.ts'
 import { NAME_TAG_FULL_HEALTH_COLOR, NAME_TAG_LOW_HEALTH_COLOR, TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
+import { EXECUTE_POSE_DURATION_MS } from './ExecutePose.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 
 interface MockText {
@@ -268,6 +271,50 @@ describe('PhaserRoomView', () => {
     expect([guardImg.displayWidth, guardImg.displayHeight]).toEqual(guardSize)
     expect([archImg.displayWidth, archImg.displayHeight]).toEqual(archSize)
     expect([bossImg.displayWidth, bossImg.displayHeight]).toEqual(bossSize)
+  })
+
+  it('shows the hacker command pose only while in command mode, without resizing', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const player = state.worldObjects.find(o => o.metadata.role === 'player')!
+    const image = images[state.worldObjects.indexOf(player)]
+    const dimensions = [image.displayWidth, image.displayHeight]
+
+    view.update(state, undefined, 0, 'command')
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
+    expect([image.displayWidth, image.displayHeight]).toEqual(dimensions)
+
+    const guard = state.worldObjects.find(o => o.id === 'guard_a')!
+    expect(images[state.worldObjects.indexOf(guard)].texture.key).not.toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
+
+    view.update(state, undefined, 0, 'movement')
+    expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
+  })
+
+  it('shows the execute pose after a command until it times out or is canceled, below the command pose', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const player = state.worldObjects.find(o => o.metadata.role === 'player')!
+    const image = images[state.worldObjects.indexOf(player)]
+
+    view.playExecutePose()
+    view.update(state, undefined, 16, 'movement')
+    expect(image.texture.key).toBe(PLAYER_EXECUTE_POSE_TEXTURE_KEY)
+
+    view.update(state, undefined, 0, 'command')
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
+
+    view.update(state, undefined, EXECUTE_POSE_DURATION_MS, 'movement')
+    expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
+
+    view.playExecutePose()
+    view.cancelExecutePose()
+    view.update(state, undefined, 16, 'movement')
+    expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
   })
 
   it('cycles walking poses during movement and restores idle when stationary without resizing', () => {

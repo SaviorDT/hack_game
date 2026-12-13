@@ -345,6 +345,30 @@ describe('GameScene key handling', () => {
     expect(result).toBe(true)
   })
 
+  it('plays the execute pose after a successful command and cancels it on input', () => {
+    const { scene, session, handleKeyDown } = setupScene()
+    const roomView = (scene as unknown as { roomView: { playExecutePose: () => void; cancelExecutePose: () => void } }).roomView
+    const play = vi.spyOn(roomView, 'playExecutePose')
+    const cancel = vi.spyOn(roomView, 'cancelExecutePose')
+    const submitAndShow = (scene as unknown as { submitAndShow: (raw: string) => unknown }).submitAndShow.bind(scene)
+
+    const submit = vi.spyOn(session, 'submitCommand')
+    submit.mockReturnValueOnce({ status: 'rejected', feedback: { kind: 'popup', text: 'no' } } as never)
+    submitAndShow('nope')
+    expect(play).not.toHaveBeenCalled()
+    submit.mockReturnValueOnce({ status: 'success', feedback: [] } as never)
+    submitAndShow('ls')
+    expect(play).toHaveBeenCalledTimes(1)
+
+    handleKeyDown({ key: 'd', repeat: false, preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    expect(cancel).toHaveBeenCalled()
+
+    cancel.mockClear()
+    session.keyDown('d')
+    scene.update(0, 16)
+    expect(cancel).toHaveBeenCalled()
+  })
+
   it('exits command mode when Shift is released if entered by Shift with empty draft', () => {
     const { scene, session, mockInlineCommandInputView, handleKeyDown, handleKeyUp } = setupScene()
     handleKeyDown({

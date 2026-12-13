@@ -20,6 +20,9 @@ import {
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
 import playerDeadImageUrl from '../../assets/game/characters/player/dead.png'
+import playerCommandPoseUrl from '../../assets/game/characters/player/command-pose.png'
+import playerExecutePoseUrl from '../../assets/game/characters/player/execute-pose.png'
+import { ExecutePose } from './ExecutePose.ts'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
 import guardStepB from '../../assets/game/characters/guard/step-b.png'
 import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
@@ -63,6 +66,10 @@ export {
 }
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'
+/** The hacker strikes this pose while the command prompt is open. */
+export const PLAYER_COMMAND_POSE_TEXTURE_KEY = 'player-command-pose'
+/** The hacker swings the hand down into this pose after a command runs. */
+export const PLAYER_EXECUTE_POSE_TEXTURE_KEY = 'player-execute-pose'
 export const GUARD_TEXTURE_KEY = 'guard-idle'
 export const DAGGER_TEXTURE_KEY = 'dagger'
 export const BOULDER_TEXTURE_KEY = 'boulder'
@@ -88,6 +95,8 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   'player-step-a': playerStepA,
   'player-step-b': playerStepB,
   [PLAYER_DEAD_TEXTURE_KEY]: playerDeadImageUrl,
+  [PLAYER_COMMAND_POSE_TEXTURE_KEY]: playerCommandPoseUrl,
+  [PLAYER_EXECUTE_POSE_TEXTURE_KEY]: playerExecutePoseUrl,
   'guard-step-a': guardStepA,
   'guard-step-b': guardStepB,
   [PLAYER_TEXTURE_KEY]: playerImageUrl,
@@ -173,6 +182,7 @@ export class PhaserRoomView {
   private wallRoomId: string | null | undefined
   private scene: Phaser.Scene | undefined
   private readonly combatFeedback = new CombatFeedback()
+  private readonly executePose = new ExecutePose()
   private combatParticles: Phaser.GameObjects.Graphics | undefined
 
   mount(scene: Phaser.Scene, state: WorldState, showRoomTitle = (scene.scene?.key === 'game')): void {
@@ -232,6 +242,15 @@ export class PhaserRoomView {
     this.update(state)
   }
 
+  /** Shows the execute pose after a command runs; `cancelExecutePose` ends it early. */
+  playExecutePose(): void {
+    this.executePose.play()
+  }
+
+  cancelExecutePose(): void {
+    this.executePose.cancel()
+  }
+
   isGameOverReady(state: WorldState): boolean {
     return this.combatFeedback.isGameOverReady(state)
   }
@@ -243,6 +262,7 @@ export class PhaserRoomView {
     inputMode: InputMode = 'movement',
   ): void {
     this.combatFeedback.update(state, endedDeltaMs)
+    this.executePose.update(endedDeltaMs)
     const playerDeathView = this.combatFeedback.getPlayerDeathView()
     for (const shake of this.combatFeedback.consumeCameraShakes()) {
       if (shake.roomId === state.currentRoomId) {
@@ -396,6 +416,10 @@ export class PhaserRoomView {
           ? (playerDeathView.textureKey ?? PLAYER_TEXTURE_KEY)
           : isDyingEnemy
             ? GUARD_TEXTURE_KEY
+            : role === 'player' && inputMode === 'command'
+              ? PLAYER_COMMAND_POSE_TEXTURE_KEY
+            : role === 'player' && this.executePose.active
+              ? PLAYER_EXECUTE_POSE_TEXTURE_KEY
             : isGuardOrBoss && objectState.preAttacking === true
               ? 'guard-pre-attack'
               : isGuardOrBoss && attackAge !== undefined

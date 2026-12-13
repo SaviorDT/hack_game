@@ -303,6 +303,7 @@ export class GameScene extends Phaser.Scene {
             }
         }
 
+        if (this.session.isMoveInputHeld()) this.roomView.cancelExecutePose()
         this.roomView.update(
             worldState,
             (objectId) => this.session.getRenderPosition(objectId),
@@ -483,6 +484,7 @@ export class GameScene extends Phaser.Scene {
         }
 
         if (this.session.inputMode === 'movement') {
+            this.roomView.cancelExecutePose()
             const unlocks = getTutorialFeatureUnlocks(
                 this.session.getWorldState().currentRoomId,
                 this.savedTutorialRoomId,
@@ -645,6 +647,7 @@ export class GameScene extends Phaser.Scene {
         const result = this.session.submitCommand(rawText, { mouse: this.mousePoint })
         this.commandLog.record(rawText, result)
         this.commandLogView.render(this.commandLog.entries)
+        if (result.status === 'success') this.roomView.playExecutePose()
         if (result.status === 'rejected' && this.playerPosition) {
             this.errorFloatView.spawn(result.feedback.text, this.playerPosition.x, this.playerPosition.y)
         }
@@ -692,6 +695,7 @@ export class GameScene extends Phaser.Scene {
 
     private openCommandInput(byShift: boolean): void {
         this.session.enterCommandMode()
+        this.roomView.cancelExecutePose()
         this.glitchView.setMode('command')
         this.inlineCommandInputView?.setVisible(true)
         this.enteredByShift = byShift

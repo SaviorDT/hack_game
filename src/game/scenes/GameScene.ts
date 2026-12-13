@@ -456,7 +456,7 @@ export class GameScene extends Phaser.Scene {
                 return false
             }
 
-            if (key === 'enter') {
+            if (key === 'enter' || key === 'tab') {
                 event.preventDefault()
                 if (unlocks.commandInput && enterOpensCommandInput(this.commandTypingMode) && !event.repeat) {
                     this.openCommandInput(false)

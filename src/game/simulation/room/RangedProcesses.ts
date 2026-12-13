@@ -1,7 +1,6 @@
 import { ARCHER_CONFIG } from '../../content/archerConstants.ts'
 import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
-import { isHostileRole } from '../../domain/CharacterState.ts'
 import { colliderTagsOf } from '../../domain/ColliderTag.ts'
 import { ShapeCollisionWorld, boxFromState, type Box } from '../../domain/CollisionWorld.ts'
 import { applyDamage } from '../../domain/Damage.ts'
@@ -261,13 +260,14 @@ export class ArrowFlightProcess implements WorldObjectProcess {
 
   /**
    * A Character or Obstacle under the tip stops the arrow, except the one it passes through and, while an archer's
-   * arrow has not been thrown by the player, every Hostile: archers do not shoot each other or their guards.
+   * arrow has not been thrown by the player, every other archer: a line of archers does not shoot itself. Guards in
+   * the way are hit.
    */
   private blocks(context: ProcessTickContext, arrow: ArrowState, other: WorldObject, tip: Box): boolean {
     if (other === context.worldObject || other.id === arrow.shooterId) {
       return false
     }
-    if (!arrow.redirected && isHostileRole(other.metadata.role)) {
+    if (!arrow.redirected && other.metadata.kind === 'archer') {
       return false
     }
     const target = stateOf<TargetState>(other)

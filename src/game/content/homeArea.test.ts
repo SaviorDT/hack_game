@@ -13,7 +13,7 @@ const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], ri
 const memoryStorage = { getItem: () => null, setItem: () => undefined } as unknown as Storage
 const EXIT = ROOM_LAYOUT.exit
 
-type Body = { x: number; y: number; vx?: number; alive?: boolean; health?: number; maxHealth?: number; equippedBy?: string | null }
+type Body = { x: number; y: number; vx?: number; alive?: boolean; health?: number; maxHealth?: number; equippedBy?: string | null; passive?: boolean }
 
 /** The full game, with the player moved to the start of `roomId`. */
 function gameIn(roomId: string): GameSession {
@@ -167,6 +167,20 @@ describe('home area', () => {
     expect(body(session, 'player').health).toBe(before)
     walk(session, { x: 1700, y: 520 }, { x: EXIT.x, y: EXIT.y })
     expect(session.getWorldState().currentRoomId).toBe('swarm')
+  })
+
+  it('gate: the archer\'s arrows still hurt a guard in their way', () => {
+    const session = gameIn(HOME_AREA_IDS.gate)
+    const archer = body(session, 'gatearcher')
+    const guard = body(session, 'gateguard')
+    guard.passive = true
+    body(session, 'gateguard_b').passive = true
+    // The guard stands between the archer and the player, on the archer's line of fire.
+    Object.assign(body(session, 'player'), { x: archer.x - 700, y: archer.y + 300 })
+    Object.assign(guard, { x: archer.x - 300, y: archer.y + 300 * (300 / 700) })
+    runFor(session, 2500)
+    expect(body(session, 'gateguard').health!).toBeLessThan(60)
+    expect(body(session, 'player').health).toBe(100)
   })
 
   it('keeps arrows that are not flying out of tab completion and acc', () => {

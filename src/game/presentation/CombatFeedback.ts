@@ -39,6 +39,11 @@ export const PLAYER_DEATH_DURATION_MS = DAMAGE_KNOCKBACK_DURATION_MS + PLAYER_DE
 
 const GOLDEN_ANGLE = 2.39996323
 const DEATH_COLLISION = new ShapeCollisionWorld()
+const WEAPON_SHATTER_PALETTE = [0xe8f1f5, 0xa7bcc6, 0x6f8590, 0xd4a84f] as const
+const WEAPON_SHATTER_COUNT = 10
+const WEAPON_SHATTER_DURATION_MS = 420
+const WEAPON_SHATTER_SPEED_MIN = 90
+const WEAPON_SHATTER_SPEED_MAX = 230
 
 export interface BloodBurst {
   x: number
@@ -235,6 +240,17 @@ export class CombatFeedback {
 
   private observeWorldObjects(state: WorldState): void {
     for (const object of state.worldObjects) {
+      if (object.metadata.role === 'weapon') {
+        const data = object.state as unknown as CharacterCombatState
+        const alive = data.alive !== false
+        const last = this.seen.get(object.id)
+        if (last && last.alive && !alive && object.roomId === state.currentRoomId) {
+          this.spawnWeaponShatterParticles(object.roomId, data)
+        }
+        this.seen.set(object.id, { attack: 0, damage: 0, alive })
+        continue
+      }
+
       if (
         object.metadata.role !== 'player' &&
         object.metadata.role !== 'guard' &&
@@ -322,6 +338,27 @@ export class CombatFeedback {
         direction: idx % 2 === 0 ? -1 : 1,
         roomId: death.roomId,
         ageMs: 0,
+      })
+    }
+  }
+
+  private spawnWeaponShatterParticles(roomId: string, data: CharacterCombatState): void {
+    const x = typeof data.x === 'number' ? data.x : 0
+    const y = typeof data.y === 'number' ? data.y : 0
+    const speedSpan = WEAPON_SHATTER_SPEED_MAX - WEAPON_SHATTER_SPEED_MIN
+    for (let i = 0; i < WEAPON_SHATTER_COUNT; i++) {
+      const angle = i * GOLDEN_ANGLE
+      const speed = WEAPON_SHATTER_SPEED_MIN + (((i * 43) % 100) / 100) * speedSpan
+      this.shatterParticles.push({
+        x: x + Math.cos(angle) * 10,
+        y: y + Math.sin(angle) * 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 45,
+        size: i % 3 === 0 ? 6 : 4,
+        color: WEAPON_SHATTER_PALETTE[i % WEAPON_SHATTER_PALETTE.length],
+        roomId,
+        ageMs: 0,
+        durationMs: WEAPON_SHATTER_DURATION_MS,
       })
     }
   }

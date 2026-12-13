@@ -22,9 +22,11 @@ import { WORLD_VIEW_OFFSET_Y } from './worldViewLayout.ts'
 import { fadeOut, scrollTransition } from './uiTransitions.ts'
 
 const BANNER_LEFT = 120
+const BANNER_CENTER_X = 960
 /** The banner overlays the top of the room, so it sits as far below the screen top as the world view does. */
 const BANNER_TOP = 96 + WORLD_VIEW_OFFSET_Y
 const BANNER_WIDTH = 1680
+const MIN_BANNER_WIDTH = 340
 const BANNER_HEIGHT = 92
 const BANNER_PADDING_X = 30
 const HINT_TEXT_X = BANNER_LEFT + BANNER_PADDING_X
@@ -34,8 +36,17 @@ const TUTORIAL_ATTACK_PROMPT = '<J> Attack'
 type TutorialPromptStage = 'move' | 'attack' | 'complete' | null
 type HintBanner = TutorialPromptBanner
 
+function sizeHintBanner(banner: HintBanner, value: string): void {
+  banner.text.setText(value)
+  const measuredWidth = typeof banner.text.width === 'number' ? Math.ceil(banner.text.width) : 0
+  const width = Math.max(MIN_BANNER_WIDTH, Math.min(BANNER_WIDTH, measuredWidth + BANNER_PADDING_X * 2))
+  const height = Math.max(BANNER_HEIGHT, (banner.text.height || 0) + 30)
+  banner.panel.setSize(width, height)
+  banner.text.setPosition(BANNER_CENTER_X - width / 2 + BANNER_PADDING_X, BANNER_TOP + height / 2)
+}
+
 function createHintBanner(scene: Phaser.Scene, initialText: string): HintBanner {
-  const panel = scene.add.rectangle(960, BANNER_TOP, BANNER_WIDTH, BANNER_HEIGHT, PANEL_BG, PANEL_BG_ALPHA)
+  const panel = scene.add.rectangle(BANNER_CENTER_X, BANNER_TOP, BANNER_WIDTH, BANNER_HEIGHT, PANEL_BG, PANEL_BG_ALPHA)
     .setOrigin(0.5, 0).setStrokeStyle(PANEL_BORDER_WIDTH, PANEL_BORDER)
   const text = scene.add.text(HINT_TEXT_X, BANNER_TOP + BANNER_HEIGHT / 2, initialText, {
     fontFamily: TERMINAL_FONT,
@@ -46,7 +57,9 @@ function createHintBanner(scene: Phaser.Scene, initialText: string): HintBanner 
   const textContainer = scene.add.container(0, 0)
   textContainer.add(text)
   container.add([panel, textContainer])
-  return { container, textContainer, panel, text }
+  const banner: HintBanner = { container, textContainer, panel, text }
+  if (initialText) sizeHintBanner(banner, initialText)
+  return banner
 }
 /** Main-game chrome. World coordinates and editor layouts remain independent. */
 export class PhaserGameHud {
@@ -166,10 +179,7 @@ export class PhaserGameHud {
     this.clearTypingTimer()
 
     if (hint) {
-      this.hintBanner.text.setText(hint)
-      const bannerHeight = Math.max(92, this.hintBanner.text.height + 30)
-      this.hintBanner.panel.setSize(BANNER_WIDTH, bannerHeight)
-      this.hintBanner.text.setPosition(HINT_TEXT_X, BANNER_TOP + bannerHeight / 2)
+      sizeHintBanner(this.hintBanner, hint)
       this.hintBanner.container.setVisible(true)
       this.hintBanner.panel.setVisible(true)
       this.hintBanner.text.setVisible(true)
@@ -304,8 +314,19 @@ export class PhaserGameHud {
     this.popupMaskGraphics.destroy()
   }
 
+  private bannerForText(text: Phaser.GameObjects.Text): HintBanner | undefined {
+    if (text === this.hintBanner.text) return this.hintBanner
+    if (text === this.movePromptBanner.text) return this.movePromptBanner
+    if (text === this.attackPromptBanner.text) return this.attackPromptBanner
+    return undefined
+  }
+
   private typeText(text: Phaser.GameObjects.Text, value: string): void {
     this.clearTypingTimer()
+    const banner = this.bannerForText(text)
+    if (banner && value) {
+      sizeHintBanner(banner, value)
+    }
     text.setText('')
     if (!value) return
     if (!this.scene.time?.addEvent) {

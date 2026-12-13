@@ -714,7 +714,14 @@ export class PhaserRoomView {
       let label = this.doorLabels[index]
       if (!label && this.scene) {
         label = this.scene.add
-          .text(x, y + 100, '', { fontFamily: '"Press Start 2P", monospace', fontSize: 16, color: TEXT_COLOR, align: 'center' })
+          .text(x, y + 100, '', {
+            fontFamily: '"Press Start 2P", monospace',
+            fontSize: 16,
+            color: TEXT_COLOR,
+            align: 'center',
+            stroke: '#000000',
+            strokeThickness: 3,
+          })
           .setOrigin(0.5, 0)
           .setDepth(2)
         this.doorLabels[index] = label

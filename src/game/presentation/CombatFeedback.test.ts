@@ -340,4 +340,19 @@ describe('CombatFeedback', () => {
     expect(lethalShakes).toHaveLength(1)
     expect(lethalShakes[0].intensity).toBe(HIT_CAMERA_SHAKE_CONFIG.playerHit.intensity)
   })
+
+  it('spawns metallic shatter particles when a weapon is destroyed in the current room', () => {
+    const { state, feedback } = setup()
+    const dagger = state.worldObjects.find((o) => o.metadata.role === 'weapon')!
+    const daggerState = dagger.state as { alive?: boolean }
+
+    expect(feedback.shatterParticles).toHaveLength(0)
+
+    daggerState.alive = false
+    state.simulationTick += 1
+    feedback.update(state)
+
+    expect(feedback.shatterParticles.length).toBeGreaterThan(0)
+    expect(feedback.shatterParticles.every((p) => p.roomId === state.currentRoomId)).toBe(true)
+  })
 })

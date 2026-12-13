@@ -280,7 +280,8 @@ describe('PhaserGameHud', () => {
 
     expect(hintPanel.visible).toBe(true)
     expect(hintText.visible).toBe(true)
-    expect(hintText.setPosition).toHaveBeenCalledWith(150, expect.any(Number))
+    expect(hintPanel.width).toBeLessThan(1680)
+    expect(hintText.setPosition).toHaveBeenCalledWith(960 - hintPanel.width / 2 + 30, expect.any(Number))
     expect(time.addEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         delay: TYPING_SPEED_MS,

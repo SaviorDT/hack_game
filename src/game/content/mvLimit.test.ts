@@ -55,7 +55,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(dagger.x).toBeLessThan(boulder.x)
   })
 
-  it('keeps a dagger intact when acc to $mouse arrives with no collision', () => {
+  it('destroys a dagger when its acc to $mouse arrives with no collision', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = 400
@@ -65,12 +65,11 @@ describe('Weapon destruction and Mv Limit in play', () => {
     runFor(session, 40)
     expect(dagger.destroyed).toBeUndefined()
     runFor(session, 2000)
-    expect(dagger.destroyed).toBeUndefined()
-    expect(dagger.alive).not.toBe(false)
+    expect(dagger.destroyed).toBe(true)
     expect(Math.hypot(dagger.x - target.x, dagger.y - target.y)).toBeLessThan(20)
   })
 
-  it('flies out of the room to $mouse without destroying the dagger', () => {
+  it('flies out of the room to $mouse and breaks on arrival', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = ROOM_LAYOUT.right - 200
@@ -78,10 +77,10 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(session.submitCommand('acc dagger $mouse', { mouse: { x: ROOM_LAYOUT.right + 400, y: 600 } }).status).toBe('success')
     runFor(session, 2000)
     expect(dagger.x).toBeGreaterThan(ROOM_LAYOUT.right)
-    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.destroyed).toBe(true)
   })
 
-  it('passes through player and non-target enemies without destroying the dagger', () => {
+  it('passes through player and non-target enemies, breaking only on arrival', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     const player = body(session, WORLD_OBJECT_IDS.player)
@@ -97,9 +96,8 @@ describe('Weapon destruction and Mv Limit in play', () => {
 
     runFor(session, 2000)
 
-    expect(dagger.destroyed).toBeUndefined()
-    expect(dagger.alive).not.toBe(false)
-    expect(dagger.x).toBeGreaterThan(guard.x)
+    expect(dagger.x).toBeGreaterThan(900)
+    expect(dagger.destroyed).toBe(true)
   })
 
   it('destroys an acc-thrown dagger when it hits a wall', () => {
@@ -118,7 +116,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(dagger.alive).toBe(false)
   })
 
-  it('passes over floor-tagged objects (pressure plates) without destroying the dagger', () => {
+  it('passes over floor-tagged objects (pressure plates), breaking only on arrival', () => {
     const state = createInitialWorldState()
     const roomIndex = state.rooms.findIndex((candidate) => candidate.id === state.currentRoomId)
     const room = state.rooms[roomIndex]
@@ -139,8 +137,8 @@ describe('Weapon destruction and Mv Limit in play', () => {
 
     runFor(session, 2000)
 
-    expect(dagger.destroyed).toBeUndefined()
-    expect(dagger.alive).not.toBe(false)
+    expect(dagger.x).toBeGreaterThan(880)
+    expect(dagger.destroyed).toBe(true)
   })
 
   it('does not destroy a resting (non-acc) dagger when an obstacle collides with it', () => {
@@ -159,7 +157,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(dagger.alive).not.toBe(false)
   })
 
-  it('stops the player holding a dagger that is destroyed when acc-ed to player', () => {
+  it('keeps a held dagger acc-ed to the player', () => {
     const session = newSession()
     const player = body(session, WORLD_OBJECT_IDS.player)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
@@ -171,22 +169,8 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(session.submitCommand('acc dagger hacker').status).toBe('success')
     runFor(session, 500)
 
-    expect(dagger.destroyed).toBe(true)
-    expect(player.weaponId).toBeNull()
-    expect(dagger.equippedBy).toBeNull()
-  })
-
-  it('keeps a dagger with no limit flying through any number of throws to $mouse', () => {
-    const session = newSession()
-    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
-    dagger.x = 400
-    dagger.y = 600
-    for (let i = 0; i < 3; i++) {
-      expect(session.submitCommand('acc dagger $mouse', { mouse: { x: 600 + i * 100, y: 600 } }).status).toBe('success')
-      runFor(session, 1000)
-    }
-    expect(dagger.destroyed).toBeUndefined()
-    expect(dagger.alive).not.toBe(false)
+    expect(dagger.destroyed).not.toBe(true)
+    expect(player.weaponId).toBe(WORLD_OBJECT_IDS.dagger)
   })
 
   it('does not let anyone pick up a destroyed dagger', () => {

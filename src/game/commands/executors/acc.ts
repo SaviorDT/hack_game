@@ -6,7 +6,7 @@ import type { CommandExecutor } from './base.ts'
 import type { CommandContext } from '../CommandContext.ts'
 import { isMouseTarget, MOUSE_TARGET } from '../CommandContext.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
-import { destroyWorldObject, isDestroyed, shouldDestroyThrownWeaponOnObject, spendMvLimit } from '../../domain/MvLimit.ts'
+import { destroyWorldObject, isDestroyed, shouldDestroyWeaponOnArrival, spendMvLimit } from '../../domain/MvLimit.ts'
 import { canBeThrown } from '../../domain/Throwable.ts'
 import { visibleExitsOf } from '../../domain/RoomTravel.ts'
 import { WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
@@ -116,7 +116,7 @@ export class AccCommandExecutor implements CommandExecutor {
         sourceState.vx = 0
         sourceState.vy = 0
         sourceState.thrown = null
-        if (targetObject && shouldDestroyThrownWeaponOnObject(sourceObject, targetObject, targetObject.id)) {
+        if (shouldDestroyWeaponOnArrival(sourceObject, targetObject)) {
           destroyWorldObject(state, sourceObject)
         }
       } else {

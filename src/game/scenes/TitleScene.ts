@@ -99,7 +99,8 @@ export class TitleScene extends Phaser.Scene {
     this.menuItems = this.hasSavedGame
       ? ALL_TITLE_MENU_ITEMS
       : TITLE_MENU_ITEMS
-    this.selectedIndex = this.hasSavedGame ? this.menuItems.indexOf('RESUME') : 0
+    // The first item, START or NEW GAME, is selected even with a save: RESUME is one step down.
+    this.selectedIndex = 0
     this.inHelp = false
     this.inSettings = false
     this.isTransitioning = false

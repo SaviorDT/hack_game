@@ -141,7 +141,7 @@ describe('TitleScene', () => {
     expect(TITLE_MENU_ITEMS).toEqual(['START', 'HELP'])
   })
 
-  it('shows and selects RESUME when a valid save exists', () => {
+  it('shows RESUME when a valid save exists, with NEW GAME selected', () => {
     titleStorage.setItem('hack-game.save', JSON.stringify({
       schemaVersion: SAVE_SCHEMA_VERSION,
       worldState: { currentRoomId: 'tutorial3' },
@@ -150,9 +150,11 @@ describe('TitleScene', () => {
 
     expect(scene.getMenuItems()).toEqual(['NEW GAME', 'RESUME', 'HELP'])
     expect(ALL_TITLE_MENU_ITEMS).toEqual(['NEW GAME', 'RESUME', 'HELP'])
-    expect(scene.getSelectedIndex()).toBe(1)
-    expect(scene.getSelectedChoice()).toBe('RESUME')
+    expect(scene.getSelectedIndex()).toBe(0)
+    expect(scene.getSelectedChoice()).toBe('NEW GAME')
 
+    handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    expect(scene.getSelectedChoice()).toBe('RESUME')
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')
     handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
@@ -168,6 +170,7 @@ describe('TitleScene', () => {
     }))
     const { scene, handleKeyDown } = setupScene()
 
+    handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.scene.start).toHaveBeenCalledWith('game', { resumeFromSave: true })
 
@@ -190,8 +193,7 @@ describe('TitleScene', () => {
       worldState: { currentRoomId: 'tutorial3' },
     }))
     const { scene, handleKeyDown } = setupScene()
-    handleKeyDown({ key: 'ArrowUp', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent) // NEW GAME is selected
 
     expect(scene.isInConfirm()).toBe(true)
     expect(scene.getConfirmChoice()).toBe('NO')

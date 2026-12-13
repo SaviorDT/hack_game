@@ -5,8 +5,9 @@ import { ROOM_OBJECTS, type RoomObjectConfig } from './room.ts'
 import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { ARENA_DEFINITION } from './arena.ts'
 import { WHEEL_DEFINITION } from './wheel.ts'
-import { FETCH_DEFINITION, PIERCE_DEFINITION } from './fetchAndPierce.ts'
+import { FETCH_DEFINITION, FETCH_PIERCE_IDS, PIERCE_DEFINITION } from './fetchAndPierce.ts'
 import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
+import { REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
 import { boulder, buildRooms, dagger, guard, ROOM_ENTRY, STANDS_FIRM, type RoomDefinition } from './roomPieces.ts'
@@ -52,11 +53,14 @@ function roomProgressIndex(roomId: string | null): number {
   return tutorialIndex < 0 ? TUTORIAL_ROOM_ORDER.length : tutorialIndex
 }
 
+/** tutorial3's hint: the runner is too fast to fight by walking, but Command Mode all but stops time. */
+export const TUTORIAL3_HINT = 'Hold SHIFT or press ENTER to type a command. Time almost stops while you type. Died? Press R.'
+
 export const TUTORIAL_ROOMS: RoomDefinition[] = [
   {
     id: TUTORIAL_ROOM_IDS.move,
     hint:
-      'Move with WASD. Walk over the dagger to pick it up, then attack with SPACE. ' +
+      'Move with WASD. Walk over the dagger to pick it up, then press J to stab. ' +
       'Defeat the training dummy to open the exit, then walk into it.',
     goal: 'Defeat the dummy, then walk into the exit.',
     objects: [
@@ -75,7 +79,6 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the guard. Try throwing the dagger with acc.',
     objects: [
       dagger('tutorial2dagger', 420, 600),
-      boulder('tutorial2boulder', 760, 300),
       guard('sentry', 1500, 420, { speed: 0, maxHealth: 30, strikeDamage: 100, mass: STANDS_FIRM }),
     ],
     exit: {
@@ -86,15 +89,15 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
   },
   {
     id: TUTORIAL_ROOM_IDS.slowTime,
-    hint: '<Hold 8,9,0> record command',
+    hint: TUTORIAL3_HINT,
     goal: 'Defeat the fast guard.',
     objects: [
       dagger('tutorial3dagger', 430, 600),
       guard('runner', 1550, 420, { speed: 380, maxHealth: 30, strikeDamage: 100 }),
     ],
     exit: {
-      targetRoomId: TUTORIAL_ROOM_IDS.mouseThrow,
-      label: TUTORIAL_ROOM_IDS.mouseThrow,
+      targetRoomId: FETCH_PIERCE_IDS.fetch,
+      label: FETCH_PIERCE_IDS.fetch,
       requires: { kind: 'defeat', objectIds: ['runner'] },
     },
   },
@@ -105,11 +108,13 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Get through to the far side.',
     walls: [wallFromEdges(880, 80, 940, 330), wallFromEdges(880, 470, 940, 700)],
     objects: [boulder('tutorial4boulder', 910, 400)],
-    exit: { targetRoomId: TUTORIAL_ROOM_IDS.selfThrow, label: TUTORIAL_ROOM_IDS.selfThrow },
+    exit: { targetRoomId: 'pierce', label: 'pierce' },
   },
   FETCH_DEFINITION,
   PIERCE_DEFINITION,
   WHEEL_DEFINITION,
+  SWARM_DEFINITION,
+  REFLECT_DEFINITION,
 ]
 
 export const ROOM_HINT =

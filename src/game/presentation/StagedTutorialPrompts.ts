@@ -6,6 +6,7 @@ import type { CommandTypingMode } from '../application/gameSettings.ts'
 import { POPUP_FADE_DURATION_MS } from './uiTheme.ts'
 import { fadeOut, scrollTransition } from './uiTransitions.ts'
 
+const TUTORIAL3_RECORD_PROMPT = '<Hold 8,9,0> record command'
 const TUTORIAL3_REPLAY_PROMPT = '<8,9,0> replay command'
 
 type TutorialRoomId = 'tutorial2' | 'tutorial3'
@@ -79,7 +80,7 @@ export class StagedTutorialPrompts {
       : getTutorial3Stage(context)
     const prompt = roomId === 'tutorial2'
       ? getTutorial2Prompt(stage, hint, typingMode, context.commandOpenedByShift === true)
-      : getTutorial3Prompt(stage, hint)
+      : getTutorial3Prompt(stage)
     if (stage === this.stage && prompt === this.prompt) return
     this.show(stage, prompt)
   }
@@ -208,8 +209,9 @@ function getTutorial2Prompt(
   }
 }
 
-function getTutorial3Prompt(stage: TutorialStage, commandHint: string): string {
-  return stage === 'execute-slot' ? TUTORIAL3_REPLAY_PROMPT : commandHint
+/** tutorial3's own hint is about Command Mode; with recorded commands on, its staged prompts teach those instead. */
+function getTutorial3Prompt(stage: TutorialStage): string {
+  return stage === 'execute-slot' ? TUTORIAL3_REPLAY_PROMPT : TUTORIAL3_RECORD_PROMPT
 }
 
 function getCommandEntryHint(mode: CommandTypingMode): string {

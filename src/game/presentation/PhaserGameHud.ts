@@ -145,12 +145,9 @@ export class PhaserGameHud {
     }
 
     this.resetTutorialPrompt()
-    if (room?.id === 'tutorial3' && tutorialContext.allowRecordedCommands === false) {
-      this.stagedTutorialPrompts.reset()
-      this.hideHintBanner()
-      return
-    }
-    if (room?.id === 'tutorial2' || room?.id === 'tutorial3') {
+    // Without recorded commands, tutorial3 shows its own hint (Command Mode slows time) like any other room.
+    const stagedTutorial3 = room?.id === 'tutorial3' && tutorialContext.allowRecordedCommands !== false
+    if (room?.id === 'tutorial2' || stagedTutorial3) {
       if (this.shownHintRoomId !== room.id) {
         this.clearTypingTimer()
         this.shownHintRoomId = room.id

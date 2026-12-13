@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
-import { createGameWorldState } from './tutorialRooms.ts'
+import { createGameWorldState, TUTORIAL_ROOM_IDS } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
 import { ROOM_LAYOUT } from './roomConstants.ts'
 import type { GameSession } from '../application/GameSession.ts'
@@ -165,10 +165,10 @@ describe('home area', () => {
     runFor(session, 3000)
     expect(body(session, 'player').health).toBe(before)
     walk(session, { x: 1700, y: 520 }, { x: EXIT.x, y: EXIT.y })
-    expect(session.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.gate)
+    expect(session.getWorldState().currentRoomId).toBe(TUTORIAL_ROOM_IDS.selfThrow)
   })
 
-  it('keeps arrows out of tab completion and acc', () => {
+  it('keeps arrows that are not flying out of tab completion and acc', () => {
     const session = gameIn(HOME_AREA_IDS.yard)
     expect(session.getCommandCompletionCandidates('acc yardarcher', 12).some((candidate) => candidate.includes('arrow'))).toBe(false)
     expect(session.submitCommand('acc yardarcherarrow1 hacker').status).toBe('rejected')

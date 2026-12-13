@@ -1,13 +1,17 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
-  "storage",
-  "yard",
-  "lane",
-  "gate",
+  "tutorial3",
   "fetch",
   "pierce",
   "wheel",
+  "storage",
+  "yard",
+  "lane",
+  "tutorial5",
+  "swarm",
+  "reflect",
+  "gate",
   "room",
   "arena",
 ]
@@ -15,250 +19,9 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
 export const UNUSED_ROOM_IDS: readonly string[] = [
   "unused_tut4",
   "tutorial4",
-  "tutorial3",
-  "tutorial5",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
-  "tutorial1": {
-    "id": "tutorial1",
-    "hint": "Move with WASD. Walk over the dagger to pick it up, then attack with SPACE. Defeat the training dummy to open the exit, then walk into it.",
-    "goal": "Defeat the dummy, then walk into the exit.",
-    "objects": [
-      {
-        "id": "player",
-        "role": "player",
-        "name": "hacker",
-        "x": 250,
-        "y": 420,
-        "displayWidth": 94,
-        "displayHeight": 94,
-        "scaleX": 0.53,
-        "scaleY": 0.53,
-        "speed": {
-          "acceleration": 40000,
-          "frictionAcceleration": 6000,
-          "turnaroundAcceleration": 6000,
-          "maxSpeed": 500,
-          "movementMode": "acceleration"
-        },
-        "maxHealth": 100,
-        "colliderWidth": 50,
-        "colliderHeight": 71
-      },
-      {
-        "id": "tutorial1dagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 640,
-        "y": 560,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "dummy",
-        "role": "enemy",
-        "name": "dummy",
-        "passive": true,
-        "x": 1250,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 60,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial2",
-      "label": "tutorial2",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "dummy"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "tutorial2": {
-    "id": "tutorial2",
-    "hint": "type: acc dagger guard",
-    "goal": "Defeat the guard. Try throwing the dagger with acc.",
-    "objects": [
-      {
-        "id": "tutorial2dagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 420,
-        "y": 600,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "tutorial2boulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 760,
-        "y": 300,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "sentry",
-        "role": "enemy",
-        "name": "guard",
-        "strikeDamage": 100,
-        "x": 1500,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 30,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "exit": {
-      "targetRoomId": "storage",
-      "label": "storage",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "sentry"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "tutorial3": {
-    "id": "tutorial3",
-    "hint": "<Hold 8,9,0> record command",
-    "goal": "Defeat the fast guard.",
-    "objects": [
-      {
-        "id": "tutorial3dagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "runner",
-        "role": "enemy",
-        "name": "guard",
-        "strikeDamage": 100,
-        "x": 1550,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 380,
-        "maxHealth": 30,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial4",
-      "label": "tutorial4",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "runner"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "tutorial4": {
-    "id": "tutorial4",
-    "hint": "move your mouse and type: acc boulder $mouse",
-    "goal": "Get through to the far side.",
-    "objects": [
-      {
-        "id": "tutorial4boulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 910,
-        "y": 400,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      }
-    ],
-    "walls": [
-      {
-        "x": 910,
-        "y": 205,
-        "width": 60,
-        "height": 250
-      },
-      {
-        "x": 910,
-        "y": 585,
-        "width": 60,
-        "height": 230
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial5",
-      "label": "tutorial5",
-      "endsGame": false
-    }
-  },
-  "tutorial5": {
-    "id": "tutorial5",
-    "hint": "You can throw yourself too. Try: acc hacker bl, then acc hacker storage",
-    "goal": "Throw yourself to the exit.",
-    "objects": [],
-    "exit": {
-      "targetRoomId": "storage",
-      "label": "storage",
-      "endsGame": false
-    }
-  },
   "storage": {
     "id": "storage",
     "goal": "The way on is shut tight.",
@@ -675,53 +438,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           ]
         }
       ],
-      "endsGame": false
-    }
-  },
-  "wheel": {
-    "id": "wheel",
-    "hint": "One throw won't be enough. Maybe you can make the dagger fly around with you?",
-    "goal": "Defeat the dummy, then walk into the exit.",
-    "objects": [
-      {
-        "id": "wheeldagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 614,
-        "y": 611,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "dummy2",
-        "role": "object",
-        "name": "dummy",
-        "kind": "dummy",
-        "x": 1490,
-        "y": 365,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "maxHealth": 200,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      }
-    ],
-    "exit": {
-      "targetRoomId": "room",
-      "label": "room",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "dummy2"
-        ]
-      },
       "endsGame": false
     }
   },

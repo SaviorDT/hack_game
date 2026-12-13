@@ -41,7 +41,7 @@ A hostile Character that stands still and shoots arrows at the Player Character.
 _Avoid_: Ranged guard
 
 **Arrow**:
-A projectile shot by an Archer that stops at the first Wall, Obstacle or Character it reaches and hurts a Character it hits. The player cannot list or name arrows.
+A projectile shot by an Archer that stops at the first Wall, Obstacle or Character it reaches and hurts a Character it hits. While it flies it is named like `arrow2`, so the player can list it and name it as the source of `acc`, which sends it at a new target; it then passes through the Player Character instead of its Archer. A landed arrow cannot be named.
 _Avoid_: Bullet
 
 **Blade**:
@@ -49,7 +49,7 @@ A projectile a Boss launches. It is named like `dagger3` or `shiv7`, so the play
 _Avoid_: Dagger (that is the Weapon the player picks up), Knife, Arrow (an Archer's projectile)
 
 **Tutorial Room**:
-One of the first Rooms played (tutorial1 to tutorial5), each teaching one mechanic. Most have a Locked Exit until the player has used it.
+One of the Rooms before the arena that teaches one mechanic (tutorial1 to tutorial5, fetch, pierce, wheel, swarm and reflect). Most have a Locked Exit until the player has used it.
 _Avoid_: Level, demo (when referring to these rooms in the game)
 
 **World Object**:

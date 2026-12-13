@@ -88,8 +88,10 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 165, offsetSec: 0.1, durationSec: 0.12, gain: 0.44 },
     ],
   },
+  // Mechanical keyboard rather than a beep: a noise snap over a low "thock".
   keyType: {
-    tones: [{ wave: 'square', startHz: 1760, offsetSec: 0, durationSec: 0.014, gain: 0.18 }],
+    tones: [{ wave: 'triangle', startHz: 120, endHz: 90, offsetSec: 0, durationSec: 0.028, gain: 0.62 }],
+    noises: [{ offsetSec: 0, durationSec: 0.012, gain: 0.3 }],
   },
   keyComplete: {
     tones: [

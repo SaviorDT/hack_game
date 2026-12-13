@@ -53,6 +53,7 @@ function createFakeAudioContext(state: AudioContextState = 'running') {
     createBuffer: vi.fn((_channels: number, length: number) => ({
       getChannelData: () => new Float32Array(length),
     })),
+    createConvolver: vi.fn(() => ({ buffer: null, connect: vi.fn() })),
     createBufferSource: vi.fn(() => {
       const src = {
         buffer: null as AudioBuffer | null,
@@ -118,6 +119,18 @@ describe('SoundEngine', () => {
       expect(() => engine.play(id)).not.toThrow()
     }
     expect(fake.oscillators.length).toBeGreaterThanOrEqual(ids.length)
+  })
+
+  it('routes only typing cues through one shared reverb', () => {
+    const fake = createFakeAudioContext()
+    const engine = new SoundEngine(() => fake.ctx)
+
+    engine.play('uiMove')
+    expect(fake.ctx.createConvolver).not.toHaveBeenCalled()
+
+    engine.play('keyType')
+    engine.play('keyBackspace')
+    expect(fake.ctx.createConvolver).toHaveBeenCalledTimes(1)
   })
 
   it('deduplicates rapid duplicate combat cues within cooldown while allowing rapid typing cues', () => {

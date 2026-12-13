@@ -57,11 +57,18 @@ export interface SoundRecipe {
   readonly tones?: readonly ToneStep[]
   readonly noises?: readonly NoiseStep[]
   readonly crushes?: readonly CrushStep[]
+  /** Level of the signal sent to the shared reverb; omitted means dry. */
+  readonly reverbSend?: number
 }
 
 export const SOUND_MASTER_VOLUME = 0.22
 export const SOUND_ENV_FLOOR = 0.0001
 export const DEFAULT_SOUND_MUTED = false
+/** Length of the synthesized room tail. */
+export const REVERB_DURATION_SEC = 0.15
+/** How sharply the tail fades; higher sounds like a smaller, deader room. */
+export const REVERB_DECAY_POWER = 0.8
+const TYPING_REVERB_SEND = 0.9
 /** Minimum gap (seconds) between duplicate triggers of the same combat/event sound to prevent harsh stacking. */
 export const SOUND_COOLDOWN_SEC = 0.04
 /** Fractional pitch jitter (+/-) applied to high-frequency combat/impact cues for a less mechanical feel. */
@@ -132,13 +139,15 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
   },
   // Mechanical keyboard rather than a beep: a noise snap over a low "thock".
   keyType: {
-    tones: [{ wave: 'triangle', startHz: 120, endHz: 90, offsetSec: 0, durationSec: 0.028, gain: 0.62 }],
+    reverbSend: TYPING_REVERB_SEND,
+    tones: [{ wave: 'triangle', startHz: 400, endHz: 120, offsetSec: 0, durationSec: 0.04, gain: 0.62 }],
     noises: [{ offsetSec: 0, durationSec: 0.012, gain: 0.3 }],
   },
   // The `keyType` thock and snap, but sliding down in pitch with a second, softer
   // snap trailing it, so it reads as a character being pulled back out.
   keyBackspace: {
-    tones: [{ wave: 'triangle', startHz: 220, endHz: 25, offsetSec: 0, durationSec: 0.05, gain: 0.62 }],
+    reverbSend: TYPING_REVERB_SEND,
+    tones: [{ wave: 'triangle', startHz: 220, endHz: 25, offsetSec: 0, durationSec: 0.06, gain: 0.62 }],
     noises: [
       { offsetSec: 0, durationSec: 0.012, gain: 0.26 },
       { offsetSec: 0.022, durationSec: 0.018, gain: 0.14 },

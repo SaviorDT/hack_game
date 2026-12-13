@@ -2,6 +2,8 @@ import { loadSoundEnabled } from '../application/gameSettings.ts'
 import { renderCrushSamples } from './crushSynth.ts'
 import {
   DEFAULT_SOUND_MUTED,
+  REVERB_DECAY_POWER,
+  REVERB_DURATION_SEC,
   SOUND_COOLDOWN_EXEMPT_IDS,
   SOUND_COOLDOWN_SEC,
   SOUND_ENV_FLOOR,
@@ -40,6 +42,7 @@ function createDefaultAudioContext(): AudioContext | null {
 export class SoundEngine implements SoundPlayer {
   private context: AudioContext | null = null
   private noiseBuffer: AudioBuffer | null = null
+  private reverb: ConvolverNode | null = null
   private readonly lastPlayedAt = new Map<SoundId, number>()
   private muted = DEFAULT_SOUND_MUTED
   private masterVolume = SOUND_MASTER_VOLUME
@@ -69,19 +72,21 @@ export class SoundEngine implements SoundPlayer {
       ? 1 + (Math.random() * 2 - 1) * SOUND_PITCH_JITTER_RANGE
       : 1
 
+    const outputs = this.createOutputs(ctx, recipe.reverbSend)
+
     if (recipe.tones) {
       for (const step of recipe.tones) {
-        this.scheduleTone(ctx, step, now, pitchScale)
+        this.scheduleTone(ctx, step, now, pitchScale, outputs)
       }
     }
     if (recipe.noises) {
       for (const step of recipe.noises) {
-        this.scheduleNoise(ctx, step, now)
+        this.scheduleNoise(ctx, step, now, outputs)
       }
     }
     if (recipe.crushes) {
       for (const step of recipe.crushes) {
-        this.scheduleCrush(ctx, step, now)
+        this.scheduleCrush(ctx, step, now, outputs)
       }
     }
   }
@@ -113,7 +118,36 @@ export class SoundEngine implements SoundPlayer {
     return this.context
   }
 
-  private scheduleTone(ctx: AudioContext, step: ToneStep, baseTime: number, pitchScale: number): void {
+  /** The dry destination, plus a send into the reverb for recipes that ask for one. */
+  private createOutputs(ctx: AudioContext, reverbSend: number | undefined): readonly AudioNode[] {
+    const reverb = reverbSend ? this.getReverb(ctx) : null
+    if (!reverb) return [ctx.destination]
+    const send = ctx.createGain()
+    send.gain.value = reverbSend as number
+    send.connect(reverb)
+    return [ctx.destination, send]
+  }
+
+  private getReverb(ctx: AudioContext): ConvolverNode | null {
+    if (this.reverb) return this.reverb
+    if (typeof ctx.createConvolver !== 'function') return null
+    const sampleRate = ctx.sampleRate || 44100
+    const length = Math.max(1, Math.floor(sampleRate * REVERB_DURATION_SEC))
+    const impulse = ctx.createBuffer(2, length, sampleRate)
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel)
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** REVERB_DECAY_POWER
+      }
+    }
+    const convolver = ctx.createConvolver()
+    convolver.buffer = impulse
+    convolver.connect(ctx.destination)
+    this.reverb = convolver
+    return convolver
+  }
+
+  private scheduleTone(ctx: AudioContext, step: ToneStep, baseTime: number, pitchScale: number, outputs: readonly AudioNode[]): void {
     const start = baseTime + step.offsetSec
     const end = start + step.durationSec
     const osc = ctx.createOscillator()
@@ -131,26 +165,32 @@ export class SoundEngine implements SoundPlayer {
     gain.gain.exponentialRampToValueAtTime(SOUND_ENV_FLOOR, end)
 
     osc.connect(gain)
-    gain.connect(ctx.destination)
+    for (const output of outputs) gain.connect(output)
     osc.start(start)
     osc.stop(end + 0.005)
   }
 
-  private scheduleNoise(ctx: AudioContext, step: NoiseStep, baseTime: number): void {
+  private scheduleNoise(ctx: AudioContext, step: NoiseStep, baseTime: number, outputs: readonly AudioNode[]): void {
     const buffer = this.getNoiseBuffer(ctx)
-    if (buffer) this.scheduleBuffer(ctx, buffer, step, baseTime)
+    if (buffer) this.scheduleBuffer(ctx, buffer, step, baseTime, outputs)
   }
 
-  private scheduleCrush(ctx: AudioContext, step: CrushStep, baseTime: number): void {
+  private scheduleCrush(ctx: AudioContext, step: CrushStep, baseTime: number, outputs: readonly AudioNode[]): void {
     if (typeof ctx.createBuffer !== 'function') return
     const sampleRate = ctx.sampleRate || 44100
     const samples = renderCrushSamples(step, sampleRate)
     const buffer = ctx.createBuffer(1, samples.length, sampleRate)
     buffer.getChannelData(0).set(samples)
-    this.scheduleBuffer(ctx, buffer, step, baseTime)
+    this.scheduleBuffer(ctx, buffer, step, baseTime, outputs)
   }
 
-  private scheduleBuffer(ctx: AudioContext, buffer: AudioBuffer, step: NoiseStep, baseTime: number): void {
+  private scheduleBuffer(
+    ctx: AudioContext,
+    buffer: AudioBuffer,
+    step: NoiseStep,
+    baseTime: number,
+    outputs: readonly AudioNode[],
+  ): void {
     const start = baseTime + step.offsetSec
     const end = start + step.durationSec
     const source = ctx.createBufferSource()
@@ -162,7 +202,7 @@ export class SoundEngine implements SoundPlayer {
     gain.gain.exponentialRampToValueAtTime(SOUND_ENV_FLOOR, end)
 
     source.connect(gain)
-    gain.connect(ctx.destination)
+    for (const output of outputs) gain.connect(output)
     source.start(start)
     source.stop(end + 0.005)
   }

@@ -49,7 +49,7 @@ describe('tutorial rooms', () => {
   })
 
   it('starts the game in specified startingRoomId with the player placed there and nowhere else', () => {
-    for (const targetId of [HOME_AREA_IDS.storage, HOME_AREA_IDS.yard, HOME_AREA_IDS.gate, 'pierce', TUTORIAL_ROOM_IDS.throw]) {
+    for (const targetId of [HOME_AREA_IDS.storage, HOME_AREA_IDS.lane, HOME_AREA_IDS.gate, 'pierce', TUTORIAL_ROOM_IDS.throw]) {
       const state = createGameWorldState(ROOM_OBJECTS, targetId)
       expect(state.currentRoomId).toBe(targetId)
       const holders = state.rooms.filter((candidate) => candidate.objectIds.includes('player')).map((candidate) => candidate.id)
@@ -62,8 +62,8 @@ describe('tutorial rooms', () => {
   it('chains every room up to the arena, each Exit leading to the next', () => {
     const state = createGameWorldState()
     const order = [
-      TUTORIAL_ROOM_IDS.move, TUTORIAL_ROOM_IDS.throw, 'fetch', 'pierce', TUTORIAL_ROOM_IDS.selfThrow,
-      HOME_AREA_IDS.storage, HOME_AREA_IDS.yard, HOME_AREA_IDS.lane, 'swarm', 'reflect', HOME_AREA_IDS.gate, 'arena',
+      TUTORIAL_ROOM_IDS.move, TUTORIAL_ROOM_IDS.throw, 'fetch', 'pierce', HOME_AREA_IDS.storage, HOME_AREA_IDS.lane,
+      TUTORIAL_ROOM_IDS.selfThrow, 'swarm', 'reflect', HOME_AREA_IDS.gate, 'arena',
     ]
     order.slice(0, -1).forEach((roomId, index) => {
       expect(state.rooms.find((room) => room.id === roomId)?.exits[0].targetRoomId).toBe(order[index + 1])
@@ -110,13 +110,13 @@ describe('tutorial rooms', () => {
       expect(player(game).health).toBeLessThan(100)
     })
 
-    it('lets the player throw themself across unhurt, onto the Exit to storage', () => {
+    it('lets the player throw themself across unhurt, onto the Exit to swarm', () => {
       const game = session()
       runFor(game, 1500)
-      player(game).y = 365 // level with the doorways, where a player walking in from pierce arrives
+      player(game).y = 365 // level with the doorways, where a player walking in from lane arrives
       expect(game.submitCommand('acc hacker r').status).toBe('success')
       runFor(game, 2500)
-      expect(game.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.storage)
+      expect(game.getWorldState().currentRoomId).toBe('swarm')
       expect(player(game).health).toBe(100)
     })
   })

@@ -49,7 +49,7 @@ describe('wheel', () => {
     expect(getUnusedRoomIds()).toEqual(expect.arrayContaining([TUTORIAL_ROOM_IDS.flyAround, ROOM_IDS.main]))
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0]
-    expect(exitOf('pierce').targetRoomId).toBe(NEXT_ID)
+    expect(exitOf('pierce').targetRoomId).toBe('storage')
     expect(exitOf(ARENA_IDS.room)).toMatchObject({ targetRoomId: ROOM_IDS.end, endsGame: true })
     expect(state.rooms.some((room) => room.exits.some((exit) => exit.targetRoomId === TUTORIAL_ROOM_IDS.flyAround))).toBe(false)
   })

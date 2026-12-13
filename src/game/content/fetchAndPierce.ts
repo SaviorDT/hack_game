@@ -1,4 +1,4 @@
-import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
+import { HOME_AREA_IDS } from './homeArea.ts'
 import { boulder, dagger, plate, targetDummy, type RoomDefinition } from './roomPieces.ts'
 import { wallFromEdges } from '../domain/Room.ts'
 
@@ -47,8 +47,8 @@ export const PIERCE_DEFINITION: RoomDefinition = {
     dagger('piercedagger', 1600, 420),
   ],
   exit: {
-    targetRoomId: TUTORIAL_ROOM_IDS.selfThrow,
-    label: TUTORIAL_ROOM_IDS.selfThrow,
+    targetRoomId: HOME_AREA_IDS.storage,
+    label: HOME_AREA_IDS.storage,
     requires: { kind: 'defeat', objectIds: PIERCE_DUMMIES.map(({ id }) => id) },
   },
 }

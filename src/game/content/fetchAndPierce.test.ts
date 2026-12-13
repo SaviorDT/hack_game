@@ -3,6 +3,7 @@ import { createRoomSession } from './createRoomSession.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
+import { HOME_AREA_IDS } from './homeArea.ts'
 import {
   FETCH_BOULDER,
   FETCH_HINT,
@@ -52,12 +53,12 @@ function exitOpen(session: GameSession): boolean {
 }
 
 describe('fetch and pierce', () => {
-  it('come after tutorial2 and lead into tutorial5', () => {
+  it('come after tutorial2 and lead into storage', () => {
     const state = createGameWorldState()
     const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0].targetRoomId
     expect(exitOf(TUTORIAL_ROOM_IDS.throw)).toBe(FETCH_PIERCE_IDS.fetch)
     expect(exitOf(FETCH_PIERCE_IDS.fetch)).toBe(FETCH_PIERCE_IDS.pierce)
-    expect(exitOf(FETCH_PIERCE_IDS.pierce)).toBe(TUTORIAL_ROOM_IDS.selfThrow)
+    expect(exitOf(FETCH_PIERCE_IDS.pierce)).toBe(HOME_AREA_IDS.storage)
   })
 })
 

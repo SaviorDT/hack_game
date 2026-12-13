@@ -17,7 +17,8 @@ type Body = { x: number; y: number; vx?: number; alive?: boolean; health?: numbe
 
 /** The full game, with the player moved to the start of `roomId`. */
 function gameIn(roomId: string): GameSession {
-  const state: WorldState = createGameWorldState()
+  // Starting there builds the room even while it is out of the chain (yard is, for now).
+  const state: WorldState = createGameWorldState(undefined, roomId)
   const player = state.worldObjects.find((worldObject) => worldObject.id === 'player')!
   const target = state.rooms.find((room) => room.id === roomId)!
   state.rooms = state.rooms.map((room) =>
@@ -95,7 +96,7 @@ describe('home area', () => {
     expect(plateDown(session, 'storageplate')).toBe(true)
     expect(exitOpen(session)).toBe(true)
     walk(session, { x: EXIT.x, y: EXIT.y })
-    expect(session.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.yard)
+    expect(session.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.lane)
   })
 
   it('yard: the archer shoots and pillars stop arrows; a crate pushed up to the archer shields a spear', () => {
@@ -166,7 +167,7 @@ describe('home area', () => {
     runFor(session, 3000)
     expect(body(session, 'player').health).toBe(before)
     walk(session, { x: 1700, y: 520 }, { x: EXIT.x, y: EXIT.y })
-    expect(session.getWorldState().currentRoomId).toBe('swarm')
+    expect(session.getWorldState().currentRoomId).toBe('tutorial5')
   })
 
   it('gate: the archer\'s arrows still hurt a guard in their way', () => {

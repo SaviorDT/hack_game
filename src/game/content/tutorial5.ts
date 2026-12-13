@@ -1,6 +1,5 @@
 import { wallFromEdges } from '../domain/Room.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
-import { HOME_AREA_IDS } from './homeArea.ts'
 import { ARENA_PLATES } from './arena.ts'
 import { archer, plate, type RoomDefinition } from './roomPieces.ts'
 
@@ -42,5 +41,5 @@ export const TUTORIAL5_DEFINITION: RoomDefinition = {
     ...TUTORIAL5_PLATES.map(({ id, name, x, y }) => plate(id, x, y, name)),
     ...TUTORIAL5_ARCHERS.map(({ id, x, y }) => archer(id, x, y)),
   ],
-  exit: { targetRoomId: HOME_AREA_IDS.storage, label: HOME_AREA_IDS.storage },
+  exit: { targetRoomId: 'swarm', label: 'swarm' },
 }

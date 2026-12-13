@@ -15,6 +15,7 @@ import {
   PLAYER_COMMAND_POSE_START_TEXTURE_KEY,
   PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY,
   PLAYER_EXECUTE_POSE_TEXTURE_KEY,
+  PLAYER_ATTACK_POSE_TEXTURE_KEY,
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
   DEATH_CAMERA_SHAKE_CONFIG,
@@ -310,6 +311,36 @@ describe('PhaserRoomView', () => {
     expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
     view.update(state, undefined, 0, 'command', { sourceIds: ['dagger'], target: { x: 1, y: 2, objectId: 'guard_a' } })
     expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY)
+  })
+
+  it('shows the attack pose only while a held weapon swings, above the execute pose and below the command pose', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const player = state.worldObjects.find(o => o.metadata.role === 'player')!
+    const playerData = player.state as { attackSequence?: number }
+    const weapon = state.worldObjects.find(o => o.metadata.role === 'weapon')!.state as Record<string, unknown>
+    const image = images[state.worldObjects.indexOf(player)]
+    const size = [image.displayWidth, image.displayHeight]
+
+    playerData.attackSequence = (playerData.attackSequence ?? 0) + 1
+    view.update(state, undefined, 16, 'movement')
+    expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
+
+    view.playExecutePose()
+    Object.assign(weapon, { equippedBy: player.id, attackDurationMs: 100, attackElapsedMs: 0 })
+    view.update(state, undefined, 16, 'movement')
+    expect(image.texture.key).toBe(PLAYER_ATTACK_POSE_TEXTURE_KEY)
+    expect([image.displayWidth, image.displayHeight]).toEqual(size)
+
+    view.update(state, undefined, 0, 'command', EMPTY_ACC_PREVIEW)
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_START_TEXTURE_KEY)
+
+    view.cancelExecutePose()
+    Object.assign(weapon, { attackDurationMs: 0, attackElapsedMs: 0 })
+    view.update(state, undefined, 0, 'movement')
+    expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
   })
 
   it('shows the execute pose after a command until it times out or is canceled, below the command pose', () => {

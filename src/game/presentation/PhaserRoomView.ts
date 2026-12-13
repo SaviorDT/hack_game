@@ -30,6 +30,8 @@ import {
   commandPoseTextureKey,
 } from './CommandPose.ts'
 import playerExecutePoseUrl from '../../assets/game/characters/player/execute-pose.png'
+import playerAttackPoseUrl from '../../assets/game/characters/player/attack-pose.png'
+import { PLAYER_ATTACK_POSE_TEXTURE_KEY, isSwingingEquippedWeapon } from './AttackPose.ts'
 import { ExecutePose } from './ExecutePose.ts'
 import { EMPTY_ACC_PREVIEW, type AccPreview } from '../commands/accPreview.ts'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
@@ -83,6 +85,7 @@ export {
 }
 /** The hacker swings the hand down into this pose after a command runs. */
 export const PLAYER_EXECUTE_POSE_TEXTURE_KEY = 'player-execute-pose'
+export { PLAYER_ATTACK_POSE_TEXTURE_KEY }
 export const GUARD_TEXTURE_KEY = 'guard-idle'
 export const DAGGER_TEXTURE_KEY = 'dagger'
 export const BOULDER_TEXTURE_KEY = 'boulder'
@@ -112,6 +115,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   [PLAYER_COMMAND_POSE_TEXTURE_KEY]: playerCommandPoseUrl,
   [PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY]: playerCommandPoseChargedUrl,
   [PLAYER_EXECUTE_POSE_TEXTURE_KEY]: playerExecutePoseUrl,
+  [PLAYER_ATTACK_POSE_TEXTURE_KEY]: playerAttackPoseUrl,
   'guard-step-a': guardStepA,
   'guard-step-b': guardStepB,
   [PLAYER_TEXTURE_KEY]: playerImageUrl,
@@ -434,6 +438,8 @@ export class PhaserRoomView {
             ? GUARD_TEXTURE_KEY
             : role === 'player' && inputMode === 'command'
               ? commandPoseTextureKey(accPreview)
+            : role === 'player' && isSwingingEquippedWeapon(state, worldObject.id)
+              ? PLAYER_ATTACK_POSE_TEXTURE_KEY
             : role === 'player' && this.executePose.active
               ? PLAYER_EXECUTE_POSE_TEXTURE_KEY
             : isGuardOrBoss && objectState.preAttacking === true

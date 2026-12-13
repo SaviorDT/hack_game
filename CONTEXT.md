@@ -73,7 +73,7 @@ A Hostile that guards the Exit of the last Room and alternates between several a
 _Avoid_: Guard (a Guard has no attack pattern of its own), final enemy
 
 **Hostile**:
-A Character that opposes the Player Character, such as a Guard, an Archer or a Boss. A Hostile never attacks another Hostile in melee; its Arrows still hurt any Character they hit.
+A Character that opposes the Player Character, such as a Guard, an Archer or a Boss. A Hostile never attacks another Hostile, in melee or with Arrows: an Archer's Arrow passes through Hostiles until the player throws it.
 _Avoid_: Enemy (when referring to the glossary term), faction
 
 **Weapon**:

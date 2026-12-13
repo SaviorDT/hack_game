@@ -1,6 +1,7 @@
 import { ARCHER_CONFIG } from '../../content/archerConstants.ts'
 import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
+import { isHostileRole } from '../../domain/CharacterState.ts'
 import { colliderTagsOf } from '../../domain/ColliderTag.ts'
 import { ShapeCollisionWorld, boxFromState, type Box } from '../../domain/CollisionWorld.ts'
 import { applyDamage } from '../../domain/Damage.ts'
@@ -48,6 +49,9 @@ interface ArrowState {
 interface TargetState {
   x: number
   y: number
+  vx?: number
+  vy?: number
+  thrown?: unknown
   width: number
   height: number
   shape?: unknown
@@ -67,6 +71,22 @@ function inRoom(context: ProcessTickContext): WorldObject[] {
   return context.state.worldObjects.filter(
     (worldObject) => worldObject.roomId === context.state.currentRoomId && (room?.objectIds.includes(worldObject.id) ?? true),
   )
+}
+
+/**
+ * Where an archer aims: ahead of a walking player, by the player's velocity over the arrow's flight time (worked out
+ * twice, so the second guess uses the flight time to the first); at a player in a Throw, where they are now.
+ */
+export function aimPoint(archer: { x: number; y: number }, player: TargetState): { x: number; y: number } {
+  if (!ARCHER_CONFIG.leadsWalkingTarget || player.thrown) {
+    return { x: player.x, y: player.y }
+  }
+  let aim = { x: player.x, y: player.y }
+  for (let pass = 0; pass < 2; pass += 1) {
+    const flightSeconds = Math.hypot(aim.x - archer.x, aim.y - archer.y) / ARCHER_CONFIG.arrowSpeed
+    aim = { x: player.x + (player.vx ?? 0) * flightSeconds, y: player.y + (player.vy ?? 0) * flightSeconds }
+  }
+  return aim
 }
 
 /** An archer stands still and shoots at the Player Character whenever its bow is ready and the player is in range. */
@@ -122,9 +142,11 @@ export class ArcherProcess implements WorldObjectProcess {
     archer.preAttacking = false
     archer.preAttackRemainingMs = 0
 
-    // Loose the arrow from just in front of the archer, aimed at where the player is now.
-    const dirX = dx / distance
-    const dirY = dy / distance
+    // Loose the arrow from just in front of the archer, aimed at where the player will be (`aimPoint`).
+    const aim = aimPoint(archer, playerState)
+    const aimDistance = Math.hypot(aim.x - archer.x, aim.y - archer.y) || 1
+    const dirX = (aim.x - archer.x) / aimDistance
+    const dirY = (aim.y - archer.y) / aimDistance
     const arrowState = stateOf<ArrowState>(arrow)
     arrowState.x = archer.x + dirX * 40
     arrowState.y = archer.y + dirY * 40
@@ -237,9 +259,15 @@ export class ArrowFlightProcess implements WorldObjectProcess {
     return true
   }
 
-  /** A Character or Obstacle under the tip stops the arrow, except the one it passes through. */
+  /**
+   * A Character or Obstacle under the tip stops the arrow, except the one it passes through and, while an archer's
+   * arrow has not been thrown by the player, every Hostile: archers do not shoot each other or their guards.
+   */
   private blocks(context: ProcessTickContext, arrow: ArrowState, other: WorldObject, tip: Box): boolean {
     if (other === context.worldObject || other.id === arrow.shooterId) {
+      return false
+    }
+    if (!arrow.redirected && isHostileRole(other.metadata.role)) {
       return false
     }
     const target = stateOf<TargetState>(other)

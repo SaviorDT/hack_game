@@ -230,8 +230,7 @@ describe('PhaserGameHud', () => {
 
   function tutorial3WorldState(): WorldState {
     return {
-      // tutorial3's own hint is about Command Mode; the staged prompts bring their own text.
-      ...mockWorldState('tutorial3', 'Time almost stops while you type.'),
+      ...mockWorldState('tutorial3', '<Hold 8,9,0> record command'),
     } as unknown as WorldState
   }
 
@@ -384,17 +383,15 @@ describe('PhaserGameHud', () => {
     hud.destroy()
   })
 
-  it('shows the own hint of tutorial3 instead of the record prompts when allowRecordedCommands is false', () => {
-    const { mockScene, createdTexts, createdRects, timerCallbacks } = setupMockScene()
+  it('hides tutorial3 command record prompts and hint banner when allowRecordedCommands is false', () => {
+    const { mockScene, createdTexts, createdRects } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)
     const state = tutorial3WorldState()
-    const hint = 'Time almost stops while you type.'
 
     hud.update(state, 'movement', 'hold-shift', { allowRecordedCommands: false })
-    for (let index = 0; index < hint.length; index++) timerCallbacks[0]()
 
-    expect(createdRects[0].obj.visible).toBe(true)
-    expect(createdTexts[2].obj.text).toBe(hint)
+    expect(createdRects[0].obj.visible).toBe(false)
+    expect(createdTexts[2].obj.visible).toBe(false)
     expect(createdTexts[3].obj.text).toBe('<W A S D> Move')
     expect(createdTexts[4].obj.text).toBe('<J> Attack')
 

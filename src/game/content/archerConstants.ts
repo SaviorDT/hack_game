@@ -12,6 +12,11 @@ export const ARCHER_CONFIG = {
   rangePx: 1300,
   /** Arrow flight speed. */
   arrowSpeed: 1000,
+  /**
+   * Aim where a walking player will be when the arrow arrives, not where they are now. A player in a Throw (thrown
+   * by `acc`) is too fast to lead, so the archer aims at where they are and misses.
+   */
+  leadsWalkingTarget: true,
   /** Health an arrow takes from the Character it hits. */
   arrowDamage: 35,
   /** An arrow's collider, pointing along its flight. */

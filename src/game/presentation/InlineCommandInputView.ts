@@ -30,6 +30,7 @@ const PILL_MIN_WIDTH = 120
 const LEFT_ANCHOR_X = -PILL_MIN_WIDTH / 2
 const PROMPT = '$ '
 const AUTO_OPEN_COMMAND = 'acc '
+const AUTO_TYPING_SPEED_MS = TYPING_SPEED_MS * 1.5
 const OFFSET_Y = 90
 const VIEW_DEPTH = 20
 const SHIFT_DIGIT_MAP: Record<string, string> = {
@@ -410,7 +411,7 @@ export class InlineCommandInputView {
     }
     let charIndex = 0
     this.autoTypeEvent = this.scene.time.addEvent({
-      delay: TYPING_SPEED_MS,
+      delay: AUTO_TYPING_SPEED_MS,
       repeat: command.length - 1,
       callback: () => {
         charIndex += 1
@@ -472,12 +473,12 @@ export class InlineCommandInputView {
 
   private resolveTokenCompletion():
     | {
-        tokenStart: number
-        tokenEnd: number
-        prefix: string
-        completedToken: string
-        isUniqueMatch: boolean
-      }
+      tokenStart: number
+      tokenEnd: number
+      prefix: string
+      completedToken: string
+      isUniqueMatch: boolean
+    }
     | undefined {
     if (!this.completionProvider) {
       return undefined

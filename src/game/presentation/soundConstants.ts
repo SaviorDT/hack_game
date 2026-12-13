@@ -80,6 +80,7 @@ export const SOUND_PITCH_JITTER_IDS: ReadonlySet<SoundId> = new Set([
   'arrowHit',
   'weaponBreak',
   'keyType',
+  'keyBackspace',
 ])
 
 /** The tones and noise shared by both `acc` lock sounds. */
@@ -134,8 +135,14 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
     tones: [{ wave: 'triangle', startHz: 120, endHz: 90, offsetSec: 0, durationSec: 0.028, gain: 0.62 }],
     noises: [{ offsetSec: 0, durationSec: 0.012, gain: 0.3 }],
   },
+  // The `keyType` thock and snap, but sliding down in pitch with a second, softer
+  // snap trailing it, so it reads as a character being pulled back out.
   keyBackspace: {
-    tones: [{ wave: 'square', startHz: 440, endHz: 250, offsetSec: 0, durationSec: 0.035, gain: 0.26 }],
+    tones: [{ wave: 'triangle', startHz: 220, endHz: 25, offsetSec: 0, durationSec: 0.05, gain: 0.62 }],
+    noises: [
+      { offsetSec: 0, durationSec: 0.012, gain: 0.26 },
+      { offsetSec: 0.022, durationSec: 0.018, gain: 0.14 },
+    ],
   },
   attack: {
     tones: [{ wave: 'square', startHz: 620, endHz: 210, offsetSec: 0, durationSec: 0.065, gain: 0.32 }],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_ACC_PREVIEW, resolveAccPreview } from './accPreview.ts'
+import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview } from './accPreview.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import { WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 
@@ -49,5 +49,19 @@ describe('resolveAccPreview', () => {
   it('names nothing for extra arguments or an ended game', () => {
     expect(resolveAccPreview(state, 'acc dagger guard_a extra')).toEqual(EMPTY_ACC_PREVIEW)
     expect(resolveAccPreview({ ...state, outcome: 'lost' } as unknown as typeof state, 'acc dagger')).toEqual(EMPTY_ACC_PREVIEW)
+  })
+})
+
+describe('finishesAccArgument', () => {
+  const state = createInitialWorldState()
+
+  it('reports the change that names the source or the target', () => {
+    expect(finishesAccArgument(state, 'acc dagge', 'acc dagger')).toBe(true)
+    expect(finishesAccArgument(state, 'acc dagger guard_', 'acc dagger guard_a')).toBe(true)
+  })
+
+  it('ignores changes that leave the named objects as they were', () => {
+    expect(finishesAccArgument(state, 'acc dag', 'acc dagg')).toBe(false)
+    expect(finishesAccArgument(state, 'acc dagger', 'acc dagger ')).toBe(false)
   })
 })

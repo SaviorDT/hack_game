@@ -24,13 +24,14 @@ function setup() {
     [dagger]: fakeSprite(0, 0),
     [guard]: fakeSprite(100, 0),
   }
-  const view = new ThrowGlitchView()
+  const play = vi.fn()
+  const view = new ThrowGlitchView({ play })
   const update = (preview = EMPTY_ACC_PREVIEW, deltaMs = 16) =>
     view.update(state, preview, (id) => sprites[id], deltaMs)
   const daggerState = getMutableWorldObjectState<MutableWorldObjectState>(
     state.worldObjects.find((object) => object.id === dagger)!,
   )
-  return { view, sprites, update, daggerState }
+  return { view, sprites, update, daggerState, play }
 }
 
 const drafted = { sourceIds: [dagger] }
@@ -141,5 +142,28 @@ describe('ThrowGlitchView impulses', () => {
     update(aimed, 1000)
     update(aimed, 16)
     expect(view.getController(dagger)!.impulse).toBe(1)
+  })
+})
+
+describe('ThrowGlitchView sound', () => {
+  it('plays the sound when A is typed, and at the target volume when B is typed', () => {
+    const { update, play } = setup()
+    update(drafted)
+    update(drafted)
+    expect(play.mock.calls).toEqual([['accLock']])
+    update(aimed)
+    update(aimed)
+    expect(play.mock.calls).toEqual([['accLock'], ['accLockTarget']])
+  })
+
+  it('plays once for a wildcard and not for a Throw that was never typed', () => {
+    const { update, play } = setup()
+    update({ sourceIds: [dagger, guard] })
+    expect(play).toHaveBeenCalledTimes(1)
+    const second = setup()
+    second.daggerState.thrown = { targetX: 0, targetY: 40, targetObjectId: null }
+    second.daggerState.immuneId = player
+    second.update()
+    expect(second.play).not.toHaveBeenCalled()
   })
 })

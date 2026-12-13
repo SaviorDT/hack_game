@@ -16,6 +16,9 @@ export type CommandCompletionProvider = (
 
 export type CommandHistoryProvider = () => readonly string[]
 
+/** Whether changing the draft from `before` to `after` finishes an argument that has its own cue. */
+export type ArgumentFinishProbe = (before: string, after: string) => boolean
+
 const FONT_FAMILY = TERMINAL_FONT
 const FONT_SIZE = 16
 const CURSOR_COLOR = 0xd6d6d6
@@ -67,6 +70,7 @@ export class InlineCommandInputView {
   private completionProvider: CommandCompletionProvider | undefined
   private historyProvider: CommandHistoryProvider | undefined
   private keyGate: ((event: KeyboardEvent) => boolean) | undefined
+  private finishProbe: ArgumentFinishProbe | undefined
 
   private container: Phaser.GameObjects.Container | undefined
   private pillBg: Phaser.GameObjects.Rectangle | undefined
@@ -226,6 +230,11 @@ export class InlineCommandInputView {
     this.keyGate = gate
   }
 
+  /** Typing and completion stay silent when the probe reports a finished argument. */
+  setArgumentFinishProbe(probe: ArgumentFinishProbe): void {
+    this.finishProbe = probe
+  }
+
   destroy(): void {
     this.clearAutoType()
     this.scene?.input.keyboard?.off('keydown', this.handleKeyboardEvent)
@@ -246,6 +255,7 @@ export class InlineCommandInputView {
     this.completionProvider = undefined
     this.historyProvider = undefined
     this.keyGate = undefined
+    this.finishProbe = undefined
     this.value = ''
     this.currentGhostSuffix = ''
     this.cursorIndex = 0
@@ -366,11 +376,18 @@ export class InlineCommandInputView {
       const char = event.shiftKey && /^[a-zA-Z]$/.test(event.key)
         ? event.key.toLowerCase()
         : event.key
+      const before = this.value
       characters.splice(this.cursorIndex, 0, char)
       this.cursorIndex += 1
       this.value = characters.join('')
       this.cursorVisible = true
       this.render()
+      this.playTypingSound(before)
+    }
+  }
+
+  private playTypingSound(before: string): void {
+    if (!this.finishProbe?.(before, this.value)) {
       this.sound.play('keyType')
     }
   }
@@ -529,13 +546,13 @@ export class InlineCommandInputView {
       ...Array.from(replacement),
     )
     const completedValue = characters.join('')
-    const changed = completedValue !== this.value
+    const before = this.value
     this.value = completedValue
     this.cursorIndex = completion.tokenStart + Array.from(replacement).length
     this.cursorVisible = true
     this.render()
-    if (changed) {
-      this.sound.play('keyComplete')
+    if (completedValue !== before) {
+      this.playTypingSound(before)
     }
   }
 

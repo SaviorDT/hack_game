@@ -1,4 +1,5 @@
 import { loadSoundEnabled } from '../application/gameSettings.ts'
+import { renderCrushSamples } from './crushSynth.ts'
 import {
   DEFAULT_SOUND_MUTED,
   SOUND_COOLDOWN_EXEMPT_IDS,
@@ -8,6 +9,7 @@ import {
   SOUND_PITCH_JITTER_IDS,
   SOUND_PITCH_JITTER_RANGE,
   SOUND_RECIPES,
+  type CrushStep,
   type NoiseStep,
   type SoundId,
   type ToneStep,
@@ -77,6 +79,11 @@ export class SoundEngine implements SoundPlayer {
         this.scheduleNoise(ctx, step, now)
       }
     }
+    if (recipe.crushes) {
+      for (const step of recipe.crushes) {
+        this.scheduleCrush(ctx, step, now)
+      }
+    }
   }
 
   setMuted(muted: boolean): void {
@@ -131,7 +138,19 @@ export class SoundEngine implements SoundPlayer {
 
   private scheduleNoise(ctx: AudioContext, step: NoiseStep, baseTime: number): void {
     const buffer = this.getNoiseBuffer(ctx)
-    if (!buffer) return
+    if (buffer) this.scheduleBuffer(ctx, buffer, step, baseTime)
+  }
+
+  private scheduleCrush(ctx: AudioContext, step: CrushStep, baseTime: number): void {
+    if (typeof ctx.createBuffer !== 'function') return
+    const sampleRate = ctx.sampleRate || 44100
+    const samples = renderCrushSamples(step, sampleRate)
+    const buffer = ctx.createBuffer(1, samples.length, sampleRate)
+    buffer.getChannelData(0).set(samples)
+    this.scheduleBuffer(ctx, buffer, step, baseTime)
+  }
+
+  private scheduleBuffer(ctx: AudioContext, buffer: AudioBuffer, step: NoiseStep, baseTime: number): void {
     const start = baseTime + step.offsetSec
     const end = start + step.durationSec
     const source = ctx.createBufferSource()

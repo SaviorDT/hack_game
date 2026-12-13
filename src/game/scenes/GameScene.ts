@@ -11,7 +11,7 @@ import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/Phase
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
-import { EMPTY_ACC_PREVIEW, resolveAccPreview } from '../commands/accPreview.ts'
+import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
@@ -194,6 +194,9 @@ export class GameScene extends Phaser.Scene {
             () => this.session.getWorldState().commandHistory,
         )
         inlineCommandInputView.setKeyGate(this.handleKeyDown)
+        inlineCommandInputView.setArgumentFinishProbe((before, after) =>
+            finishesAccArgument(this.session.getWorldState(), before, after, ALLOW_MOUSE_TARGET ? this.mousePoint : undefined),
+        )
 
         this.commandEditor = new CommandEditorOverlay(this, this.session)
         this.commandEditor.mount()

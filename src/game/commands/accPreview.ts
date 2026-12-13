@@ -23,3 +23,11 @@ export function resolveAccPreview(state: WorldState, draft: string, mouse?: Mous
   if (!target || (target.object && sourceIds.includes(target.object.id))) return { sourceIds }
   return { sourceIds, target: { x: target.x, y: target.y, objectId: target.object?.id } }
 }
+
+/** Whether `after` names a source or a target that `before` did not: A or B has just been finished. */
+export function finishesAccArgument(state: WorldState, before: string, after: string, mouse?: MousePoint): boolean {
+  const previous = resolveAccPreview(state, before, mouse)
+  const next = resolveAccPreview(state, after, mouse)
+  if (next.target && !previous.target) return true
+  return next.sourceIds.some((id) => !previous.sourceIds.includes(id))
+}

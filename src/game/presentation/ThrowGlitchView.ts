@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import type { AccPreview } from '../commands/accPreview.ts'
 import { WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 import type { WorldState } from '../domain/WorldState.ts'
+import { gameSoundEngine, type SoundPlayer } from './SoundEngine.ts'
 import { registerThrowGlitchFilter, ThrowGlitchFilterController } from './ThrowGlitchFilterRenderNode.ts'
 import {
   THROW_GLITCH_FADE_OUT_MS,
@@ -24,6 +25,9 @@ interface GlitchEntry {
   hasTarget: boolean
   impulse?: Impulse
 }
+
+/** Which typed argument started an impulse: A (source) or B (target). */
+type ImpulseKind = 'source' | 'target'
 
 interface Impulse {
   readonly multiplier: number
@@ -80,6 +84,11 @@ export class ThrowGlitchView {
   private readonly entries = new Map<string, GlitchEntry>()
   private timeSeconds = 0
   private nextSeed = 0
+  private readonly sound: SoundPlayer
+
+  constructor(sound: SoundPlayer = gameSoundEngine) {
+    this.sound = sound
+  }
 
   mount(scene: Phaser.Scene): void {
     this.clear()
@@ -89,9 +98,17 @@ export class ThrowGlitchView {
   update(state: WorldState, preview: AccPreview, spriteOf: SpriteLookup, deltaMs: number): void {
     this.timeSeconds += deltaMs / 1000
     const aims = collectAims(state, preview, spriteOf)
+    let sourceStarted = false
+    let targetStarted = false
     for (const [objectId, target] of aims) {
-      this.aim(objectId, spriteOf(objectId), target, deltaMs)
+      const started = this.aim(objectId, spriteOf(objectId), target, deltaMs)
+      // Only typing plays the sound, once a frame however many sources a wildcard names.
+      if (!preview.sourceIds.includes(objectId)) continue
+      sourceStarted ||= started === 'source'
+      targetStarted ||= started === 'target'
     }
+    if (sourceStarted) this.sound.play('accLock')
+    else if (targetStarted) this.sound.play('accLockTarget')
     for (const [objectId, entry] of this.entries) {
       if (!aims.has(objectId)) this.fade(objectId, entry, deltaMs)
     }
@@ -106,29 +123,33 @@ export class ThrowGlitchView {
     for (const [objectId, entry] of this.entries) this.detach(objectId, entry)
   }
 
-  private aim(objectId: string, sprite: Phaser.GameObjects.Image | undefined, target: Point | undefined, deltaMs: number): void {
+  private aim(objectId: string, sprite: Phaser.GameObjects.Image | undefined, target: Point | undefined, deltaMs: number): ImpulseKind | undefined {
     const isNew = !this.entries.has(objectId)
     const entry = sprite ? this.ensureEntry(objectId, sprite) : undefined
-    if (!entry) return
-    this.updateImpulse(entry, isNew, target !== undefined, deltaMs)
+    if (!entry) return undefined
+    const started = this.updateImpulse(entry, isNew, target !== undefined, deltaMs)
     const { controller } = entry
     const direction = computeThrowGlitchDirection(entry.sprite, target, { x: controller.dirX, y: controller.dirY })
     controller.dirX = direction.x
     controller.dirY = direction.y
     controller.strength = 1
     controller.time = this.timeSeconds
+    return started
   }
 
   /** Bigger impulse when the object is first named (A typed), smaller when its target appears (B typed). */
-  private updateImpulse(entry: GlitchEntry, isNew: boolean, hasTarget: boolean, deltaMs: number): void {
+  private updateImpulse(entry: GlitchEntry, isNew: boolean, hasTarget: boolean, deltaMs: number): ImpulseKind | undefined {
     if (entry.impulse) entry.impulse.ageMs += deltaMs
+    const startsTarget = !isNew && hasTarget && !entry.hasTarget
     if (isNew) {
       entry.impulse = { multiplier: THROW_GLITCH_SOURCE_IMPULSE_MULTIPLIER, durationMs: THROW_GLITCH_SOURCE_IMPULSE_DURATION_MS, ageMs: 0 }
-    } else if (hasTarget && !entry.hasTarget) {
+    } else if (startsTarget) {
       entry.impulse = { multiplier: THROW_GLITCH_TARGET_IMPULSE_MULTIPLIER, durationMs: THROW_GLITCH_TARGET_IMPULSE_DURATION_MS, ageMs: 0 }
     }
     entry.hasTarget = hasTarget
     entry.controller.impulse = computeImpulseMultiplier(entry.impulse)
+    if (isNew) return 'source'
+    return startsTarget ? 'target' : undefined
   }
 
   private fade(objectId: string, entry: GlitchEntry, deltaMs: number): void {

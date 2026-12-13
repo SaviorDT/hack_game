@@ -7,7 +7,6 @@ export type SoundId =
   | 'commandSubmit'
   | 'commandError'
   | 'keyType'
-  | 'keyComplete'
   | 'keyBackspace'
   | 'attack'
   | 'hitEnemy'
@@ -16,6 +15,8 @@ export type SoundId =
   | 'playerDefeat'
   | 'pickup'
   | 'throwLaunch'
+  | 'accLock'
+  | 'accLockTarget'
   | 'roomEnter'
   | 'roomReset'
   | 'exitUnlock'
@@ -42,9 +43,20 @@ export interface NoiseStep {
   readonly gain: number
 }
 
+/** A raw square wave held at a low sample rate (`holdHz`), for audible aliasing. */
+export interface CrushStep {
+  readonly startHz: number
+  readonly endHz?: number
+  readonly holdHz: number
+  readonly offsetSec: number
+  readonly durationSec: number
+  readonly gain: number
+}
+
 export interface SoundRecipe {
   readonly tones?: readonly ToneStep[]
   readonly noises?: readonly NoiseStep[]
+  readonly crushes?: readonly CrushStep[]
 }
 
 export const SOUND_MASTER_VOLUME = 0.22
@@ -57,7 +69,6 @@ export const SOUND_PITCH_JITTER_RANGE = 0.04
 
 export const SOUND_COOLDOWN_EXEMPT_IDS: ReadonlySet<SoundId> = new Set([
   'keyType',
-  'keyComplete',
   'keyBackspace',
 ])
 
@@ -70,6 +81,15 @@ export const SOUND_PITCH_JITTER_IDS: ReadonlySet<SoundId> = new Set([
   'weaponBreak',
   'keyType',
 ])
+
+/** The tones and noise shared by both `acc` lock sounds. */
+const ACC_LOCK_BASE: SoundRecipe = {
+  tones: [
+    { wave: 'sawtooth', startHz: 82, endHz: 41, offsetSec: 0, durationSec: 0.2, gain: 0.7 },
+    { wave: 'square', startHz: 55, endHz: 38, offsetSec: 0, durationSec: 0.2, gain: 0.5 },
+  ],
+  noises: [{ offsetSec: 0, durationSec: 0.16, gain: 0.85 }],
+}
 
 /**
  * PC-speaker / BIOS buzzer style procedural sound recipes.
@@ -113,13 +133,6 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
   keyType: {
     tones: [{ wave: 'triangle', startHz: 120, endHz: 90, offsetSec: 0, durationSec: 0.028, gain: 0.62 }],
     noises: [{ offsetSec: 0, durationSec: 0.012, gain: 0.3 }],
-  },
-  keyComplete: {
-    tones: [
-      { wave: 'square', startHz: 1175, offsetSec: 0, durationSec: 0.025, gain: 0.26 },
-      { wave: 'square', startHz: 1568, offsetSec: 0.028, durationSec: 0.025, gain: 0.26 },
-      { wave: 'square', startHz: 2093, offsetSec: 0.056, durationSec: 0.04, gain: 0.26 },
-    ],
   },
   keyBackspace: {
     tones: [{ wave: 'square', startHz: 440, endHz: 250, offsetSec: 0, durationSec: 0.035, gain: 0.26 }],
@@ -165,6 +178,18 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
   throwLaunch: {
     tones: [{ wave: 'square', startHz: 380, endHz: 1360, offsetSec: 0, durationSec: 0.11, gain: 0.38 }],
   },
+  // Played when a typed `acc` command first names A. A dirty glitch: high
+  // sweeps crushed to a low sample rate so they alias, over a heavy low rumble.
+  accLock: {
+    ...ACC_LOCK_BASE,
+    crushes: [
+      // { startHz: 3900, endHz: 600, holdHz: 4200, offsetSec: 0, durationSec: 0.09, gain: 0.4 },
+      { startHz: 1300, endHz: 5200, holdHz: 2700, offsetSec: 0.06, durationSec: 0.12, gain: 0.35 },
+      // { startHz: 110, endHz: 110, holdHz: 900, offsetSec: 0, durationSec: 0.2, gain: 0.45 },
+    ],
+  },
+  // Played when a typed `acc` command names B: `accLock` without its crushed sweeps.
+  accLockTarget: ACC_LOCK_BASE,
   roomEnter: {
     tones: [{ wave: 'square', startHz: 1000, offsetSec: 0, durationSec: 0.085, gain: 0.34 }],
   },

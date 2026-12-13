@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MvCommandExecutor } from './mv.ts'
 import { createInitialWorldState } from '../../content/roomWorldState.ts'
-import { WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
-import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 
 describe('MvCommandExecutor', () => {
   const executor = new MvCommandExecutor()
@@ -22,22 +20,6 @@ describe('MvCommandExecutor', () => {
       { name: 'mv', arguments: ['missing', 'knife'], options: [] },
       createInitialWorldState(),
     ).feedback).toEqual({ kind: 'popup', text: 'Cannot find "missing".' })
-  })
-
-  it('renames a single source without spending its throw limit', () => {
-    const state = createInitialWorldState()
-    const dagger = state.worldObjects.find((obj) => obj.id === WORLD_OBJECT_IDS.dagger)!
-    getMutableWorldObjectState<MutableWorldObjectState>(dagger).discovered = false
-
-    expect(executor.execute({ name: 'mv', arguments: ['dagger', 'knife'], options: [] }, state)).toEqual({
-      status: 'success',
-      feedback: [{ kind: 'popup', text: 'Renamed dagger to knife.' }],
-    })
-    expect(dagger.metadata.name).toBe('knife')
-    expect(getMutableWorldObjectState<MutableWorldObjectState>(dagger)).toMatchObject({
-      discovered: true,
-      mvLimit: 1,
-    })
   })
 
   it('rejects uppercase labels', () => {

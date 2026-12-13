@@ -14,8 +14,8 @@ const memoryStorage = { getItem: () => null, setItem: () => undefined } as unkno
 
 type Body = { x: number; y: number; vx?: number; alive?: boolean; destroyed?: boolean; mvLimit?: number; weaponId?: string | null; equippedBy?: string | null }
 
-function newSession(): GameSession {
-  return createRoomSession({ movementBindings: bindings, storage: memoryStorage })
+function newSession(allowMouseTarget = false): GameSession {
+  return createRoomSession({ movementBindings: bindings, storage: memoryStorage, allowMouseTarget })
 }
 
 function body(session: GameSession, id: string): Body {
@@ -104,7 +104,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
     const state = createInitialWorldState()
     const roomIndex = state.rooms.findIndex((candidate) => candidate.id === state.currentRoomId)
     state.rooms[roomIndex] = { ...state.rooms[roomIndex], walls: [{ x: 800, y: 600, width: 40, height: 300 }] }
-    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state })
+    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state, allowMouseTarget: true })
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = 400
     dagger.y = 600
@@ -129,7 +129,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
     )
     state.worldObjects.push(plate)
     state.rooms[roomIndex] = { ...room, objectIds: [...room.objectIds, 'plate'] }
-    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state })
+    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state, allowMouseTarget: true })
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     dagger.x = 400
     dagger.y = 600
@@ -142,7 +142,7 @@ describe('Weapon destruction and Mv Limit in play', () => {
   })
 
   it('does not destroy a resting (non-acc) dagger when an obstacle collides with it', () => {
-    const session = newSession()
+    const session = newSession(true)
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)
     const boulder = body(session, WORLD_OBJECT_IDS.boulder)
     dagger.x = 700

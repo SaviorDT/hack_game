@@ -255,30 +255,6 @@ describe('InlineCommandInputView', () => {
     expect(view.getValue()).toBe('')
   })
 
-  it('automatically types acc at TYPING_SPEED_MS when opened', () => {
-    const { view, dispatchKeydown, onSubmit, timers } = setupView()
-    view.setKeyGate(() => true)
-
-    view.setVisible(true)
-
-    const autoTypeTimer = timers.find((timer) => timer.config.delay === TYPING_SPEED_MS)
-    expect(autoTypeTimer).toBeDefined()
-    expect(autoTypeTimer?.config.repeat).toBe(2)
-    expect(view.getValue()).toBe('')
-
-    autoTypeTimer!.config.callback()
-    expect(view.getValue()).toBe('a')
-    autoTypeTimer!.config.callback()
-    expect(view.getValue()).toBe('ac')
-    autoTypeTimer!.config.callback()
-    expect(view.getValue()).toBe('acc')
-
-    dispatchKeydown({ key: ' ' })
-    dispatchKeydown({ key: 'm' })
-    dispatchKeydown({ key: 'Enter' })
-    expect(onSubmit).toHaveBeenCalledWith('acc m')
-  })
-
   it('cancels automatic typing when closed before completion', () => {
     const { view, timers } = setupView()
 

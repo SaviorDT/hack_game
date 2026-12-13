@@ -12,13 +12,26 @@ import { visibleExitsOf } from '../../domain/RoomTravel.ts'
 import { WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import { displayName, findObjectInRoom, wildcardToRegExp } from './commandHelpers.ts'
 
+export interface AccCommandExecutorOptions {
+  readonly allowMouseTarget?: boolean
+}
+
 export class AccCommandExecutor implements CommandExecutor {
+  private readonly allowMouseTarget: boolean
+
+  constructor(options: AccCommandExecutorOptions = {}) {
+    this.allowMouseTarget = options.allowMouseTarget ?? true
+  }
+
   execute(command: ParsedCommand, state: WorldState, context: CommandContext = {}): CommandResult {
     if (state.outcome !== 'playing') {
       return { status: 'rejected', feedback: { kind: 'popup', text: 'This game has ended.' } }
     }
     if (command.arguments.length !== 2 || command.options.length > 0) {
-      return { status: 'rejected', feedback: { kind: 'popup', text: 'Usage: acc <label1> <label2|$mouse>' } }
+      const usage = this.allowMouseTarget
+        ? 'Usage: acc <label1> <label2|$mouse>'
+        : 'Usage: acc <label1> <label2>'
+      return { status: 'rejected', feedback: { kind: 'popup', text: usage } }
     }
 
     const currentRoom = state.rooms.find((room) => room.id === state.currentRoomId)
@@ -28,7 +41,7 @@ export class AccCommandExecutor implements CommandExecutor {
 
     const label1 = command.arguments[0]
     const label2 = command.arguments[1]
-    const toMouse = isMouseTarget(label2)
+    const toMouse = this.allowMouseTarget && isMouseTarget(label2)
     if (toMouse && !context.mouse) {
       return { status: 'rejected', feedback: { kind: 'popup', text: 'Move the mouse over the game first.' } }
     }

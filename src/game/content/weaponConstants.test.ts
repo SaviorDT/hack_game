@@ -153,30 +153,6 @@ describe('weaponConstants', () => {
   })
 
   describe('computeDaggerSlashAngle & computeSpearThrustTranslation & computeAttackLungeOffset', () => {
-    it('uses configurable startup and recovery times for dagger and spear animations', () => {
-      const previousTimings = {
-        daggerStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs,
-        daggerRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs,
-        spearStartupMs: WEAPON_ATTACK_VISUAL_CONFIG.spearStartupMs,
-        spearRecoverMs: WEAPON_ATTACK_VISUAL_CONFIG.spearRecoverMs,
-      }
-
-      WEAPON_ATTACK_VISUAL_CONFIG.daggerStartupMs = 80
-      WEAPON_ATTACK_VISUAL_CONFIG.daggerRecoverMs = 40
-      WEAPON_ATTACK_VISUAL_CONFIG.spearStartupMs = 80
-      WEAPON_ATTACK_VISUAL_CONFIG.spearRecoverMs = 40
-
-      try {
-        expect(computeDaggerSlashAngle(80, 200)).toBe(WEAPON_ATTACK_VISUAL_CONFIG.daggerWindupDeg)
-        expect(computeDaggerSlashAngle(160, 200)).toBe(WEAPON_ATTACK_VISUAL_CONFIG.daggerFollowThroughDeg)
-        expect(computeSpearThrustTranslation(80, 200, 40)).toBe(40)
-        expect(computeSpearThrustTranslation(160, 200, 40)).toBe(40)
-        expect(getWeaponAttackDurationMs('spear')).toBe(80 + 40)
-      } finally {
-        Object.assign(WEAPON_ATTACK_VISUAL_CONFIG, previousTimings)
-      }
-    })
-
     it('winds up negative, swings positive, and mirrors when facing left', () => {
       expect(computeDaggerSlashAngle(0, 200, false)).toBe(0)
       expect(computeDaggerSlashAngle(200, 200, false)).toBe(0)

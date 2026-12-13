@@ -49,8 +49,9 @@ describe('GameScene key handling', () => {
     length: 0,
   } as unknown as Storage
 
-  function setupScene() {
+  function setupScene(options: { allowRecordedCommands?: boolean } = {}) {
     const scene = new GameScene()
+    scene.init({ allowRecordedCommands: options.allowRecordedCommands })
     const session = createRoomSession({ movementBindings: INPUT_BINDINGS.movement, storage: memoryStorage })
     const mockInlineCommandInputView = {
       setVisible: vi.fn(),
@@ -577,8 +578,31 @@ describe('GameScene key handling', () => {
   })
 
   describe('recorded commands (8, 9, 0)', () => {
-    it('does not execute a recorded slot before Tutorial3', () => {
-      const { session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+    it('hides recorded command slot hotkeys and recording in-game by default', () => {
+      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+      session.getWorldState().currentRoomId = 'storage'
+      session.submitCommand('acc dagger guard_a')
+      session.setCommandSlot(8, 'acc dagger $mouse')
+      const startSpy = vi.spyOn((scene as any).macroIndicatorView, 'startHoldProgress')
+      const submitCommand = vi.spyOn(session, 'submitCommand')
+
+      handleKeyDown({
+        key: '8',
+        repeat: false,
+        preventDefault: vi.fn(),
+      } as unknown as KeyboardEvent)
+      handleKeyUp({ key: '8' } as unknown as KeyboardEvent)
+
+      expect(scene.isRecordedCommandsAllowed()).toBe(false)
+      expect(startSpy).not.toHaveBeenCalled()
+      expect(delayedCalls).toHaveLength(0)
+      expect(submitCommand).not.toHaveBeenCalled()
+      expect(session.getCommandSlot(8)).toBe('acc dagger $mouse')
+      expect(session.getWorldState().commandHistory).not.toContain('acc dagger $mouse')
+    })
+
+    it('does not execute a recorded slot before Tutorial3 even when enabled', () => {
+      const { session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene({ allowRecordedCommands: true })
       session.getWorldState().currentRoomId = 'tutorial2'
       session.setCommandSlot(8, 'acc dagger guard_a')
       const submitCommand = vi.spyOn(session, 'submitCommand')
@@ -595,8 +619,8 @@ describe('GameScene key handling', () => {
       expect(session.getWorldState().commandHistory).not.toContain('acc dagger guard_a')
     })
 
-    it('records last command when held for the hold duration in movement mode', () => {
-      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+    it('records last command when held for the hold duration in movement mode when enabled', () => {
+      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene({ allowRecordedCommands: true })
       session.submitCommand('acc dagger guard_a')
 
       const startSpy = vi.spyOn((scene as any).macroIndicatorView, 'startHoldProgress')
@@ -622,8 +646,8 @@ describe('GameScene key handling', () => {
       expect(session.inputMode).toBe('movement')
     })
 
-    it('taps slot key (releases before hold duration) to execute command directly in movement mode', () => {
-      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+    it('taps slot key (releases before hold duration) to execute command directly in movement mode when enabled', () => {
+      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene({ allowRecordedCommands: true })
       session.setCommandSlot(8, 'acc dagger $mouse')
 
       const cancelSpy = vi.spyOn((scene as any).macroIndicatorView, 'cancelHoldProgress')
@@ -646,8 +670,8 @@ describe('GameScene key handling', () => {
       expect(session.inputMode).toBe('movement')
     })
 
-    it('taps an empty slot key without executing or changing input mode', () => {
-      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+    it('taps an empty slot key without executing or changing input mode when enabled', () => {
+      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene({ allowRecordedCommands: true })
       const cancelSpy = vi.spyOn((scene as any).macroIndicatorView, 'cancelHoldProgress')
 
       const preventDefault = vi.fn()
@@ -664,8 +688,8 @@ describe('GameScene key handling', () => {
       expect(session.inputMode).toBe('movement')
     })
 
-    it('advances tutorial3 slot guidance only after recording there and then executing a slot', () => {
-      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene()
+    it('advances tutorial3 slot guidance only after recording there and then executing a slot when enabled', () => {
+      const { scene, session, handleKeyDown, handleKeyUp, delayedCalls } = setupScene({ allowRecordedCommands: true })
       session.getWorldState().currentRoomId = 'tutorial3'
       session.submitCommand('acc dagger hacker')
       session.setCommandSlot(8, 'acc dagger hacker')
@@ -698,7 +722,7 @@ describe('GameScene key handling', () => {
     })
 
     it('cancels hold progress when opening pause menu while holding slot key', () => {
-      const { scene, handleKeyDown } = setupScene()
+      const { scene, handleKeyDown } = setupScene({ allowRecordedCommands: true })
       Object.assign((scene as any).scene, {
         isActive: vi.fn(() => false),
         launch: vi.fn(),
@@ -717,7 +741,7 @@ describe('GameScene key handling', () => {
     })
 
     it('cancels hold progress on blur while holding slot key', () => {
-      const { scene, handleKeyDown } = setupScene()
+      const { scene, handleKeyDown } = setupScene({ allowRecordedCommands: true })
       const cancelSpy = vi.spyOn((scene as any).macroIndicatorView, 'cancelHoldProgress')
 
       handleKeyDown({
@@ -731,7 +755,7 @@ describe('GameScene key handling', () => {
     })
 
     it('cancels hold progress on game over outcome while holding slot key', () => {
-      const { scene, session, handleKeyDown } = setupScene()
+      const { scene, session, handleKeyDown } = setupScene({ allowRecordedCommands: true })
       const cancelSpy = vi.spyOn((scene as any).macroIndicatorView, 'cancelHoldProgress')
 
       handleKeyDown({
@@ -857,6 +881,64 @@ describe('GameScene key handling', () => {
 
       scene.update(0, PLAYER_DEATH_DURATION_MS)
       expect(mockOutcomePanel.menuActive).toBe(true)
+    })
+
+    it('hides the mouse cursor during gameplay and shows it for pause, outcome, and command editor UI', () => {
+      const { scene, session, mockCommandEditor } = setupScene()
+      const setDefaultCursor = vi.fn()
+      const mockOutcomePanel = {
+        menuActive: false,
+        update: vi.fn((state: { outcome: string }, showGameOver = true) => {
+          mockOutcomePanel.menuActive = state.outcome === 'game-over' && showGameOver
+        }),
+      }
+      let editorOpen = false
+      mockCommandEditor.isOpen.mockImplementation(() => editorOpen)
+      mockCommandEditor.open.mockImplementation(() => { editorOpen = true })
+      mockCommandEditor.close.mockImplementation(() => { editorOpen = false })
+      Object.assign(scene, {
+        input: { setDefaultCursor },
+        outcomePanel: mockOutcomePanel,
+        scene: {
+          key: 'game',
+          isActive: vi.fn(() => false),
+          launch: vi.fn(),
+          pause: vi.fn(),
+          resume: vi.fn(),
+        },
+      })
+
+      scene.update(0, 16)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.openPause()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      scene.resumeFromPause()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.openCommandEditor()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      scene.closeCommandEditor()
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      const worldState = session.getWorldState()
+      const player = worldState.worldObjects.find((o) => o.metadata.role === 'player')!
+      ;(player.state as { alive: boolean }).alive = false
+      worldState.outcome = 'game-over'
+      scene.update(0, 16)
+      expect(mockOutcomePanel.menuActive).toBe(false)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('none')
+
+      scene.update(0, PLAYER_DEATH_DURATION_MS)
+      expect(mockOutcomePanel.menuActive).toBe(true)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
+
+      mockOutcomePanel.menuActive = false
+      worldState.outcome = 'congratulations'
+      scene.update(0, 16)
+      expect(setDefaultCursor).toHaveBeenLastCalledWith('')
     })
   })
 })

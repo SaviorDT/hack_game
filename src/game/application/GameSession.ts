@@ -117,7 +117,7 @@ export class GameSession {
     }
 
     const state = getMutableWorldObjectState<MutableWorldObjectState>(daggerObj)
-    startDaggerAttackAnimation(state, getWeaponAttackDurationMs(daggerObj.metadata.kind))
+    startDaggerAttackAnimation(state, getWeaponAttackDurationMs(typeof daggerObj.metadata.kind === 'string' ? daggerObj.metadata.kind : undefined))
   }
 
   update(realDeltaMs: number): void {

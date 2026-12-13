@@ -11,7 +11,7 @@ import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/Phase
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
-import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview } from '../commands/accPreview.ts'
+import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
@@ -304,13 +304,15 @@ export class GameScene extends Phaser.Scene {
         }
 
         if (this.session.isMoveInputHeld()) this.roomView.cancelExecutePose()
+        const accPreview = this.resolveDraftPreview(worldState)
         this.roomView.update(
             worldState,
             (objectId) => this.session.getRenderPosition(objectId),
             delta,
             this.session.inputMode,
+            accPreview,
         )
-        this.updateThrowGlitch(worldState, delta)
+        this.throwGlitchView.update(worldState, accPreview, (id) => this.roomView.getObjectDisplay(id).sprite, delta)
         this.ambienceView.update(worldState, delta * this.session.getTimeScale(), (objectId) => {
             const sprite = this.roomView.getObjectDisplay(objectId).sprite
             return sprite
@@ -633,13 +635,12 @@ export class GameScene extends Phaser.Scene {
         this.glitchView.triggerResetGlitch()
     }
 
-    /** Glitches what the command draft names and what `acc` has thrown. */
-    private updateThrowGlitch(worldState: WorldState, delta: number): void {
+    /** What the command draft names: the Throw Glitch marks it and the command pose follows it. */
+    private resolveDraftPreview(worldState: WorldState): AccPreview {
         const draft = this.session.inputMode === 'command' ? this.inlineCommandInputView?.getValue() : undefined
-        const preview = draft
+        return draft
             ? resolveAccPreview(worldState, draft, ALLOW_MOUSE_TARGET ? this.mousePoint : undefined)
             : EMPTY_ACC_PREVIEW
-        this.throwGlitchView.update(worldState, preview, (id) => this.roomView.getObjectDisplay(id).sprite, delta)
     }
 
     /** Submits a command, then shows it in the Command Log and floats a rejection above the player. */

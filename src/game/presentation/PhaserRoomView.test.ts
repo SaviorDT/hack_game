@@ -1,3 +1,4 @@
+import { EMPTY_ACC_PREVIEW } from '../commands/accPreview.ts'
 import { describe, expect, it, vi } from 'vitest'
 import type Phaser from 'phaser'
 import {
@@ -11,6 +12,8 @@ import {
   PLAYER_DEATH_DURATION_MS,
   PLAYER_TEXTURE_KEY,
   PLAYER_COMMAND_POSE_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_START_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY,
   PLAYER_EXECUTE_POSE_TEXTURE_KEY,
   ENEMY_DEATH_PARTICLE_CONFIG,
   ENEMY_DEATH_TIMING_CONFIG,
@@ -282,7 +285,7 @@ describe('PhaserRoomView', () => {
     const image = images[state.worldObjects.indexOf(player)]
     const dimensions = [image.displayWidth, image.displayHeight]
 
-    view.update(state, undefined, 0, 'command')
+    view.update(state, undefined, 0, 'command', { sourceIds: ['dagger'] })
     expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
     expect([image.displayWidth, image.displayHeight]).toEqual(dimensions)
 
@@ -291,6 +294,22 @@ describe('PhaserRoomView', () => {
 
     view.update(state, undefined, 0, 'movement')
     expect(image.texture.key).toBe(PLAYER_TEXTURE_KEY)
+  })
+
+  it('advances the command pose as the acc preview gains sources, then a target', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const player = state.worldObjects.find(o => o.metadata.role === 'player')!
+    const image = images[state.worldObjects.indexOf(player)]
+
+    view.update(state, undefined, 0, 'command', EMPTY_ACC_PREVIEW)
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_START_TEXTURE_KEY)
+    view.update(state, undefined, 0, 'command', { sourceIds: ['dagger'] })
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
+    view.update(state, undefined, 0, 'command', { sourceIds: ['dagger'], target: { x: 1, y: 2, objectId: 'guard_a' } })
+    expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY)
   })
 
   it('shows the execute pose after a command until it times out or is canceled, below the command pose', () => {
@@ -305,7 +324,7 @@ describe('PhaserRoomView', () => {
     view.update(state, undefined, 16, 'movement')
     expect(image.texture.key).toBe(PLAYER_EXECUTE_POSE_TEXTURE_KEY)
 
-    view.update(state, undefined, 0, 'command')
+    view.update(state, undefined, 0, 'command', { sourceIds: ['dagger'] })
     expect(image.texture.key).toBe(PLAYER_COMMAND_POSE_TEXTURE_KEY)
 
     view.update(state, undefined, EXECUTE_POSE_DURATION_MS, 'movement')

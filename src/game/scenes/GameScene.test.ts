@@ -1,3 +1,4 @@
+import { EMPTY_ACC_PREVIEW, resolveAccPreview } from '../commands/accPreview.ts'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('phaser', () => {
@@ -793,8 +794,8 @@ describe('GameScene key handling', () => {
       expect(cancelSpy).toHaveBeenCalled()
     })
 
-    it('notifies glitchView and roomView of the active input mode', () => {
-      const { scene, session, handleKeyDown } = setupScene()
+    it('notifies glitchView and roomView of the active input mode and acc preview', () => {
+      const { scene, session, handleKeyDown, mockInlineCommandInputView } = setupScene()
       const glitchView = scene.getGlitchView()
       const setModeSpy = vi.spyOn(glitchView, 'setMode')
       const roomViewUpdateSpy = vi.spyOn((scene as unknown as { roomView: { update: (...args: unknown[]) => void } }).roomView, 'update')
@@ -805,6 +806,7 @@ describe('GameScene key handling', () => {
         expect.any(Function),
         16,
         'movement',
+        EMPTY_ACC_PREVIEW,
       )
 
       handleKeyDown({
@@ -816,6 +818,7 @@ describe('GameScene key handling', () => {
       expect(session.inputMode).toBe('command')
       expect(setModeSpy).toHaveBeenCalledWith('command')
 
+      mockInlineCommandInputView.getValue.mockReturnValue('acc dagger')
       scene.update(0, 16)
       expect(setModeSpy).toHaveBeenCalledWith('command')
       expect(roomViewUpdateSpy).toHaveBeenLastCalledWith(
@@ -823,6 +826,7 @@ describe('GameScene key handling', () => {
         expect.any(Function),
         16,
         'command',
+        resolveAccPreview(session.getWorldState(), 'acc dagger'),
       )
     })
 

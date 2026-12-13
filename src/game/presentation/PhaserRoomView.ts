@@ -20,9 +20,18 @@ import {
 import playerStepA from '../../assets/game/characters/player/step-a.png'
 import playerStepB from '../../assets/game/characters/player/step-b.png'
 import playerDeadImageUrl from '../../assets/game/characters/player/dead.png'
+import playerCommandPoseStartUrl from '../../assets/game/characters/player/command-pose-start.png'
 import playerCommandPoseUrl from '../../assets/game/characters/player/command-pose.png'
+import playerCommandPoseChargedUrl from '../../assets/game/characters/player/command-pose-charged.png'
+import {
+  PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_START_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_TEXTURE_KEY,
+  commandPoseTextureKey,
+} from './CommandPose.ts'
 import playerExecutePoseUrl from '../../assets/game/characters/player/execute-pose.png'
 import { ExecutePose } from './ExecutePose.ts'
+import { EMPTY_ACC_PREVIEW, type AccPreview } from '../commands/accPreview.ts'
 import guardStepA from '../../assets/game/characters/guard/step-a.png'
 import guardStepB from '../../assets/game/characters/guard/step-b.png'
 import { drawRoomBackdrop } from './drawRoomBackdrop.ts'
@@ -66,8 +75,12 @@ export {
 }
 
 export const PLAYER_TEXTURE_KEY = 'player-idle'
-/** The hacker strikes this pose while the command prompt is open. */
-export const PLAYER_COMMAND_POSE_TEXTURE_KEY = 'player-command-pose'
+/** The hacker strikes these poses while the command prompt is open; see `CommandPose.ts`. */
+export {
+  PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_START_TEXTURE_KEY,
+  PLAYER_COMMAND_POSE_TEXTURE_KEY,
+}
 /** The hacker swings the hand down into this pose after a command runs. */
 export const PLAYER_EXECUTE_POSE_TEXTURE_KEY = 'player-execute-pose'
 export const GUARD_TEXTURE_KEY = 'guard-idle'
@@ -95,7 +108,9 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   'player-step-a': playerStepA,
   'player-step-b': playerStepB,
   [PLAYER_DEAD_TEXTURE_KEY]: playerDeadImageUrl,
+  [PLAYER_COMMAND_POSE_START_TEXTURE_KEY]: playerCommandPoseStartUrl,
   [PLAYER_COMMAND_POSE_TEXTURE_KEY]: playerCommandPoseUrl,
+  [PLAYER_COMMAND_POSE_CHARGED_TEXTURE_KEY]: playerCommandPoseChargedUrl,
   [PLAYER_EXECUTE_POSE_TEXTURE_KEY]: playerExecutePoseUrl,
   'guard-step-a': guardStepA,
   'guard-step-b': guardStepB,
@@ -260,6 +275,7 @@ export class PhaserRoomView {
     positionOf: (objectId: string) => { x: number; y: number } | undefined = () => undefined,
     endedDeltaMs = 0,
     inputMode: InputMode = 'movement',
+    accPreview: AccPreview = EMPTY_ACC_PREVIEW,
   ): void {
     this.combatFeedback.update(state, endedDeltaMs)
     this.executePose.update(endedDeltaMs)
@@ -417,7 +433,7 @@ export class PhaserRoomView {
           : isDyingEnemy
             ? GUARD_TEXTURE_KEY
             : role === 'player' && inputMode === 'command'
-              ? PLAYER_COMMAND_POSE_TEXTURE_KEY
+              ? commandPoseTextureKey(accPreview)
             : role === 'player' && this.executePose.active
               ? PLAYER_EXECUTE_POSE_TEXTURE_KEY
             : isGuardOrBoss && objectState.preAttacking === true

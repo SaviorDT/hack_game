@@ -362,11 +362,7 @@ export class PhaserRoomView {
       if (kind === 'plate') {
         this.setTexturePreservingSize(sprite, isPlatePressed(state, worldObject) ? 'plate-pressed' : 'plate')
       }
-      const damageAge =
-        this.combatFeedback.damage.get(worldObject.id) ??
-        (equipped && typeof objectState.equippedBy === 'string'
-          ? this.combatFeedback.damage.get(objectState.equippedBy)
-          : undefined)
+      const damageAge = this.combatFeedback.damage.get(worldObject.id)
       const spriteExt = sprite as Phaser.GameObjects.Image & {
         setTint?: (color: number) => void
         clearTint?: () => void

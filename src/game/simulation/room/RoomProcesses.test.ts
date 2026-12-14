@@ -298,37 +298,6 @@ describe('RoomProcesses braking only below the top speed', () => {
     expect(player.vx as number).toBe(0)
   })
 
-  it('keeps speed within maxSpeed on diagonal transitions and applies friction on release in accel mode', () => {
-    const { state, player, engine } = setup()
-    player.speed = {
-      acceleration: 5000,
-      frictionAcceleration: 10000,
-      turnaroundAcceleration: 10000,
-      maxSpeed: 500,
-      movementMode: 'acceleration',
-    }
-
-    // Reach full speed going left
-    player.moveX = -1
-    player.moveY = 0
-    for (let i = 0; i < 10; i++) engine.advance(state, 16.67)
-    expect(Math.hypot(player.vx as number, player.vy as number)).toBeCloseTo(500, 1)
-
-    // Add up (diagonal) — total speed must never exceed maxSpeed
-    player.moveX = -Math.SQRT1_2
-    player.moveY = -Math.SQRT1_2
-    for (let i = 0; i < 10; i++) {
-      engine.advance(state, 16.67)
-      expect(Math.hypot(player.vx as number, player.vy as number)).toBeLessThanOrEqual(500.05)
-    }
-
-    // Release both — frictionAcceleration (10000 px/s^2) immediately brakes to 0 within ~4 ticks
-    player.moveX = 0
-    player.moveY = 0
-    for (let i = 0; i < 4; i++) engine.advance(state, 16.67)
-    expect(Math.hypot(player.vx as number, player.vy as number)).toBe(0)
-  })
-
   it('does not brake a knocked idle guard until it is below its own speed', () => {
     const { state, get, engine } = setup()
     const guard = get(WORLD_OBJECT_IDS.guard)

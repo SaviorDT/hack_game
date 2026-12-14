@@ -5,7 +5,7 @@
 
 export const DEFAULT_DRAG = 0.5
 export const DEFAULT_MASS = 1
-export const DEFAULT_MAX_VELOCITY = 350
+export const DEFAULT_MAX_VELOCITY = 380
 export const DEFAULT_RESTITUTION = 0.5
 export const DEFAULT_FRICTION = 1
 export const DEFAULT_MIN_VELOCITY = 5

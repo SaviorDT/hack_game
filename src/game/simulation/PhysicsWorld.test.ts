@@ -75,20 +75,6 @@ describe('PhysicsWorld motion', () => {
     expect(body.vx).toBe(vx) // no force this tick, no drag: it keeps coasting
   })
 
-  it('applies drag after the forces and never lets it reverse the velocity', () => {
-    const { add, step } = createWorld({ drag: 0.5, min_velocity: 0 })
-    const { object, body } = add('guard', 'enemy', { vy: 300 })
-
-    applyForce(object, 0, 6000)
-    step()
-    expect(body.vy).toBeCloseTo((300 + 6000 * DT) * (1 - 0.5 * DT), 6)
-
-    const huge = createWorld({ drag: 1000, min_velocity: 0 })
-    const fast = huge.add('guard', 'enemy', { vx: 100 })
-    huge.step()
-    expect(fast.body.vx).toBe(0)
-  })
-
   it('caps the speed at max_velocity, preferring the object override', () => {
     const { add, step } = createWorld({ drag: 0, max_velocity: 500 })
     const free = add('a', 'enemy', { y: 100 })

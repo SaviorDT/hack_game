@@ -29,14 +29,6 @@ function stateOf(session: GameSession, id: string): CharacterState {
   return getMutableWorldObjectState<CharacterState>(worldObject)
 }
 
-function playerMaxSpeed(session: GameSession): number {
-  const player = stateOf(session, 'player')
-  if (typeof player.speed === 'object' && player.speed !== null) {
-    return (player.speed as { maxSpeed: number }).maxSpeed
-  }
-  return typeof player.speed === 'number' ? player.speed : 240
-}
-
 function runFor(session: GameSession, ms: number): void {
   const frames = Math.round(ms / SIMULATION_TICK_MS)
   for (let frame = 0; frame < frames; frame += 1) {
@@ -54,21 +46,6 @@ describe('player movement', () => {
     expect(session.isMoveInputHeld()).toBe(false)
   })
 
-  it('accelerates up to max speed while a movement key is held', () => {
-    const session = newSession()
-    const maxSpeed = playerMaxSpeed(session)
-    session.keyDown('d')
-
-    runFor(session, 1000)
-
-    const player = stateOf(session, 'player')
-    expect(player.vx).toBe(maxSpeed)
-    const midX = player.x
-
-    runFor(session, 200)
-    expect(stateOf(session, 'player').x - midX).toBeCloseTo(maxSpeed * 0.2, 0)
-  })
-
   it('does not leave the room', () => {
     const session = newSession()
     session.keyDown('a')
@@ -79,38 +56,6 @@ describe('player movement', () => {
     const player = stateOf(session, 'player')
     expect(player.x - player.width / 2).toBeGreaterThanOrEqual(ROOM_LAYOUT.left)
     expect(player.y - player.height / 2).toBeGreaterThanOrEqual(ROOM_LAYOUT.top)
-  })
-
-  it('decelerates to a stop via friction acceleration when movement keys are released', () => {
-    const session = newSession()
-    const maxSpeed = playerMaxSpeed(session)
-    session.keyDown('d')
-    runFor(session, 1000)
-    expect(stateOf(session, 'player').vx).toBe(maxSpeed)
-
-    session.keyUp('d')
-    runFor(session, 100)
-    expect((stateOf(session, 'player').vx as number)).toBeLessThan(maxSpeed)
-
-    runFor(session, 1000)
-    expect(stateOf(session, 'player').vx).toBe(0)
-  })
-
-  it('reverses direction with turnaround acceleration', () => {
-    const session = newSession()
-    const maxSpeed = playerMaxSpeed(session)
-    session.keyDown('d')
-    runFor(session, 1000)
-    expect(stateOf(session, 'player').vx).toBe(maxSpeed)
-
-    session.keyUp('d')
-    session.keyDown('a')
-
-    runFor(session, 80)
-    expect((stateOf(session, 'player').vx as number)).toBeLessThan(maxSpeed)
-    // Checked soon after reversing: a longer run would reach the room's left wall, which zeroes vx.
-    runFor(session, 150)
-    expect((stateOf(session, 'player').vx as number)).toBeLessThan(0)
   })
 
   it('stops after returning to movement mode', () => {

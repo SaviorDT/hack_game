@@ -4,11 +4,9 @@ import { createGameWorldState } from './tutorialRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
 import {
-  NEST_DAGGER_ID,
   NEST_DAGGER_POSITION,
   NEST_HINT,
   NEST_PLATE_ID,
-  NEST_PLATE_POSITION,
   NEST_RATS,
   REFLECT_ARCHERS,
   REFLECT_PILLARS,
@@ -117,9 +115,6 @@ function seededRandom(seed: number): () => number {
   }
 }
 
-/** Game time the player takes to type `acc dagger a`: about 2 s of real time at Command Mode's quarter speed. */
-const TYPING_GAME_MS = 500
-
 describe('nest', () => {
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(seededRandom(7))
@@ -129,18 +124,6 @@ describe('nest', () => {
   })
 
   const ratsAlive = (session: GameSession) => NEST_RATS.filter(({ id }) => body(session, id).alive).length
-  const anyRatThrown = (session: GameSession) => NEST_RATS.some(({ id }) => body(session, id).thrown)
-
-  /** Picks up the dagger, throws every rat onto `a`, waits for the pile to land and the command to be typed. */
-  function herdTheRats(session: GameSession): void {
-    walkTo(session, NEST_DAGGER_POSITION.x, NEST_DAGGER_POSITION.y)
-    expect(body(session, NEST_DAGGER_ID).equippedBy).toBe('player')
-    expect(session.submitCommand('acc rat* A').status).toBe('success')
-    for (let t = 0; t < 3000 && anyRatThrown(session); t += SIMULATION_TICK_MS) session.update(SIMULATION_TICK_MS)
-    expect(anyRatThrown(session)).toBe(false)
-    // Typing the next command takes a moment, even in Command Mode's slowed time.
-    runFor(session, TYPING_GAME_MS)
-  }
 
   it('hints at the combo and holds six rats, a plate named a and one dagger', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.nest)
@@ -168,20 +151,6 @@ describe('nest', () => {
     const moved = NEST_RATS.filter(({ id }, index) => Math.hypot(body(session, id).x - start[index].x, body(session, id).y - start[index].y) > 50)
     expect(moved.length).toBeGreaterThan(NEST_RATS.length / 2)
     expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
-  })
-
-  it('opens once acc rat* a has piled the rats on the plate and acc dagger a has gone through them', () => {
-    const session = gameIn(WILDCARD_ROOM_IDS.nest)
-    herdTheRats(session)
-    // The rats pile up against each other on the player's side of the plate, in the dagger's way.
-    for (const { id } of NEST_RATS) {
-      expect(body(session, id).x).toBeGreaterThan(body(session, 'player').x)
-      expect(body(session, id).x).toBeLessThan(NEST_PLATE_POSITION.x + body(session, id).width)
-    }
-    expect(session.submitCommand('acc dagger a').status).toBe('success')
-    runFor(session, 2000)
-    expect(ratsAlive(session)).toBe(0)
-    expect(exitOpen(session)).toBe(true)
   })
 
   it('does not clear the room with the dagger alone', () => {

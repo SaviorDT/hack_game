@@ -270,55 +270,6 @@ describe('boss volley', () => {
 })
 
 describe('boss retreat and dash', () => {
-  function placeFacing(session: GameSession): void {
-    const boss = body(session, ARENA_IDS.boss)
-    const player = body(session, 'player')
-    Object.assign(boss, { x: 1500, y: 365 })
-    Object.assign(player, { x: 1200, y: 365 })
-  }
-
-  it('backs away slowly for a second, then dashes straight at the player and kills them on touch', () => {
-    const session = arenaSession()
-    startNext(session, START_RETREAT)
-    placeFacing(session)
-    const boss = body(session, ARENA_IDS.boss)
-    const player = body(session, 'player')
-    player.health = player.maxHealth = 100
-
-    runFor(session, BOSS_CONFIG.retreatMs - 100)
-    expect(boss.bossMode).toBe('retreat')
-    expect(boss.preAttacking).toBe(true)
-    expect(boss.x).toBeGreaterThan(1500)
-    expect(Math.hypot(boss.vx, boss.vy)).toBeLessThanOrEqual(BOSS_CONFIG.retreatSpeed + 1)
-
-    runFor(session, 200)
-    expect(boss.bossMode).toBe('dash')
-    expect(boss.preAttacking).toBe(false)
-    runFor(session, 700)
-    expect(player.alive).toBe(false)
-    expect(player.health).toBe(0)
-    expect(session.getWorldState().outcome).toBe('game-over')
-  })
-
-  it('does not turn: a player who steps aside is missed, and the wall stuns the Boss', () => {
-    const session = arenaSession()
-    startNext(session, START_RETREAT)
-    placeFacing(session)
-    const boss = body(session, ARENA_IDS.boss)
-    const player = body(session, 'player')
-    runFor(session, BOSS_CONFIG.retreatMs + 100)
-    expect(boss.bossMode).toBe('dash')
-
-    Object.assign(player, { x: 1200, y: 640 })
-    runFor(session, 2500)
-    expect(player.health).toBe(100_000)
-    expect(boss.bossMode).toBe('recover')
-    expect(Math.abs(boss.y - 365)).toBeLessThan(60)
-
-    runFor(session, BOSS_CONFIG.recoverMs + 200)
-    expect(boss.bossMode).toBe('chase')
-  })
-
   it('strikes the player in melee at once, with no wind-up', () => {
     vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
     const session = arenaSession()

@@ -526,7 +526,7 @@ export class GameScene extends Phaser.Scene {
                 { allowRecordedCommands: this.allowRecordedCommands },
             )
 
-            if ((key === ' ' || key === 'space' || key === 'p') && !this.outcomePanel?.menuActive) {
+            if ((key === ' ' || key === 'space' || key === 'p' || key === 'escape') && !this.outcomePanel?.menuActive) {
                 event.preventDefault()
                 if (!event.repeat) {
                     this.openPause()

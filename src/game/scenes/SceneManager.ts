@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { gameMusic } from '../presentation/BackgroundMusicView.ts'
 
 export interface EditorConfig {
   key: string
@@ -159,6 +160,8 @@ export class SceneManager {
       this.openCommandEditor()
       return
     }
+    // Editors are silent; the music keeps time underneath and the next game or title scene picks the mix again.
+    gameMusic.setMix('silent')
     const activeScene = this.getActiveScene()
     if (activeScene) {
       if (this.isPlayableScene(activeScene.scene.key)) {

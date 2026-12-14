@@ -12,6 +12,7 @@ import {
 import { LocalStorageSaveRepository } from '../persistence/LocalStorageSaveRepository.ts'
 import { SAVE_SCHEMA_VERSION } from '../application/GameSession.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
+import { gameMusic } from '../presentation/BackgroundMusicView.ts'
 import { getTutorialFeatureUnlocks, type TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 import {
   focusForMode,
@@ -93,6 +94,10 @@ export class TitleScene extends Phaser.Scene {
     super({ key: 'title' })
   }
 
+  preload(): void {
+    gameMusic.preload(this)
+  }
+
   create(): void {
     this.selectedIndex = 0
     this.hasSavedGame = this.hasValidSave()
@@ -111,6 +116,9 @@ export class TitleScene extends Phaser.Scene {
     this.currentTypingMode = loadCommandTypingMode()
     this.currentSoundEnabled = loadSoundEnabled()
     gameSoundEngine.setMuted(!this.currentSoundEnabled)
+    // The music keeps playing from wherever the game left it; the title hears only its melody.
+    gameMusic.mount(this)
+    gameMusic.setMix('melody')
     this.tutorialUnlocks = this.loadTutorialUnlocks()
     this.settingFocusIndex = focusForMode(this.currentTypingMode)
 

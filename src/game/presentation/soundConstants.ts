@@ -27,6 +27,8 @@ export type SoundId =
   | 'enemyPreAttack'
   | 'weaponBreak'
   | 'victory'
+  | 'pauseOpen'
+  | 'gameStart'
 
 export interface ToneStep {
   readonly wave: OscillatorType
@@ -248,5 +250,21 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 783.99, offsetSec: 0.18, durationSec: 0.08, gain: 0.38 },
       { wave: 'square', startHz: 1046.5, offsetSec: 0.27, durationSec: 0.18, gain: 0.42 },
     ],
+  },
+  /** Pause menu opens: a falling three-step power-down blip, cut in with the menu melody. */
+  pauseOpen: {
+    tones: [
+      { wave: 'square', startHz: 1318.5, offsetSec: 0, durationSec: 0.05, gain: 0.36 },
+      { wave: 'square', startHz: 987.77, offsetSec: 0.055, durationSec: 0.05, gain: 0.36 },
+      { wave: 'square', startHz: 659.25, endHz: 494, offsetSec: 0.11, durationSec: 0.11, gain: 0.38 },
+    ],
+  },
+  /** New game or resumed game: a rising boot-up sweep landing on a high blip, cut in with the full track. */
+  gameStart: {
+    tones: [
+      { wave: 'square', startHz: 330, endHz: 1320, offsetSec: 0, durationSec: 0.12, gain: 0.34 },
+      { wave: 'square', startHz: 1760, offsetSec: 0.13, durationSec: 0.09, gain: 0.38 },
+    ],
+    noises: [{ offsetSec: 0, durationSec: 0.03, gain: 0.12 }],
   },
 }

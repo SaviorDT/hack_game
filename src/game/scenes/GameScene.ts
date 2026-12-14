@@ -13,7 +13,7 @@ import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.t
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
 import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
-import { BackgroundMusicView } from '../presentation/BackgroundMusicView.ts'
+import { gameMusic, gameSceneMix, musicSwitchCue } from '../presentation/BackgroundMusicView.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
@@ -61,7 +61,6 @@ export class GameScene extends Phaser.Scene {
     private readonly glitchView = new TimeDilationGlitchView()
     private readonly throwGlitchView = new ThrowGlitchView()
     private readonly audioView = new GameAudioView()
-    private readonly musicView = new BackgroundMusicView()
     private uiCamera?: Phaser.Cameras.Scene2D.Camera
 
     private resumeFromSave = false
@@ -117,7 +116,7 @@ export class GameScene extends Phaser.Scene {
         for (const [textureKey, imageUrl] of Object.entries(WORLD_OBJECT_TEXTURE_URLS)) {
             this.load.image(textureKey, imageUrl)
         }
-        this.musicView.preload(this)
+        gameMusic.preload(this)
     }
 
     create(): void {
@@ -149,8 +148,8 @@ export class GameScene extends Phaser.Scene {
         this.roomView.mount(this, worldState, false)
         this.ambienceView.mount(this)
         this.audioView.reset(worldState, this.session.inputMode)
-        this.musicView.mount(this)
-        this.musicView.update(worldState.currentRoomId)
+        gameMusic.mount(this)
+        this.syncMusic()
         this.hud = new PhaserGameHud(this, this.uiCamera)
         this.hud.update(
             worldState,
@@ -236,7 +235,6 @@ export class GameScene extends Phaser.Scene {
             this.roomScroll?.finish()
             this.roomScroll = undefined
             this.ambienceView.destroy()
-            this.musicView.destroy()
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
                 this.handleObjectAddedToScene,
@@ -279,7 +277,7 @@ export class GameScene extends Phaser.Scene {
         this.glitchView.setMode(this.session.inputMode)
         this.glitchView.update(delta)
         const worldState = this.session.getWorldState()
-        this.musicView.update(worldState.currentRoomId)
+        this.syncMusic()
         let scrollFromRoomId: string | undefined
         const playerFrom = this.playerPosition
         if (worldState.currentRoomId !== this.lastRoomId) {
@@ -427,14 +425,25 @@ export class GameScene extends Phaser.Scene {
         }).dependencies.simulationClock.setTimeScale(0)
         this.isPaused = true
         this.syncCursorVisibility()
-        this.musicView.setSuspended(true)
+        this.syncMusic()
         this.scene.launch('pause')
         this.scene.pause()
     }
 
+    /**
+     * The music keeps time across scenes; this scene only picks the mix (melody alone under the pause menu). A cut
+     * to or from the menu melody lands together with its sound effect (pause opened, game started or resumed).
+     */
+    private syncMusic(): void {
+        const mix = gameSceneMix(this.session.getWorldState().currentRoomId, this.isPaused)
+        const cue = musicSwitchCue(gameMusic.getMix(), mix)
+        gameMusic.setMix(mix)
+        if (cue) gameSoundEngine.play(cue)
+    }
+
     public resumeFromPause(): void {
         this.isPaused = false
-        this.musicView.setSuspended(false)
+        this.syncMusic()
         this.scene.resume()
         this.session.syncTimeScale()
         this.syncCursorVisibility()

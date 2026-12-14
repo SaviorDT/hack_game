@@ -65,7 +65,7 @@ export interface SoundRecipe {
   readonly crushes?: readonly CrushStep[]
 }
 
-export const SOUND_MASTER_VOLUME = 0.22
+export const SOUND_MASTER_VOLUME = 2
 export const SOUND_ENV_FLOOR = 0.0001
 export const DEFAULT_SOUND_MUTED = false
 /** Minimum gap (seconds) between duplicate triggers of the same combat/event sound to prevent harsh stacking. */

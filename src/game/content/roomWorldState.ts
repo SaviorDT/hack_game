@@ -196,7 +196,7 @@ function createBlades(boss: RoomObjectConfig, roomId: string): WorldObject[] {
         role: 'object',
         kind: 'blade',
         discoverable: true,
-        colliderTags: [{ class: 'weapon', impactDamageRate: BOSS_CONFIG.bladeImpactDamageRate }],
+        colliderTags: [{ class: 'weapon', impactDamage: BOSS_CONFIG.bladeImpactDamage }],
       },
       [alwaysActiveRule(PROCESS_IDS.blade)],
       {
@@ -209,11 +209,8 @@ function createBlades(boss: RoomObjectConfig, roomId: string): WorldObject[] {
         colliderHeight: height,
         displayWidth: BOSS_CONFIG.bladeDisplaySize,
         displayHeight: BOSS_CONFIG.bladeDisplaySize,
-        // Flies straight at a constant speed: no drag, no ground Friction, and nothing but the speed cap.
+        // Its speed comes from the Boss's launch, a Throw with its own `speed` (`BossProcess.launchBlade`).
         mass: 1,
-        drag: 0,
-        friction: 0,
-        max_velocity: BOSS_CONFIG.bladeSpeed,
         vx: 0,
         vy: 0,
         mvLimit: 1,

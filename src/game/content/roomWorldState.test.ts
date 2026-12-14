@@ -10,7 +10,7 @@ import type { RoomObjectConfig } from './room.ts'
 import { dagger, spear } from './roomPieces.ts'
 import { ShapeCollisionWorld } from '../domain/CollisionWorld.ts'
 import { readPhysicsAttrOverride } from '../domain/PhysicsAttr.ts'
-import { collidesPhysically, colliderTagsOf } from '../domain/ColliderTag.ts'
+import { collidesPhysically, colliderTagsOf, WEAPON_IMPACT_DAMAGE } from '../domain/ColliderTag.ts'
 
 describe('roomWorldState scaled collision AABB', () => {
   it('resolves scale from explicit scaleX and scaleY', () => {
@@ -284,7 +284,7 @@ describe('createInitialWorldState physics attributes and collider tags', () => {
   it('derives collider tags from the role of every object', () => {
     const state = createInitialWorldState()
     const tags = Object.fromEntries(state.worldObjects.map((o) => [o.id, colliderTagsOf(o)]))
-    expect(tags.dagger).toEqual([{ class: 'weapon', impactDamageRate: 0.05 }])
+    expect(tags.dagger).toEqual([{ class: 'weapon', impactDamage: WEAPON_IMPACT_DAMAGE }])
     expect(tags.player).toEqual([{ class: 'character' }])
     expect(tags.guard_a).toEqual([{ class: 'character' }])
     expect(tags.boulder).toEqual([{ class: 'obstacle' }])

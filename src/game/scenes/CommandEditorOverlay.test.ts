@@ -120,15 +120,15 @@ describe('CommandEditorOverlay & MV Tuning', () => {
   describe('getTuningConfig & applyTuningConfig', () => {
     it('returns combined mv and physics defaults', () => {
       const config = getTuningConfig()
-      expect(config.mv_acceleration).toBe(GAME_MV_CONFIG.mv_acceleration)
+      expect(config.mv_speed).toBe(GAME_MV_CONFIG.mv_speed)
       expect(config.drag).toBe(GAME_PHYSICS_CONFIG.drag)
       expect(config.friction).toBe(GAME_PHYSICS_CONFIG.friction)
       expect(config.mass).toBe(GAME_PHYSICS_CONFIG.mass)
     })
 
     it('overrides selected properties while preserving others', () => {
-      const config = getTuningConfig({ mv_acceleration: 7500, drag: 1.2 })
-      expect(config.mv_acceleration).toBe(7500)
+      const config = getTuningConfig({ mv_speed: 750, drag: 1.2 })
+      expect(config.mv_speed).toBe(750)
       expect(config.drag).toBe(1.2)
       expect(config.mass).toBe(GAME_PHYSICS_CONFIG.mass)
     })
@@ -136,11 +136,11 @@ describe('CommandEditorOverlay & MV Tuning', () => {
     it('applyTuningConfig mutates live GAME_MV_CONFIG and GAME_PHYSICS_CONFIG', () => {
       applyTuningConfig({
         ...getTuningConfig(),
-        mv_acceleration: 8888,
+        mv_speed: 888,
         drag: 3.5,
         restitution: 0.8,
       })
-      expect(GAME_MV_CONFIG.mv_acceleration).toBe(8888)
+      expect(GAME_MV_CONFIG.mv_speed).toBe(888)
       expect(GAME_PHYSICS_CONFIG.drag).toBe(3.5)
       expect(GAME_PHYSICS_CONFIG.restitution).toBe(0.8)
     })
@@ -169,16 +169,16 @@ describe('CommandEditorOverlay & MV Tuning', () => {
   })
 
   describe('parameter adjustments & constraints', () => {
-    it('adjusts MV acceleration and physics parameters by delta', () => {
+    it('adjusts the throw speed and physics parameters by delta', () => {
       const scene = createMockPhaserScene()
       const session = createTestSession()
       const overlay = new CommandEditorOverlay(scene, session)
       overlay.open()
 
-      const baseAccel = overlay.getMvConfig().mv_acceleration
-      overlay.adjustMv(250, 'mv_acceleration')
-      expect(overlay.getMvConfig().mv_acceleration).toBe(baseAccel + 250)
-      expect(GAME_MV_CONFIG.mv_acceleration).toBe(baseAccel + 250)
+      const baseSpeed = overlay.getMvConfig().mv_speed
+      overlay.adjustMv(50, 'mv_speed')
+      expect(overlay.getMvConfig().mv_speed).toBe(baseSpeed + 50)
+      expect(GAME_MV_CONFIG.mv_speed).toBe(baseSpeed + 50)
 
       const baseDrag = overlay.getMvConfig().drag
       overlay.adjustMv(-0.1, 'drag')

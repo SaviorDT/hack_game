@@ -53,7 +53,7 @@ interface BladeState {
   vy: number
   alive: boolean
   destroyed: boolean
-  thrown: { targetX: number; targetY: number; targetObjectId: string | null } | null
+  thrown: { targetX: number; targetY: number; targetObjectId: string | null; speed?: number } | null
   mvLimit: number
   immuneId: string
   angle: number
@@ -255,10 +255,12 @@ export class BossProcess implements WorldObjectProcess {
     state.alive = true
     state.mvLimit = 1
     state.immuneId = context.worldObject.id
+    // A Throw at the Blade's own speed, not `mv_speed`; the player's `acc` replaces it with an ordinary Throw.
     state.thrown = {
       targetX: state.x + dirX * BLADE_TARGET_DISTANCE,
       targetY: state.y + dirY * BLADE_TARGET_DISTANCE,
       targetObjectId: null,
+      speed: BOSS_CONFIG.bladeSpeed,
     }
     blade.rename(name)
   }

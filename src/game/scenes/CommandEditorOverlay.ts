@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { GAME_MV_CONFIG, DEFAULT_MV_ACCELERATION, type MvConfig } from '../commands/mvConstants.ts'
+import { GAME_MV_CONFIG, DEFAULT_MV_ACCELERATION, DEFAULT_MV_SPEED, type MvConfig } from '../commands/mvConstants.ts'
 import {
   GAME_PHYSICS_CONFIG,
   DEFAULT_DRAG,
@@ -35,6 +35,7 @@ export function getTuningConfig(config?: Partial<TuningConfig>): TuningConfig {
   return {
     commandTimeScale: config?.commandTimeScale ?? COMMAND_MODE_TIME_SCALE,
     mv_acceleration: config?.mv_acceleration ?? GAME_MV_CONFIG.mv_acceleration,
+    mv_speed: config?.mv_speed ?? GAME_MV_CONFIG.mv_speed,
     drag: config?.drag ?? GAME_PHYSICS_CONFIG.drag,
     mass: config?.mass ?? GAME_PHYSICS_CONFIG.mass,
     max_velocity: config?.max_velocity ?? GAME_PHYSICS_CONFIG.max_velocity,
@@ -47,7 +48,9 @@ export function getTuningConfig(config?: Partial<TuningConfig>): TuningConfig {
 }
 
 export function applyTuningConfig(config: TuningConfig): void {
-  GAME_MV_CONFIG.mv_acceleration = config.mv_acceleration
+  for (const key of Object.keys(GAME_MV_CONFIG) as (keyof MvConfig)[]) {
+    GAME_MV_CONFIG[key] = config[key]
+  }
   for (const key of Object.keys(GAME_PHYSICS_CONFIG) as (keyof PhysicsConfig)[]) {
     GAME_PHYSICS_CONFIG[key] = config[key]
   }
@@ -144,20 +147,29 @@ export class CommandEditorOverlay {
       .setOrigin(0, 0)
     items.push(this.roomText)
 
-    // ─── Column 1: MV Throw & Physics Parameters (2 sub-columns of 4 rows) ───
-    // Sub-col A: mv_acceleration, drag, friction, mass
+    // ─── Column 1: MV Throw & Physics Parameters (sub-columns of 5 and 4 rows) ───
+    // Sub-col A: mv_acceleration, mv_speed, drag, friction, mass
     this.buildMvControlRow(
       20,
       44,
       'mv_acceleration',
       'ACCEL (px/s²)',
-      'acc pull toward target',
+      'acc speed-up, whatever the mass',
       [-250, -50, 50, 250],
       items,
     )
     this.buildMvControlRow(
       20,
       114,
+      'mv_speed',
+      'MAX SPEED (px/s)',
+      'acc top speed, every object',
+      [-50, -10, 10, 50],
+      items,
+    )
+    this.buildMvControlRow(
+      20,
+      184,
       'drag',
       'DRAG (1/s)',
       'Default air velocity loss',
@@ -166,7 +178,7 @@ export class CommandEditorOverlay {
     )
     this.buildMvControlRow(
       20,
-      184,
+      254,
       'friction',
       'FRICTION (1/s)',
       'Ground loss, off while Thrown',
@@ -175,7 +187,7 @@ export class CommandEditorOverlay {
     )
     this.buildMvControlRow(
       20,
-      254,
+      324,
       'mass',
       'MASS',
       'Default mass (collisions only)',
@@ -240,7 +252,7 @@ export class CommandEditorOverlay {
       .setOrigin(0, 0)
 
     this.telemetrySpeedText = this.scene.add
-      .text(945, 72, `Accel: ${this.mvConfig.mv_acceleration} px/s²`, {
+      .text(945, 72, this.idleThrowText(), {
         fontFamily: FONT_FAMILY,
         fontSize: 12,
         color: TEXT_COLOR,
@@ -534,10 +546,14 @@ export class CommandEditorOverlay {
       this.telemetryTargetText?.setText(`Target: ${targetStr}`)
     } else {
       this.telemetryStatusText?.setText('Active: None (idle)')
-      this.telemetrySpeedText?.setText(`Accel: ${this.mvConfig.mv_acceleration} px/s²`)
+      this.telemetrySpeedText?.setText(this.idleThrowText())
       this.telemetryVelocityText?.setText('Vx: +0.0  Vy: +0.0')
       this.telemetryTargetText?.setText('Target: -')
     }
+  }
+
+  private idleThrowText(): string {
+    return `Throw: ${this.mvConfig.mv_acceleration} px/s² up to ${this.mvConfig.mv_speed} px/s`
   }
 
   public getMvConfig(): Readonly<TuningConfig> {
@@ -658,6 +674,7 @@ export class CommandEditorOverlay {
     resetCommandModeTimeScale()
     this.setMvConfig({
       mv_acceleration: DEFAULT_MV_ACCELERATION,
+      mv_speed: DEFAULT_MV_SPEED,
       drag: DEFAULT_DRAG,
       friction: DEFAULT_FRICTION,
       mass: DEFAULT_MASS,

@@ -34,8 +34,8 @@ export const BOSS_CONFIG = {
   bladeSpeed: 500,
   /** Blades start this far from the Boss's centre, along their direction. */
   bladeSpawnDistance: 40,
-  /** Health a Blade takes per px/s of speed, a third of a dagger's 0.05. */
-  bladeImpactDamageRate: 0.017,
+  /** Health a Blade takes from a target it touches in flight, whatever its speed: about a quarter of a dagger's 35. */
+  bladeImpactDamage: 8.5,
   bladeSize: { width: 24, height: 24 },
   bladeDisplaySize: 56,
   /** Retreat: back away from the player, then dash. */

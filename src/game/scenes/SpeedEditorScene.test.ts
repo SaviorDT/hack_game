@@ -89,10 +89,10 @@ describe('SpeedEditorScene', () => {
     })
 
     it('overrides only the given fields', () => {
-      expect(getTuningConfig({ mv_acceleration: 1500, drag: 2 })).toEqual({
+      expect(getTuningConfig({ mv_speed: 1500, drag: 2 })).toEqual({
         ...GAME_MV_CONFIG,
         ...GAME_PHYSICS_CONFIG,
-        mv_acceleration: 1500,
+        mv_speed: 1500,
         drag: 2,
       })
     })
@@ -265,10 +265,10 @@ describe('SpeedEditorScene', () => {
       expect(worldState.outcome).toBe('playing')
     })
 
-    it('flies a thrown dagger with the live acceleration config and does not hurt the static guards', () => {
-      let force = 1000
+    it('flies a thrown dagger up to the live top speed and does not hurt the static guards', () => {
+      let speed = 200
       const { session, worldState } = createSpeedEditorSession({
-        mvConfig: () => ({ ...GAME_MV_CONFIG, mv_acceleration: force }),
+        mvConfig: () => ({ ...GAME_MV_CONFIG, mv_acceleration: 100_000, mv_speed: speed }),
       })
 
       const dagger = worldState.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.dagger)!
@@ -280,11 +280,11 @@ describe('SpeedEditorScene', () => {
 
       session.update(16.67 * 3)
       expect(state.x as number).toBeGreaterThan(startX)
-      const slowSpeed = Math.hypot(state.vx as number, state.vy as number)
+      expect(Math.hypot(state.vx as number, state.vy as number)).toBeCloseTo(200, 6)
 
-      force = 5000
+      speed = 500
       session.update(16.67 * 3)
-      expect(Math.hypot(state.vx as number, state.vy as number)).toBeGreaterThan(slowSpeed)
+      expect(Math.hypot(state.vx as number, state.vy as number)).toBeCloseTo(500, 6)
 
       for (let i = 0; i < 600; i++) session.update(16.67)
       for (const o of worldState.worldObjects.filter((o) => o.metadata.role === 'enemy')) {
@@ -332,12 +332,12 @@ describe('SpeedEditorScene', () => {
     })
 
     it('serializes the mv config to mv constants', () => {
-      const source = generateMvConstantsSource({ mv_acceleration: 1200 })
+      const source = generateMvConstantsSource({ mv_acceleration: 3000, mv_speed: 1200 })
 
-      expect(source).toContain('export const DEFAULT_MV_ACCELERATION = 1200')
+      expect(source).toContain('export const DEFAULT_MV_ACCELERATION = 3000')
+      expect(source).toContain('export const DEFAULT_MV_SPEED = 1200')
       expect(source).toContain('export const GAME_MV_CONFIG: MvConfig = {')
       expect(source).not.toContain('DEFAULT_MV_DRAG')
-      expect(source).not.toContain('mv_speed')
     })
 
     it('serializes the physics config to physics constants', () => {
@@ -364,8 +364,8 @@ describe('SpeedEditorScene', () => {
     it('copies a tuning config into the live mv and physics configs', () => {
       const before = { mv: { ...GAME_MV_CONFIG }, physics: { ...GAME_PHYSICS_CONFIG } }
       try {
-        applyTuningConfig({ ...getTuningConfig(), mv_acceleration: 123, restitution: 0.9 })
-        expect(GAME_MV_CONFIG.mv_acceleration).toBe(123)
+        applyTuningConfig({ ...getTuningConfig(), mv_speed: 123, restitution: 0.9 })
+        expect(GAME_MV_CONFIG.mv_speed).toBe(123)
         expect(GAME_PHYSICS_CONFIG.restitution).toBe(0.9)
       } finally {
         Object.assign(GAME_MV_CONFIG, before.mv)

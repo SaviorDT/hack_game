@@ -1,11 +1,9 @@
 import { GAME_MV_CONFIG, type MvConfig } from '../commands/mvConstants.ts'
 import { destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject, shouldDestroyWeaponOnArrival } from '../domain/MvLimit.ts'
-import { resolvePhysicsAttr } from '../domain/PhysicsAttr.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
-import { GAME_PHYSICS_CONFIG, type PhysicsConfig } from './physicsConstants.ts'
-import { applyForce, type PhysicsWorld } from './PhysicsWorld.ts'
+import type { PhysicsWorld } from './PhysicsWorld.ts'
 
 /** Distance from the target centre at which a Throw counts as arrived, at least one tick's step. */
 export const ARRIVAL_RADIUS = 10
@@ -14,6 +12,8 @@ export interface ThrownState {
   targetX: number
   targetY: number
   targetObjectId?: string | null
+  /** The Throw's own top speed (px/s), such as a Boss's Blade; without one it is `mv_speed`. */
+  speed?: number
   /** Set for the tick in which the object reached the target; `settle` then ends the Throw. */
   arrived?: boolean
 }
@@ -40,22 +40,32 @@ function driveStateOf(worldObject: WorldObject): DriveState | undefined {
 }
 
 /**
- * The pull of an `acc` Throw. Every tick it applies a Force of `mass × mv_acceleration` towards the target, so
- * the object speeds up the same whatever its mass; the
- * physics step does the moving. A Throw ends when the object comes within reach of the target
- * (it is placed on it and stopped) or at its first Collision (it keeps its speed and is only
- * handed over to the physics step).
+ * The velocity of a Throw after one tick: `mv_acceleration × dt` added towards the target, whatever the mass, then
+ * cut down to the Throw's top speed.
+ */
+function throwVelocity(body: DriveState, dirX: number, dirY: number, deltaV: number, topSpeed: number) {
+  let vx = (body.vx ?? 0) + dirX * deltaV
+  let vy = (body.vy ?? 0) + dirY * deltaV
+  const speed = Math.hypot(vx, vy)
+  if (speed > topSpeed) {
+    vx *= topSpeed / speed
+    vy *= topSpeed / speed
+  }
+  return { vx, vy }
+}
+
+/**
+ * The flight of an `acc` Throw. Every tick it adds `mv_acceleration × dt` to the object's velocity towards the
+ * target and caps the speed at `mv_speed` (or the Throw's own `speed`), so every object speeds up alike and to the
+ * same top speed, whatever its mass, drag or `max_velocity`; the physics step does the moving. A Throw ends when
+ * the object comes within reach of the target (it is placed on it and stopped) or at its first Collision (it keeps
+ * its speed and is only handed over to the physics step).
  */
 export class MvDrive {
   private readonly config: () => MvConfig
-  private readonly physicsConfig: () => PhysicsConfig
 
-  constructor(
-    config: () => MvConfig = () => GAME_MV_CONFIG,
-    physicsConfig: () => PhysicsConfig = () => GAME_PHYSICS_CONFIG,
-  ) {
+  constructor(config: () => MvConfig = () => GAME_MV_CONFIG) {
     this.config = config
-    this.physicsConfig = physicsConfig
   }
 
   /** Ends the Throw of any object that collides, and discovers the target if that is what it hit. */
@@ -76,21 +86,24 @@ export class MvDrive {
     })
   }
 
-  /** Before the physics step: tracks the target, then applies the pull or places an arriving object. */
+  /** Before the physics step: tracks the target, then speeds the object up towards it or places it on it. */
   drive(state: WorldState, tickDurationMs: number): void {
     const dt = tickDurationMs / 1000
-    const mvAcceleration = this.config().mv_acceleration
-    const physicsConfig = this.physicsConfig()
+    const { mv_acceleration: acceleration, mv_speed: mvSpeed } = this.config()
 
-    for (const { worldObject, body, thrown } of this.thrownObjects(state)) {
+    for (const { body, thrown } of this.thrownObjects(state)) {
       this.trackTarget(state, thrown)
 
-      const step = Math.hypot(body.vx ?? 0, body.vy ?? 0) * dt
       const deltaX = thrown.targetX - body.x
       const deltaY = thrown.targetY - body.y
       const remaining = Math.hypot(deltaX, deltaY)
+      const topSpeed = Math.max(0, thrown.speed ?? mvSpeed)
+      const next =
+        remaining > ARRIVAL_RADIUS
+          ? throwVelocity(body, deltaX / remaining, deltaY / remaining, acceleration * dt, topSpeed)
+          : undefined
 
-      if (remaining <= Math.max(step, ARRIVAL_RADIUS)) {
+      if (!next || remaining <= Math.hypot(next.vx, next.vy) * dt) {
         body.x = thrown.targetX
         body.y = thrown.targetY
         body.frozen = true
@@ -98,8 +111,8 @@ export class MvDrive {
         continue
       }
 
-      const force = resolvePhysicsAttr(worldObject, physicsConfig).mass * mvAcceleration
-      applyForce(worldObject, (force * deltaX) / remaining, (force * deltaY) / remaining)
+      body.vx = next.vx
+      body.vy = next.vy
     }
   }
 

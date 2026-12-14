@@ -127,7 +127,7 @@ A command-facing address that resolves to a room or world object inside the game
 _Avoid_: File path, filesystem path (when referring to the host computer)
 
 **Throw**:
-The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. A Thrown Character does not walk until the Throw ends. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
+The flight of a World Object from where it is towards a target after the player accelerates it with `acc`. Every Thrown object speeds up alike, whatever its mass, up to the same top speed. It ends when the object arrives at the target or at its first Collision; an object that would Collide on the way never reaches the target. A Thrown Character does not walk until the Throw ends. Weapons can fly out of the Room; other World Objects are stopped by the edge, which also ends their Throw.
 _Avoid_: Shot, launch
 
 **Mv Limit**:
@@ -151,7 +151,7 @@ A World Object, such as the boulder, that is neither a Character nor a Weapon an
 _Avoid_: Wall, solid
 
 **Force**:
-A push applied to a World Object for one tick. All movement of a World Object (walking, pursuing, an `acc` Throw) is made of Forces, which add up.
+A push applied to a World Object for one tick. All movement of a World Object (walking, pursuing, being pushed) is made of Forces, which add up, except a Throw, which changes the object's speed itself, the same way whatever its mass.
 _Avoid_: Speed (when referring to the cause of movement)
 
 **Friction**:
@@ -171,7 +171,7 @@ How much of the speed with which two objects approach each other is returned aft
 _Avoid_: Bounciness, elasticity
 
 **Impact Damage**:
-The Health a Weapon in flight takes from a Character or Target Dummy it touches, in proportion to the Weapon's speed. The same object can damage the same target again once the Impact Cooldown has passed, even within one Throw. It is distinct from the damage of an attack.
+The fixed amount of Health a Weapon in flight takes from a Character or Target Dummy it touches, whatever the Weapon's speed. The same object can damage the same target again once the Impact Cooldown has passed, even within one Throw. It is distinct from the damage of an attack.
 _Avoid_: Collision damage, throw damage
 
 **Wildcard**:

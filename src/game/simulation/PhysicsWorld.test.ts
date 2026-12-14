@@ -124,13 +124,16 @@ describe('PhysicsWorld motion', () => {
     expect(rough.body.vx).toBeCloseTo(300 * (1 - 10 * DT), 6)
   })
 
-  it('ignores ground friction while the body is Thrown, but not drag', () => {
-    const { add, step } = createWorld({ drag: 0.5, friction: 5, min_velocity: 0 })
-    const { body } = add('dagger', 'weapon', { vx: 300, thrown: { targetX: 900, targetY: 500 } })
+  it('keeps the velocity of a Thrown body: no drag, friction, speed cap or Force changes it', () => {
+    const { add, step } = createWorld({ drag: 0.5, friction: 5, max_velocity: 100, min_velocity: 0 })
+    const { object, body } = add('dagger', 'weapon', { x: 300, vx: 300, thrown: { targetX: 900, targetY: 500 } })
+    applyForce(object, 0, 50_000)
 
     step()
 
-    expect(body.vx).toBeCloseTo(300 * (1 - 0.5 * DT), 6)
+    expect(body.vx).toBe(300)
+    expect(body.vy).toBe(0)
+    expect(body.x).toBeCloseTo(300 + 300 * DT, 6)
   })
 
   it('does not cap a speed that did not come from a Force, such as one a Collision gave', () => {

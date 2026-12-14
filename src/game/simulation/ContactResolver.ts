@@ -44,9 +44,9 @@ function bodyOf(worldObject: WorldObject): BodyState {
 }
 
 /**
- * A Weapon in flight hurts an alive target (a Character or a Target Dummy) in proportion to its speed, unless
- * the target took Impact Damage from that same object within the Impact Cooldown. A touch that does no damage
- * starts no cooldown.
+ * A Weapon in flight hurts an alive target (a Character or a Target Dummy) by its fixed Impact Damage, whatever
+ * its speed, unless the target took Impact Damage from that same object within the Impact Cooldown. A touch that
+ * does no damage starts no cooldown.
  */
 function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subject: WorldObject, context: ContactContext): void {
   const actorState = bodyOf(actor)
@@ -61,7 +61,7 @@ function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subj
   if (typeof last === 'number' && context.simulationTick - last < IMPACT_COOLDOWN_TICKS) {
     return
   }
-  const damage = actorTag.impactDamageRate * Math.hypot(actorState.vx ?? 0, actorState.vy ?? 0)
+  const damage = actorTag.impactDamage
   if (damage <= 0) {
     return
   }

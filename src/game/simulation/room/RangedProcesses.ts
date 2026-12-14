@@ -168,7 +168,7 @@ export class ArcherProcess implements WorldObjectProcess {
 /**
  * Moves a flying arrow in a straight line. It stops at the first wall, room edge or Obstacle (a crate or a
  * boulder blocks it), and hurts the first Character it reaches other than its archer. A flying arrow is named, so
- * `acc` can throw it: from then on the Throw flies it (towards a target, from the speed it had), it passes through
+ * `acc` can throw it: from then on the Throw flies it (towards a target, at the Throw's speed), it passes through
  * the player instead of its archer, and it ends where the Throw ends. A landed arrow is Destroyed until loosed again.
  */
 export class ArrowFlightProcess implements WorldObjectProcess {
@@ -207,7 +207,7 @@ export class ArrowFlightProcess implements WorldObjectProcess {
     }
   }
 
-  /** On the first tick of a Throw, hands the arrow's flight speed to the Throw; every tick, checks what its tip hits. */
+  /** On the first tick of a Throw, hands the arrow's flight over to the Throw; every tick, checks what its tip hits. */
   private flyThrown(context: ProcessTickContext, arrow: ArrowState): void {
     if (!arrow.redirected) {
       arrow.redirected = true

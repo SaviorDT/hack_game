@@ -6,7 +6,7 @@ import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { ARRIVAL_RADIUS, MvDrive } from './MvDrive.ts'
 import { GAME_PHYSICS_CONFIG, type PhysicsConfig } from './physicsConstants.ts'
-import { PhysicsWorld } from './PhysicsWorld.ts'
+import { applyForce, PhysicsWorld } from './PhysicsWorld.ts'
 
 const TICK_MS = 1000 / 60
 const DT = TICK_MS / 1000
@@ -17,7 +17,7 @@ function setup(mv: Partial<MvConfig> = {}, physics: Partial<PhysicsConfig> = {})
   const state = createInitialWorldState()
   const physicsConfig = { ...GAME_PHYSICS_CONFIG, drag: 0, friction: 0, ...physics } as PhysicsConfig
   const world = new PhysicsWorld(() => physicsConfig)
-  const drive = new MvDrive(() => ({ ...GAME_MV_CONFIG, ...mv }) as MvConfig, () => physicsConfig)
+  const drive = new MvDrive(() => ({ ...GAME_MV_CONFIG, ...mv }) as MvConfig)
   drive.attach(world)
   const body = (id: string) =>
     getMutableWorldObjectState(state.worldObjects.find((o) => o.id === id)!) as unknown as Body
@@ -40,7 +40,7 @@ function blockerFiveAhead(boulder: Body, blocker: Body): number {
 
 /** Boulder at (500, 500) with only `guard_b` left alive as an obstacle at (700, 500). */
 function boulderSetup(targetId: string) {
-  const ctx = setup({ mv_acceleration: 1000 })
+  const ctx = setup({ mv_acceleration: 1000, mv_speed: 1000 })
   for (const id of ['player', 'guard_a', 'guard_b', 'guard_c']) {
     ctx.body(id).alive = false
   }
@@ -60,41 +60,116 @@ function boulderSetup(targetId: string) {
 }
 
 describe('MvDrive', () => {
-  it('starts at rest and accelerates toward the target by force / mass', () => {
-    const { tick, body } = setup({ mv_acceleration: 1000 })
+  it('starts at rest and speeds up towards the target by mv_acceleration each tick', () => {
+    const { tick, body } = setup({ mv_acceleration: 1000, mv_speed: 5000 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
     dagger.x = 500
     dagger.y = 500
-    throwTo(dagger, 1000, 500)
+    throwTo(dagger, 800, 900)
 
     tick()
-    expect(dagger.vx).toBeCloseTo(1000 * DT, 6)
-    expect(dagger.vy).toBeCloseTo(0, 6)
-    expect(dagger.x).toBeCloseTo(500 + 1000 * DT * DT, 6)
+    expect(dagger.vx).toBeCloseTo(1000 * DT * 0.6, 6)
+    expect(dagger.vy).toBeCloseTo(1000 * DT * 0.8, 6)
+    expect(dagger.x).toBeCloseTo(500 + 1000 * DT * 0.6 * DT, 6)
 
     tick()
-    expect(dagger.vx).toBeCloseTo(2000 * DT, 6)
+    expect(Math.hypot(dagger.vx!, dagger.vy!)).toBeCloseTo(2000 * DT, 6)
   })
 
-  it('accelerates by mv_acceleration whatever the mass, so mass only matters in Collisions', () => {
-    const { tick, body } = setup({ mv_acceleration: 1000 })
+  it('never flies faster than mv_speed', () => {
+    const { tick, body } = setup({ mv_acceleration: 6000, mv_speed: 300 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
-    dagger.x = 500
-    dagger.y = 500
-    dagger.mass = 4
-    throwTo(dagger, 1000, 500)
+    dagger.x = 300
+    dagger.y = 200
+    throwTo(dagger, 1500, 200)
+
+    for (let i = 0; i < 30; i++) tick()
+    expect(dagger.vx).toBeCloseTo(300, 6)
+  })
+
+  it('cuts a faster object down to mv_speed when it is thrown', () => {
+    const { tick, body } = setup({ mv_acceleration: 1000, mv_speed: 300 })
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    Object.assign(dagger, { x: 300, y: 200, vx: 900, vy: 0 })
+    throwTo(dagger, 1500, 200)
+
+    tick()
+    expect(dagger.vx).toBeCloseTo(300, 6)
+  })
+
+  it('speeds up every object alike and to the same top speed, whatever its mass, drag, friction or max_velocity', () => {
+    const { tick, body } = setup({ mv_acceleration: 1000, mv_speed: 300 }, { drag: 2, friction: 5 })
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    const boulder = body(WORLD_OBJECT_IDS.boulder)
+    for (const id of ['player', 'guard_a', 'guard_b', 'guard_c']) {
+      body(id).alive = false
+    }
+    Object.assign(dagger, { x: 300, y: 200, mass: 4, drag: 9, max_velocity: 50 })
+    Object.assign(boulder, { x: 300, y: 500, mass: 1000, friction: 20 })
+    throwTo(dagger, 1500, 200)
+    throwTo(boulder, 1500, 500)
 
     tick()
     expect(dagger.vx).toBeCloseTo(1000 * DT, 6)
+    expect(boulder.vx).toBeCloseTo(1000 * DT, 6)
+    for (let i = 0; i < 30; i++) tick()
+    expect(dagger.vx).toBeCloseTo(300, 6)
+    expect(boulder.vx).toBeCloseTo(300, 6)
+    expect(boulder.x).toBeCloseTo(dagger.x, 6)
+  })
+
+  it('is not pushed by other Forces while Thrown', () => {
+    const { drive, world, state, body } = setup({ mv_acceleration: 0, mv_speed: 300 })
+    const daggerObject = state.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.dagger)!
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    Object.assign(dagger, { x: 500, y: 500, vx: 300, vy: 0 })
+    throwTo(dagger, 1000, 500)
+
+    drive.drive(state, TICK_MS)
+    applyForce(daggerObject, 0, 100_000)
+    world.step(state, TICK_MS)
+    expect(dagger.vx).toBeCloseTo(300, 6)
+    expect(dagger.vy).toBe(0)
+  })
+
+  it('caps a Throw with its own speed at that speed instead of mv_speed', () => {
+    const { tick, body } = setup({ mv_acceleration: 0, mv_speed: 300 })
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    Object.assign(dagger, { x: 500, y: 500, vx: 500, vy: 0 })
+    dagger.thrown = { targetX: 1000, targetY: 500, targetObjectId: null, speed: 500 }
+
+    tick()
+    expect(dagger.vx).toBeCloseTo(500, 6)
+  })
+
+  it('reads the config every tick, so a live edit changes a Throw in flight', () => {
+    let speed = 200
+    const state = createInitialWorldState()
+    const world = new PhysicsWorld(() => ({ ...GAME_PHYSICS_CONFIG, drag: 0, friction: 0 }))
+    const drive = new MvDrive(() => ({ ...GAME_MV_CONFIG, mv_acceleration: 100_000, mv_speed: speed }))
+    drive.attach(world)
+    const dagger = getMutableWorldObjectState(
+      state.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.dagger)!,
+    ) as unknown as Body
+    Object.assign(dagger, { x: 500, y: 500 })
+    throwTo(dagger, 1500, 500)
+    const tick = () => {
+      drive.drive(state, TICK_MS)
+      world.step(state, TICK_MS)
+      drive.settle(state)
+    }
+
+    tick()
+    expect(dagger.vx).toBeCloseTo(200, 6)
+    speed = 450
+    tick()
+    expect(dagger.vx).toBeCloseTo(450, 6)
   })
 
   it('keeps inertia when re-aimed: velocity is a vector, not snapped to the target', () => {
-    const { tick, body } = setup({ mv_acceleration: 1000 })
+    const { tick, body } = setup({ mv_acceleration: 1000, mv_speed: 5000 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
-    dagger.x = 800
-    dagger.y = 500
-    dagger.vx = 400
-    dagger.vy = 0
+    Object.assign(dagger, { x: 800, y: 500, vx: 400, vy: 0 })
     throwTo(dagger, 100, 500)
 
     tick()
@@ -102,8 +177,19 @@ describe('MvDrive', () => {
     expect(dagger.vx).toBeCloseTo(400 - 1000 * DT, 6)
   })
 
+  it('places an object that would pass the target this tick on it', () => {
+    const { tick, body } = setup({ mv_acceleration: 0, mv_speed: 6000 })
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    Object.assign(dagger, { x: 500, y: 500, vx: 6000, vy: 0 })
+    throwTo(dagger, 560, 500)
+
+    tick()
+    expect(dagger.x).toBe(560)
+    expect(dagger.thrown).toBeNull()
+  })
+
   it('snaps to the target, stops at once and clears the throw on arrival', () => {
-    const { tick, body } = setup({ mv_acceleration: 0 })
+    const { tick, body } = setup({ mv_speed: 0 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
     dagger.x = 500
     dagger.y = 500
@@ -119,7 +205,7 @@ describe('MvDrive', () => {
   })
 
   it('keeps the arriving speed until contacts have been resolved', () => {
-    const { drive, world, state, body } = setup({ mv_acceleration: 0 })
+    const { drive, world, state, body } = setup({ mv_speed: 0 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
     dagger.x = 500
     dagger.y = 500
@@ -138,7 +224,7 @@ describe('MvDrive', () => {
   })
 
   it('tracks a moving target object and marks it discovered on arrival', () => {
-    const { tick, body } = setup({ mv_acceleration: 0 })
+    const { tick, body } = setup({ mv_speed: 0 })
     const dagger = body(WORLD_OBJECT_IDS.dagger)
     const guard = body(WORLD_OBJECT_IDS.guard)
     dagger.x = 500
@@ -181,7 +267,7 @@ describe('MvDrive', () => {
   })
 
   it('lets a thrown Weapon fly through a Character', () => {
-    const { tick, body } = setup({ mv_acceleration: 0 })
+    const { tick, body } = setup({ mv_acceleration: 0, mv_speed: 1000 })
     for (const id of ['player', 'guard_b', 'guard_c', 'boulder']) {
       body(id).alive = false
     }

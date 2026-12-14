@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { createInitialWorldState, createRoomObjects } from '../content/roomWorldState.ts'
 import { dagger as weaponPiece, targetDummy } from '../content/roomPieces.ts'
 import { ROOM_IDS, WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
-import { colliderTagsOf } from '../domain/ColliderTag.ts'
+import { colliderTagsOf, WEAPON_IMPACT_DAMAGE } from '../domain/ColliderTag.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import { ContactResolver, IMPACT_COOLDOWN_MS } from './ContactResolver.ts'
-import { GAME_PHYSICS_CONFIG } from './physicsConstants.ts'
 import { SIMULATION_TICK_MS, TickSimulationEngine } from './TickSimulationEngine.ts'
 import { ROOM_PROCESSES } from './room/RoomProcesses.ts'
 
@@ -22,6 +21,7 @@ type Body = {
 }
 
 const cooldownTicks = Math.ceil(IMPACT_COOLDOWN_MS / SIMULATION_TICK_MS)
+const HIT = WEAPON_IMPACT_DAMAGE
 
 function setup() {
   const state = createInitialWorldState()
@@ -42,10 +42,11 @@ function fly(dagger: Body, speed: number): void {
 }
 
 describe('Collider Tags', () => {
-  it('gives weapons a weapon tag with the impact damage rate and characters a character tag', () => {
+  it('gives weapons a weapon tag with a fixed Impact Damage and characters a character tag', () => {
     const { state } = setup()
     const tagsOf = (id: string) => colliderTagsOf(state.worldObjects.find((o) => o.id === id)!)
-    expect(tagsOf(WORLD_OBJECT_IDS.dagger)).toEqual([{ class: 'weapon', impactDamageRate: 0.05 }])
+    expect(tagsOf(WORLD_OBJECT_IDS.dagger)).toEqual([{ class: 'weapon', impactDamage: WEAPON_IMPACT_DAMAGE }])
+    expect(WEAPON_IMPACT_DAMAGE).toBeGreaterThan(0)
     expect(tagsOf(WORLD_OBJECT_IDS.player)).toEqual([{ class: 'character' }])
     expect(tagsOf(WORLD_OBJECT_IDS.guard)).toEqual([{ class: 'character' }])
   })
@@ -68,22 +69,29 @@ describe('Collider Tags', () => {
 })
 
 describe('ContactResolver: thrown weapon touching a character', () => {
-  it('deals impact damage rate x weapon speed', () => {
+  it('deals the weapon its fixed Impact Damage', () => {
     const { state, dagger, guard, resolver } = setup()
     guard.health = 100
     fly(dagger, 300)
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(100 - 0.05 * 300, 9)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
   })
 
-  it('keeps fractional health and uses the speed vector length', () => {
+  it.each([0, 50, 300, 2000])('deals the same damage whatever the weapon speed (%i px/s)', (speed) => {
     const { state, dagger, guard, resolver } = setup()
     guard.health = 100
-    fly(dagger, 0)
-    dagger.vx = 30
-    dagger.vy = 40
+    fly(dagger, speed)
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(100 - 0.05 * 50, 9)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
+  })
+
+  it('keeps fractional health', () => {
+    const { state, dagger, guard, resolver } = setup()
+    guard.health = HIT + 0.25
+    fly(dagger, 300)
+    resolver.resolve(state)
+    expect(guard.health).toBeCloseTo(0.25, 9)
+    expect(guard.alive).not.toBe(false)
   })
 
   it('hurts a character only once within the Impact Cooldown, even in one Throw', () => {
@@ -93,7 +101,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     resolver.resolve(state)
     state.simulationTick += cooldownTicks - 1
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(85, 9)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
   })
 
   it('hurts the same character again in the same Throw once the Impact Cooldown has passed', () => {
@@ -103,7 +111,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     resolver.resolve(state)
     state.simulationTick += cooldownTicks
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(70, 9)
+    expect(guard.health).toBeCloseTo(100 - 2 * HIT, 9)
   })
 
   it('does not reset the Impact Cooldown when thrown again', () => {
@@ -113,7 +121,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     resolver.resolve(state)
     fly(dagger, 300)
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(85, 9)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
   })
 
   it('lets another weapon hurt the same character within the Impact Cooldown', () => {
@@ -126,17 +134,21 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     resolver.resolve(state)
     state.simulationTick += 1
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(70, 9)
+    expect(guard.health).toBeCloseTo(100 - 2 * HIT, 9)
   })
 
   it('starts no cooldown for a touch that does no damage', () => {
     const { state, dagger, guard, resolver } = setup()
+    const daggerObject = state.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.dagger)!
+    const metadata = daggerObject.metadata as Record<string, unknown>
     guard.health = 100
-    fly(dagger, 0)
-    resolver.resolve(state)
+    metadata.colliderTags = [{ class: 'weapon', impactDamage: 0 }]
     fly(dagger, 300)
     resolver.resolve(state)
-    expect(guard.health).toBeCloseTo(85, 9)
+    expect(guard.health).toBe(100)
+    metadata.colliderTags = [{ class: 'weapon', impactDamage: HIT }]
+    resolver.resolve(state)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
   })
 
   it('records damageSequence and knocks back a character away from the flying weapon', () => {
@@ -181,7 +193,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
 
   it('does not hurt defeated characters and marks the defeat at zero Health', () => {
     const { state, dagger, guard, resolver } = setup()
-    guard.health = 10
+    guard.health = HIT / 2
     fly(dagger, 300)
     resolver.resolve(state)
     expect(guard.health).toBe(0)
@@ -191,7 +203,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
   it('ends the game when the Player Character is defeated by a thrown weapon', () => {
     const { state, body, dagger, resolver } = setup()
     const player = body(WORLD_OBJECT_IDS.player)
-    player.health = 5
+    player.health = HIT / 2
     dagger.x = player.x
     dagger.y = player.y
     fly(dagger, 300)
@@ -214,7 +226,7 @@ describe('ContactResolver: thrown weapon touching a character', () => {
 })
 
 describe('tick order: move, contacts, then velocity update', () => {
-  it('damages a guard on the path with the speed the dagger moved with, once, via mv', () => {
+  it('damages a guard on the path by the fixed Impact Damage, once, via a Throw', () => {
     const state = createInitialWorldState()
     const body = (id: string) =>
       getMutableWorldObjectState(state.worldObjects.find((o) => o.id === id)!) as unknown as Body
@@ -231,14 +243,10 @@ describe('tick order: move, contacts, then velocity update', () => {
     dagger.thrown = { targetX: 1700, targetY: guard.y, targetObjectId: null }
 
     const engine = new TickSimulationEngine(ROOM_PROCESSES)
-    let lastSpeedBeforeHit = 0
     for (let i = 0; i < 600 && guard.health === 100; i++) {
-      lastSpeedBeforeHit = Math.hypot(dagger.vx ?? 0, dagger.vy ?? 0)
       engine.advance(state, SIMULATION_TICK_MS)
     }
-    expect(guard.health).toBeLessThan(100)
-    expect(guard.health).toBeGreaterThan(100 - 0.05 * GAME_PHYSICS_CONFIG.max_velocity - 1e-9)
-    expect(guard.health).toBeCloseTo(100 - 0.05 * lastSpeedBeforeHit, 0)
+    expect(guard.health).toBeCloseTo(100 - HIT, 9)
 
     const afterHit = guard.health
     for (let i = 0; i < 60; i++) engine.advance(state, SIMULATION_TICK_MS)
@@ -277,11 +285,11 @@ describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
     return { state, dagger, resolver, dummy: body('testdummy') }
   }
 
-  it('hurts it like a Character: impact damage rate x weapon speed', () => {
+  it('hurts it like a Character: by the fixed Impact Damage', () => {
     const { state, dagger, resolver, dummy } = setupTarget()
     fly(dagger, 400)
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(1000 - 0.05 * 400, 9)
+    expect(dummy.health).toBeCloseTo(1000 - HIT, 9)
     expect(dummy.alive).toBe(true)
   })
 
@@ -291,15 +299,15 @@ describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
     resolver.resolve(state)
     state.simulationTick += cooldownTicks - 1
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(980, 9)
+    expect(dummy.health).toBeCloseTo(1000 - HIT, 9)
     state.simulationTick += 1
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(960, 9)
+    expect(dummy.health).toBeCloseTo(1000 - 2 * HIT, 9)
   })
 
   it('defeats it at 0 Health and then leaves it alone', () => {
     const { state, dagger, resolver, dummy } = setupTarget()
-    dummy.health = 10
+    dummy.health = HIT / 2
     fly(dagger, 400)
     resolver.resolve(state)
     expect(dummy.health).toBe(0)

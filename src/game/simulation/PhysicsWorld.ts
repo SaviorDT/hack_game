@@ -86,8 +86,9 @@ function boxOf(state: BodyState) {
 
 /**
  * Moves every body of the current room by the Forces applied to it this tick: adds up the Forces,
- * applies drag and the speed cap, moves the body and stops it against the bodies it collides with
- * and the room bounds. Forces are cleared at the end of the step.
+ * applies drag and the speed cap (not to a Thrown body, whose Throw sets its velocity), moves the body
+ * and stops it against the bodies it collides with and the room bounds. Forces are cleared at the end
+ * of the step.
  */
 export class PhysicsWorld {
   private readonly config: () => PhysicsConfig
@@ -168,7 +169,8 @@ export class PhysicsWorld {
 
   private integrate(body: Body, dt: number, config: PhysicsConfig): void {
     const { state, attr } = body
-    if (state.frozen) {
+    // A Thrown body flies at the velocity its Throw sets (`MvDrive`): no Force, drag or speed cap changes it.
+    if (state.frozen || state.thrown) {
       return
     }
     const forceX = state.forceX ?? 0

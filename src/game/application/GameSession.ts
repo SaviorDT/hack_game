@@ -20,7 +20,7 @@ import {
   type CommandSlotMap,
 } from './commandSlots.ts'
 
-export const SAVE_SCHEMA_VERSION = 4
+export const SAVE_SCHEMA_VERSION = 5
 
 export interface GameSessionDependencies {
   worldState: WorldState

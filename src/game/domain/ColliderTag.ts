@@ -1,12 +1,13 @@
 import type { JsonValue } from './JsonValue.ts'
 import type { WorldObject } from './WorldObject.ts'
 
-export const WEAPON_IMPACT_DAMAGE_RATE = 0.05
+/** The Impact Damage of a thrown Weapon, whatever its speed: as much as a dagger's Strike Damage. */
+export const WEAPON_IMPACT_DAMAGE = 35
 
 export type WeaponColliderTag = {
   readonly class: 'weapon'
-  /** Health lost per px/s of the weapon's speed when it touches a character during a throw. */
-  readonly impactDamageRate: number
+  /** Health a target loses each time the weapon touches it during a Throw, whatever the weapon's speed. */
+  readonly impactDamage: number
 }
 
 export type CharacterColliderTag = {
@@ -38,7 +39,7 @@ export type ColliderTag =
 export function defaultColliderTags(role: 'player' | 'enemy' | 'weapon' | 'object'): ColliderTag[] {
   switch (role) {
     case 'weapon':
-      return [{ class: 'weapon', impactDamageRate: WEAPON_IMPACT_DAMAGE_RATE }]
+      return [{ class: 'weapon', impactDamage: WEAPON_IMPACT_DAMAGE }]
     case 'player':
     case 'enemy':
       return [{ class: 'character' }]
@@ -64,8 +65,8 @@ function parseTag(raw: JsonValue): ColliderTag | undefined {
   if (record.class === 'target') {
     return { class: 'target' }
   }
-  if (record.class === 'weapon' && typeof record.impactDamageRate === 'number') {
-    return { class: 'weapon', impactDamageRate: record.impactDamageRate }
+  if (record.class === 'weapon' && typeof record.impactDamage === 'number') {
+    return { class: 'weapon', impactDamage: record.impactDamage }
   }
   return undefined
 }

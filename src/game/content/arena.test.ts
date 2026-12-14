@@ -218,14 +218,14 @@ describe('boss volley', () => {
     expect(getRoomDirectoryEntries(world, room, true).some((entry) => entry.includes('shiv') || entry.includes('knife'))).toBe(false)
   })
 
-  it('hurts the player, in proportion to the Blade speed', () => {
+  it('hurts the player by the Blade Impact Damage', () => {
     const session = arenaSession()
     startNext(session, START_VOLLEY)
     const player = body(session, 'player')
     Object.assign(player, { x: 1100, y: 365 })
     runFor(session, BOSS_CONFIG.volleyWindUpMs + BOSS_CONFIG.waveIntervalMs + 1000)
     expect(player.health).toBeLessThan(100_000)
-    expect(100_000 - player.health).toBeGreaterThanOrEqual(BOSS_CONFIG.bladeImpactDamageRate * BOSS_CONFIG.bladeSpeed - 0.01)
+    expect(100_000 - player.health).toBeGreaterThanOrEqual(BOSS_CONFIG.bladeImpactDamage - 0.01)
   })
 
   it('cannot be picked up', () => {
@@ -233,7 +233,7 @@ describe('boss volley', () => {
     startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 100)
     const blade = liveBlades(session)[0]
-    expect(colliderTagsOf(blade)).toEqual([{ class: 'weapon', impactDamageRate: BOSS_CONFIG.bladeImpactDamageRate }])
+    expect(colliderTagsOf(blade)).toEqual([{ class: 'weapon', impactDamage: BOSS_CONFIG.bladeImpactDamage }])
     expect(blade.metadata.role).toBe('object')
     expect(blade.metadata.weaponId).toBeUndefined()
   })

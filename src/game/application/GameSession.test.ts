@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GAME_MV_CONFIG } from '../commands/mvConstants.ts'
 import { createRoomSession } from '../content/createRoomSession.ts'
 import { ROOM_IDS, ROOM_LAYOUT, WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 import type { CharacterState } from '../domain/CharacterState.ts'
@@ -327,21 +328,27 @@ describe('commands', () => {
     expect(renameResult.feedback).toEqual({ kind: 'popup', text: 'Unknown command: mv' })
   })
 
-  it('accelerates a thrown object from rest across simulation ticks', () => {
+  it('accelerates a thrown object from rest across simulation ticks, up to the top speed', () => {
     const session = newSession()
     const dagger = stateOf(session, 'dagger')
+    const speed = () => Math.hypot((dagger.vx as number) ?? 0, (dagger.vy as number) ?? 0)
 
     session.submitCommand('acc dagger guard_a')
     const daggerRecord = dagger as unknown as Record<string, unknown>
     expect(daggerRecord.thrown).toMatchObject({ targetObjectId: 'guard_a' })
-    expect(Math.hypot((dagger.vx as number) ?? 0, (dagger.vy as number) ?? 0)).toBe(0)
+    expect(speed()).toBe(0)
 
     session.update(SIMULATION_TICK_MS)
-    const first = Math.hypot(dagger.vx as number, dagger.vy as number)
+    const first = speed()
     expect(first).toBeGreaterThan(0)
 
     session.update(SIMULATION_TICK_MS)
-    expect(Math.hypot(dagger.vx as number, dagger.vy as number)).toBeGreaterThan(first)
+    expect(speed()).toBeGreaterThan(first)
+
+    for (let i = 0; i < 600 && daggerRecord.thrown; i++) {
+      session.update(SIMULATION_TICK_MS)
+      expect(speed()).toBeLessThanOrEqual(GAME_MV_CONFIG.mv_speed + 1e-6)
+    }
   })
 
   it('unequips weapon when thrown only when it exits pickup reach', () => {

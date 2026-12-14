@@ -33,12 +33,13 @@ export const DEFAULT_SPEED_CONFIG: PlayerSpeedConfig = {
 
 export { GAME_MV_CONFIG, GAME_PHYSICS_CONFIG, type MvConfig, type PhysicsConfig }
 
-/** Everything the Speed Editor tunes for `acc` throws: the pull toward targets and the global physics values. */
+/** Everything the Speed Editor tunes for `acc` throws: the Throw's acceleration and top speed and the global physics values. */
 export type TuningConfig = MvConfig & PhysicsConfig
 
 export function getTuningConfig(config?: Partial<TuningConfig>): TuningConfig {
   return {
     mv_acceleration: config?.mv_acceleration ?? GAME_MV_CONFIG.mv_acceleration,
+    mv_speed: config?.mv_speed ?? GAME_MV_CONFIG.mv_speed,
     drag: config?.drag ?? GAME_PHYSICS_CONFIG.drag,
     mass: config?.mass ?? GAME_PHYSICS_CONFIG.mass,
     max_velocity: config?.max_velocity ?? GAME_PHYSICS_CONFIG.max_velocity,
@@ -51,7 +52,9 @@ export function getTuningConfig(config?: Partial<TuningConfig>): TuningConfig {
 
 /** Copies a tuning config into the live global configs, so the running game uses it. */
 export function applyTuningConfig(config: TuningConfig): void {
-  GAME_MV_CONFIG.mv_acceleration = config.mv_acceleration
+  for (const key of Object.keys(GAME_MV_CONFIG)) {
+    GAME_MV_CONFIG[key] = config[key]
+  }
   for (const key of Object.keys(GAME_PHYSICS_CONFIG)) {
     GAME_PHYSICS_CONFIG[key] = config[key]
   }

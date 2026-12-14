@@ -34,7 +34,7 @@ export interface ContactRule<A extends ColliderTag, S extends ColliderTag> {
   apply(actor: WorldObject, actorTag: A, subject: WorldObject, subjectTag: S, context: ContactContext): void
 }
 
-/** The game time a target is spared after taking Impact Damage; the same target can then take it again. */
+/** The game time a target is spared from the World Object that dealt it Impact Damage; other objects still hurt it. */
 export const IMPACT_COOLDOWN_MS = 500
 
 const IMPACT_COOLDOWN_TICKS = Math.ceil(IMPACT_COOLDOWN_MS / SIMULATION_TICK_MS)
@@ -45,7 +45,8 @@ function bodyOf(worldObject: WorldObject): BodyState {
 
 /**
  * A Weapon in flight hurts an alive target (a Character or a Target Dummy) in proportion to its speed, unless
- * the target took Impact Damage within the Impact Cooldown. A touch that does no damage starts no cooldown.
+ * the target took Impact Damage from that same object within the Impact Cooldown. A touch that does no damage
+ * starts no cooldown.
  */
 function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subject: WorldObject, context: ContactContext): void {
   const actorState = bodyOf(actor)
@@ -54,8 +55,9 @@ function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subj
   if (!actorState.thrown || !target.alive || actorState.immuneId === subject.id) {
     return
   }
-  // `lastImpactTick` is the simulation tick of the last Impact Damage taken; unset until the first.
-  const last = target.lastImpactTick
+  // `lastImpactTicks` holds, per source object id, the simulation tick of its last Impact Damage on this target.
+  const lastTicks = (target.lastImpactTicks ?? {}) as Readonly<Record<string, number>>
+  const last = lastTicks[actor.id]
   if (typeof last === 'number' && context.simulationTick - last < IMPACT_COOLDOWN_TICKS) {
     return
   }
@@ -63,7 +65,7 @@ function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subj
   if (damage <= 0) {
     return
   }
-  target.lastImpactTick = context.simulationTick
+  target.lastImpactTicks = { ...lastTicks, [actor.id]: context.simulationTick }
   applyDamage(subject, damage, {
     fromX: actorState.x,
     fromY: actorState.y,

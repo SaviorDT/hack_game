@@ -1,5 +1,5 @@
 ---
-status: accepted, supersedes the "once per Throw" rule of 0008
+status: accepted, supersedes the "once per Throw" rule of 0008; the shared per-target cooldown is superseded by 0021
 ---
 
 # Impact Damage repeats on a cooldown, and a Target tag takes it without Colliding

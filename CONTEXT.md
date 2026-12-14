@@ -100,7 +100,7 @@ The greatest gap between a Character and a target at which an attack or pick-up 
 _Avoid_: Range, hitbox
 
 **Impact Cooldown**:
-The game time that must pass after a target takes Impact Damage before the same target can take it again.
+The game time that must pass after a target takes Impact Damage from a World Object before that same object can damage it again. Other objects are not held back by it.
 _Avoid_: Attack Cooldown (that is the attacker's wait between its own attacks)
 
 **Strike Damage**:
@@ -163,7 +163,7 @@ How much of the speed with which two objects approach each other is returned aft
 _Avoid_: Bounciness, elasticity
 
 **Impact Damage**:
-The Health a Weapon in flight takes from a Character or Target Dummy it touches, in proportion to the Weapon's speed. The same target can take it again once the Impact Cooldown has passed, even within one Throw. It is distinct from the damage of an attack.
+The Health a Weapon in flight takes from a Character or Target Dummy it touches, in proportion to the Weapon's speed. The same object can damage the same target again once the Impact Cooldown has passed, even within one Throw. It is distinct from the damage of an attack.
 _Avoid_: Collision damage, throw damage
 
 **Wildcard**:

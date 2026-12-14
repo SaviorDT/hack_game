@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialWorldState, createRoomObjects } from '../content/roomWorldState.ts'
-import { targetDummy } from '../content/roomPieces.ts'
+import { dagger as weaponPiece, targetDummy } from '../content/roomPieces.ts'
 import { ROOM_IDS, WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 import { colliderTagsOf } from '../domain/ColliderTag.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
@@ -114,6 +114,19 @@ describe('ContactResolver: thrown weapon touching a character', () => {
     fly(dagger, 300)
     resolver.resolve(state)
     expect(guard.health).toBeCloseTo(85, 9)
+  })
+
+  it('lets another weapon hurt the same character within the Impact Cooldown', () => {
+    const { state, dagger, guard, resolver } = setup()
+    const [second] = createRoomObjects([weaponPiece('dagger2', dagger.x, dagger.y)], ROOM_IDS.main)
+    state.worldObjects.push(second)
+    guard.health = 100
+    fly(dagger, 300)
+    fly(getMutableWorldObjectState(second) as unknown as Body, 300)
+    resolver.resolve(state)
+    state.simulationTick += 1
+    resolver.resolve(state)
+    expect(guard.health).toBeCloseTo(70, 9)
   })
 
   it('starts no cooldown for a touch that does no damage', () => {

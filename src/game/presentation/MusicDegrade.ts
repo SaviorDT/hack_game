@@ -1,4 +1,4 @@
-import type { AccPreview } from '../commands/accPreview.ts'
+import type { AccFeedbackStage } from '../commands/accPreview.ts'
 
 /** Music sample rate (Hz) once command mode opens. Tunable. */
 export const COMMAND_MUSIC_SAMPLE_HZ = 8192
@@ -7,15 +7,19 @@ export const ACC_SOURCE_MUSIC_SAMPLE_HZ = 7168
 /** Music sample rate (Hz) once a drafted `acc` names its target (B). Tunable. */
 export const ACC_TARGET_MUSIC_SAMPLE_HZ = 6144
 
+const STAGE_SAMPLE_HZ: Record<AccFeedbackStage, number | undefined> = {
+  off: undefined,
+  command: COMMAND_MUSIC_SAMPLE_HZ,
+  source: ACC_SOURCE_MUSIC_SAMPLE_HZ,
+  target: ACC_TARGET_MUSIC_SAMPLE_HZ,
+}
+
 /**
  * The sample rate the music is degraded to, or `undefined` for the clean track: command mode crushes it, and each
  * finished `acc` argument crushes it further.
  */
-export function musicDegradeHz(commandMode: boolean, preview: AccPreview): number | undefined {
-  if (!commandMode) return undefined
-  if (preview.target) return ACC_TARGET_MUSIC_SAMPLE_HZ
-  if (preview.sourceIds.length > 0) return ACC_SOURCE_MUSIC_SAMPLE_HZ
-  return COMMAND_MUSIC_SAMPLE_HZ
+export function musicDegradeHz(stage: AccFeedbackStage): number | undefined {
+  return STAGE_SAMPLE_HZ[stage]
 }
 
 const PROCESSOR_NAME = 'music-sample-hold'

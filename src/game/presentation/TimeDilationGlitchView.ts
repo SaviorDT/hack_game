@@ -1,6 +1,9 @@
 import type Phaser from 'phaser'
 import type { InputMode } from '../application/InputModeController.ts'
+import type { AccFeedbackStage } from '../commands/accPreview.ts'
 import {
+  ACC_STAGE_GLITCH_IMPULSE_DURATION_MS,
+  ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_END_DURATION_MS,
   DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
@@ -14,6 +17,7 @@ import {
   RESET_GLITCH_SHAKE_POWER_MAX,
   RESET_GLITCH_SHAKE_POWER_MIN,
   RESET_GLITCH_SHAKE_SPEED,
+  resolveAccStageShiftMultiplier,
   resolveGlitchTimeSection,
   resolveHorizontalShiftScale,
 } from './glitchShaderConstants.ts'
@@ -23,6 +27,23 @@ import {
 } from './GlitchFilterRenderNode.ts'
 
 export { RESET_GLITCH_DURATION_MS }
+
+/** Draft stages in order; moving forward to `source` or `target` plays the smaller `acc` stage impulse. */
+const ACC_STAGE_ORDER: readonly AccFeedbackStage[] = ['off', 'command', 'source', 'target']
+
+interface ImpulsePeak {
+  readonly shift: number
+  readonly color: number
+}
+
+const MODE_IMPULSE_PEAK: ImpulsePeak = {
+  shift: DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
+  color: DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
+}
+const ACC_STAGE_IMPULSE_PEAK: ImpulsePeak = {
+  shift: ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
+  color: ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
+}
 
 type CameraWithFilters = Phaser.Cameras.Scene2D.Camera & {
   filters?: { internal?: { add: (filter: unknown) => void; remove: (filter: unknown) => void } }
@@ -39,6 +60,9 @@ export class TimeDilationGlitchView {
   private impulseFactor = 0
   private resetGlitchFactor = 0
   private timeAccumulator = 0
+  private stageShiftMultiplier = 1.0
+  private accStage: AccFeedbackStage = 'off'
+  private impulsePeak: ImpulsePeak = MODE_IMPULSE_PEAK
 
   mount(scene: Phaser.Scene, uiCamera?: Phaser.Cameras.Scene2D.Camera): void {
     this.destroy()
@@ -47,6 +71,8 @@ export class TimeDilationGlitchView {
     this.timeAccumulator = 0
     this.impulseFactor = 0
     this.resetGlitchFactor = 0
+    this.stageShiftMultiplier = 1.0
+    this.accStage = 'off'
 
     const renderer = (scene as unknown as { renderer?: unknown }).renderer
     if (!renderer) {
@@ -84,6 +110,27 @@ export class TimeDilationGlitchView {
     } else {
       this.deactivate()
     }
+  }
+
+  /**
+   * Scales the Command Mode horizontal shift (displacement and color split) by the `acc` draft stage, and plays the
+   * smaller stage impulse when the draft moves forward to `source` (A finished) or `target` (B finished).
+   */
+  setAccStage(stage: AccFeedbackStage): void {
+    const previous = this.accStage
+    this.accStage = stage
+    this.stageShiftMultiplier = resolveAccStageShiftMultiplier(stage)
+    if (!this.filter?.active) return
+    const advanced = ACC_STAGE_ORDER.indexOf(stage) > ACC_STAGE_ORDER.indexOf(previous)
+    if (advanced && (stage === 'source' || stage === 'target')) {
+      this.startImpulseTween(ACC_STAGE_GLITCH_IMPULSE_DURATION_MS, ACC_STAGE_IMPULSE_PEAK)
+    } else if (stage !== previous) {
+      this.applyFilterParameters()
+    }
+  }
+
+  getStageShiftMultiplier(): number {
+    return this.stageShiftMultiplier
   }
 
   /** Triggers a whole-screen (world + UI) reset glitch burst decaying over RESET_GLITCH_DURATION_MS. */
@@ -149,14 +196,14 @@ export class TimeDilationGlitchView {
 
   private applyFilterParameters(): void {
     const section = resolveGlitchTimeSection(this.timeAccumulator)
-    const horizontalShiftScale = resolveHorizontalShiftScale()
+    const horizontalShiftScale = resolveHorizontalShiftScale() * this.stageShiftMultiplier
     const horizontalShiftImpulseMultiplier =
-      1.0 + (DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER - 1.0) * this.impulseFactor
+      1.0 + (this.impulsePeak.shift - 1.0) * this.impulseFactor
 
     const cmdPowerMax = section.power.max * horizontalShiftScale * horizontalShiftImpulseMultiplier
     const cmdPowerMin = Math.min(section.power.min * Math.min(1.0, horizontalShiftScale), cmdPowerMax)
-    const colorRateMultiplier = 1.0 + (DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER - 1.0) * this.impulseFactor
-    const cmdColorRate = DEFAULT_GLITCH_SHAKE_COLOR_RATE * colorRateMultiplier
+    const colorRateMultiplier = 1.0 + (this.impulsePeak.color - 1.0) * this.impulseFactor
+    const cmdColorRate = DEFAULT_GLITCH_SHAKE_COLOR_RATE * colorRateMultiplier * this.stageShiftMultiplier
 
     const rf = this.resetGlitchFactor
     const resetPowerMin = RESET_GLITCH_SHAKE_POWER_MIN * rf
@@ -195,8 +242,9 @@ export class TimeDilationGlitchView {
     this.filter.shakeSpeed = rf > 0 ? resetShakeSpeed : DEFAULT_GLITCH_SHAKE_SPEED
   }
 
-  private startImpulseTween(durationMs: number): void {
+  private startImpulseTween(durationMs: number, peak: ImpulsePeak = MODE_IMPULSE_PEAK): void {
     this.impulseTween?.stop()
+    this.impulsePeak = peak
     this.impulseFactor = 1.0
     this.applyFilterParameters()
 
@@ -295,6 +343,9 @@ export class TimeDilationGlitchView {
     this.resetGlitchTween = undefined
     this.impulseFactor = 0
     this.resetGlitchFactor = 0
+    this.stageShiftMultiplier = 1.0
+    this.accStage = 'off'
+    this.impulsePeak = MODE_IMPULSE_PEAK
 
     this.detachCameraFilter(this.filter)
     this.detachCameraFilter(this.uiFilter)

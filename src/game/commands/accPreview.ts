@@ -24,6 +24,18 @@ export function resolveAccPreview(state: WorldState, draft: string, mouse?: Mous
   return { sourceIds, target: { x: target.x, y: target.y, objectId: target.object?.id } }
 }
 
+/**
+ * How far a command draft has come, for staged feedback (music degrade, camera glitch): `off` outside command mode,
+ * `command` once it opens, `source` once a drafted `acc` names A, `target` once it names B.
+ */
+export type AccFeedbackStage = 'off' | 'command' | 'source' | 'target'
+
+export function accFeedbackStage(commandMode: boolean, preview: AccPreview): AccFeedbackStage {
+  if (!commandMode) return 'off'
+  if (preview.target) return 'target'
+  return preview.sourceIds.length > 0 ? 'source' : 'command'
+}
+
 /** Whether `after` names a source or a target that `before` did not: A or B has just been finished. */
 export function finishesAccArgument(state: WorldState, before: string, after: string, mouse?: MousePoint): boolean {
   const previous = resolveAccPreview(state, before, mouse)

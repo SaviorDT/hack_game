@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  ACC_STAGE_GLITCH_IMPULSE_DURATION_MS,
+  ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_END_DURATION_MS,
   DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER,
   DEFAULT_GLITCH_IMPULSE_START_DURATION_MS,
   DEFAULT_GLITCH_SHAKE_COLOR_RATE,
   RESET_GLITCH_COLOR_RATE,
+  resolveAccStageShiftMultiplier,
   RESET_GLITCH_DURATION_MS,
   RESET_GLITCH_SHAKE_POWER_MAX,
   resolveGlitchTimeSection,
@@ -224,6 +227,70 @@ describe('TimeDilationGlitchView', () => {
     expect(view.getShakeBlockSizeMax()).toBeCloseTo(baseSection.blockSize.max)
     expect(view.getShakePowerMax()).toBeCloseTo(baseSection.power.max * shiftScale)
     expect(view.getShakeColorRate()).toBeCloseTo(DEFAULT_GLITCH_SHAKE_COLOR_RATE)
+  })
+
+  it('scales horizontal shift and color split by the acc draft stage, staged like the music degrade', () => {
+    const { mockScene, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene)
+    view.setMode('command')
+    ;(view as unknown as { impulseFactor: number }).impulseFactor = 0
+    tweensList.at(-1)?.onUpdate?.()
+
+    const baseSection = resolveGlitchTimeSection(0)
+    const shiftScale = resolveHorizontalShiftScale()
+    for (const stage of ['command', 'source', 'target'] as const) {
+      view.setAccStage(stage)
+      // Let any stage impulse settle, to read the steady-state shift.
+      ;(view as unknown as { impulseFactor: number }).impulseFactor = 0
+      tweensList.at(-1)?.onUpdate?.()
+      const multiplier = resolveAccStageShiftMultiplier(stage)
+      expect(view.getStageShiftMultiplier()).toBe(multiplier)
+      expect(view.getShakePowerMax()).toBeCloseTo(baseSection.power.max * shiftScale * multiplier)
+      expect(view.getShakeColorRate()).toBeCloseTo(DEFAULT_GLITCH_SHAKE_COLOR_RATE * multiplier)
+    }
+  })
+
+  it('plays the smaller stage impulse when A is finished and again when B is finished, not on opening', () => {
+    const { mockScene, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene)
+    view.setMode('command')
+    view.setAccStage('command')
+    const tweensAfterOpen = tweensList.length
+    ;(view as unknown as { impulseFactor: number }).impulseFactor = 0
+    tweensList.at(-1)?.onUpdate?.()
+
+    const baseSection = resolveGlitchTimeSection(0)
+    const shiftScale = resolveHorizontalShiftScale()
+    for (const [index, stage] of (['source', 'target'] as const).entries()) {
+      view.setAccStage(stage)
+      const multiplier = resolveAccStageShiftMultiplier(stage)
+      expect(tweensList.length).toBe(tweensAfterOpen + index + 1)
+      expect(tweensList.at(-1)?.duration).toBe(ACC_STAGE_GLITCH_IMPULSE_DURATION_MS)
+      expect(view.getImpulseFactor()).toBe(1)
+      expect(view.getShakePowerMax()).toBeCloseTo(
+        baseSection.power.max * shiftScale * multiplier * ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
+      )
+      expect(view.getShakeColorRate()).toBeCloseTo(
+        DEFAULT_GLITCH_SHAKE_COLOR_RATE * multiplier * ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER,
+      )
+    }
+    expect(ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER).toBeLessThan(DEFAULT_GLITCH_IMPULSE_HORIZONTAL_SHIFT_MULTIPLIER)
+
+    // Stepping back (deleting B) plays nothing; finishing B again does.
+    const count = tweensList.length
+    view.setAccStage('source')
+    expect(tweensList.length).toBe(count)
+    view.setAccStage('target')
+    expect(tweensList.length).toBe(count + 1)
+  })
+
+  it('grows the stage multiplier with each finished acc argument and leaves it at 1 outside command mode', () => {
+    expect(resolveAccStageShiftMultiplier('off')).toBe(1)
+    expect(resolveAccStageShiftMultiplier('command')).toBeGreaterThan(0)
+    expect(resolveAccStageShiftMultiplier('source')).toBeGreaterThan(resolveAccStageShiftMultiplier('command'))
+    expect(resolveAccStageShiftMultiplier('target')).toBeGreaterThan(resolveAccStageShiftMultiplier('source'))
   })
 
   it('applies exit impulse multiplier on setMode("movement") and deactivates on completion', () => {

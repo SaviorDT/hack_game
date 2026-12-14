@@ -11,7 +11,7 @@ import { PhaserRoomView, WORLD_OBJECT_TEXTURE_URLS } from '../presentation/Phase
 import { InlineCommandInputView } from '../presentation/InlineCommandInputView.ts'
 import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.ts'
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
-import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
+import { EMPTY_ACC_PREVIEW, accFeedbackStage, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { musicDegradeHz } from '../presentation/MusicDegrade.ts'
 import { gameMusic, gameSceneMix, musicSwitchCue, themeAfterRoom } from '../presentation/BackgroundMusicView.ts'
@@ -314,7 +314,9 @@ export class GameScene extends Phaser.Scene {
 
         if (this.session.isMoveInputHeld()) this.roomView.cancelExecutePose()
         const accPreview = this.resolveDraftPreview(worldState)
-        gameMusic.setSampleRate(musicDegradeHz(this.session.inputMode === 'command', accPreview))
+        const accStage = accFeedbackStage(this.session.inputMode === 'command', accPreview)
+        gameMusic.setSampleRate(musicDegradeHz(accStage))
+        this.glitchView.setAccStage(accStage)
         this.roomView.update(
             worldState,
             (objectId) => this.session.getRenderPosition(objectId),

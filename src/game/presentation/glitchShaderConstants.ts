@@ -1,3 +1,5 @@
+import type { AccFeedbackStage } from '../commands/accPreview.ts'
+
 /**
  * Glitch effect shader tuning constants for Command Mode time dilation.
  * Tuned conservatively so the command prompt and battlefield remain legible.
@@ -22,7 +24,7 @@ export interface GlitchTimeSection {
  */
 export const DEFAULT_GLITCH_SHAKE_POWER: GlitchRange = {
   min: 0.0005,
-  max: 0.005,
+  max: 0.003,
 }
 export const DEFAULT_GLITCH_SHAKE_POWER_MIN = DEFAULT_GLITCH_SHAKE_POWER.min
 export const DEFAULT_GLITCH_SHAKE_POWER_MAX = DEFAULT_GLITCH_SHAKE_POWER.max
@@ -131,8 +133,32 @@ export function resolveHorizontalShiftScale(
   return Math.max(0, maxHorizontalShift) / BASELINE_MAX_HORIZONTAL_SHIFT
 }
 
+/**
+ * Multiplier on the Command Mode horizontal shift (slice displacement and chromatic aberration) per `acc` draft stage,
+ * timed like the music degrade: command mode opened, A named, B named. Tunable.
+ */
+export const ACC_STAGE_GLITCH_SHIFT_MULTIPLIER = {
+  command: 1.0,
+  source: 1.8,
+  target: 2.6,
+} as const
+
+/** The horizontal shift multiplier for a draft stage; 1 outside command mode. */
+export function resolveAccStageShiftMultiplier(stage: AccFeedbackStage): number {
+  return stage === 'off' ? 1.0 : ACC_STAGE_GLITCH_SHIFT_MULTIPLIER[stage]
+}
+
 /** Base multiplier applied to chromatic aberration color rate and horizontal shift distance during start/end impulse. */
 export const DEFAULT_GLITCH_IMPULSE_MULTIPLIER = 40
+
+/**
+ * Peak multiplier of the smaller impulse played when a drafted `acc` finishes A (names its source) and again when it
+ * finishes B (names its target). Applied to both color rate and horizontal shift. Tunable.
+ */
+export const ACC_STAGE_GLITCH_IMPULSE_MULTIPLIER = 5
+
+/** Duration in milliseconds of the `acc` stage impulse. Tunable. */
+export const ACC_STAGE_GLITCH_IMPULSE_DURATION_MS = 100
 
 /** Multiplier for chromatic aberration color rate during start/end impulse. */
 export const DEFAULT_GLITCH_IMPULSE_COLOR_RATE_MULTIPLIER = DEFAULT_GLITCH_IMPULSE_MULTIPLIER

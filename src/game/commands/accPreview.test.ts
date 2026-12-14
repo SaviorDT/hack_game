@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview } from './accPreview.ts'
+import { EMPTY_ACC_PREVIEW, accFeedbackStage, finishesAccArgument, resolveAccPreview } from './accPreview.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import { WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 
@@ -63,5 +63,14 @@ describe('finishesAccArgument', () => {
   it('ignores changes that leave the named objects as they were', () => {
     expect(finishesAccArgument(state, 'acc dag', 'acc dagg')).toBe(false)
     expect(finishesAccArgument(state, 'acc dagger', 'acc dagger ')).toBe(false)
+  })
+})
+
+describe('accFeedbackStage', () => {
+  it('is off outside command mode, then command, source once A resolves, target once B resolves', () => {
+    expect(accFeedbackStage(false, { sourceIds: ['dagger'], target: { x: 1, y: 2 } })).toBe('off')
+    expect(accFeedbackStage(true, EMPTY_ACC_PREVIEW)).toBe('command')
+    expect(accFeedbackStage(true, { sourceIds: ['dagger'] })).toBe('source')
+    expect(accFeedbackStage(true, { sourceIds: ['dagger'], target: { x: 1, y: 2 } })).toBe('target')
   })
 })

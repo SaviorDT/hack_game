@@ -8,14 +8,14 @@ import {
 } from './MusicDegrade.ts'
 
 describe('musicDegradeHz', () => {
-  it('keeps the music clean outside command mode, whatever the draft says', () => {
-    expect(musicDegradeHz(false, { sourceIds: ['dagger'], target: { x: 1, y: 2 } })).toBeUndefined()
+  it('keeps the music clean outside command mode', () => {
+    expect(musicDegradeHz('off')).toBeUndefined()
   })
 
   it('crushes on entering command mode, further once A is named, and further again once B is named', () => {
-    expect(musicDegradeHz(true, { sourceIds: [] })).toBe(COMMAND_MUSIC_SAMPLE_HZ)
-    expect(musicDegradeHz(true, { sourceIds: ['dagger'] })).toBe(ACC_SOURCE_MUSIC_SAMPLE_HZ)
-    expect(musicDegradeHz(true, { sourceIds: ['dagger'], target: { x: 1, y: 2 } })).toBe(ACC_TARGET_MUSIC_SAMPLE_HZ)
+    expect(musicDegradeHz('command')).toBe(COMMAND_MUSIC_SAMPLE_HZ)
+    expect(musicDegradeHz('source')).toBe(ACC_SOURCE_MUSIC_SAMPLE_HZ)
+    expect(musicDegradeHz('target')).toBe(ACC_TARGET_MUSIC_SAMPLE_HZ)
   })
 
   it('lowers the rate at every step', () => {

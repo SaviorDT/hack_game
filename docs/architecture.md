@@ -672,3 +672,7 @@ The theme is sticky. `themeAfterRoom(roomId, current)` turns it to `arena` when 
 ### Room visual themes
 
 `presentation/roomTheme.ts` selects a presentation-only palette: tutorial rooms plus fetch/pierce/swarm/reflect/wheel use cool training masonry, storage uses warm wood planks, arena uses dark large slabs with burgundy/brass heraldry, and other or custom room IDs retain the original dungeon. `drawRoomBackdrop` shares its masonry, torch positions and boundary geometry across themes; flat inlays, wall hangings and nail marks add identity without introducing props or collision shapes. `PhaserRoomView` caches the drawn room ID and redraws the backdrop only on room changes (including initial mounting and room-scroll snapshots). Doorways, interactive floor marks, torch ambience and collision geometry retain their existing behavior.
+
+### Archer release and recovery
+
+`ArcherProcess` records `lastShotTick` only after activating an arrow. `presentation/archerLook.ts` derives release and recovery poses from elapsed simulation ticks, following the existing draw pose and returning to idle. This uses game time, so command-mode slow motion and pauses remain synchronized. Cancelled draws and exhausted arrow pools do not emit a shot; absent timestamps in old saves render idle. Two dedicated 32x32 frames retain horizontal flipping and configured sprite size. Death suppresses shooting poses. Arrow launch position, trajectory, cooldown and damage are unchanged, and melee attack counters are not reused.

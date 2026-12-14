@@ -1,3 +1,4 @@
+import { ARCHER_SHOT_POSE_MS } from './archerLook.ts'
 import { EMPTY_ACC_PREVIEW } from '../commands/accPreview.ts'
 import { describe, expect, it, vi } from 'vitest'
 import type Phaser from 'phaser'
@@ -293,6 +294,15 @@ describe('PhaserRoomView', () => {
     expect([guardImg.displayWidth, guardImg.displayHeight]).toEqual(guardSize)
     expect([archImg.displayWidth, archImg.displayHeight]).toEqual(archSize)
     expect([bossImg.displayWidth, bossImg.displayHeight]).toEqual(bossSize)
+
+    Object.assign(stateFor('arch'), { lastShotTick: state.simulationTick, facing: 'left' })
+    view.update(state)
+    expect(archImg.texture.key).toBe('archer-release')
+    expect(archImg.flipX).toBe(true)
+    state.simulationTick += Math.ceil(ARCHER_SHOT_POSE_MS.release / SIMULATION_TICK_MS)
+    view.update(state)
+    expect(archImg.texture.key).toBe('archer-recover')
+    expect([archImg.displayWidth, archImg.displayHeight]).toEqual(archSize)
   })
 
   it('shows the hacker command pose only while in command mode, without resizing', () => {

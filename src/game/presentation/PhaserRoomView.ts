@@ -1,3 +1,4 @@
+import { ARCHER_SHOT_TEXTURE_URLS, archerTexture } from './archerLook.ts'
 import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture } from './bossLook.ts'
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
@@ -108,6 +109,7 @@ import {
 } from '../content/weaponConstants.ts'
 
 export const WORLD_OBJECT_TEXTURE_URLS = {
+  ...ARCHER_SHOT_TEXTURE_URLS,
   ...BOSS_TEXTURE_URLS,
   'guard-attack': guardAttack,
   'guard-pre-attack': guardPreAttack,
@@ -174,6 +176,7 @@ interface DisplayState {
   weaponAttackDistance?: unknown
   angle?: unknown
   bossMode?: unknown
+  lastShotTick?: unknown
   preAttacking?: unknown
 }
 
@@ -434,7 +437,7 @@ export class PhaserRoomView {
         sprite.setAngle(typeof objectState.angle === 'number' ? objectState.angle : 0)
       }
       if (kind === 'archer') {
-        this.setTexturePreservingSize(sprite, !isDyingEnemy && objectState.preAttacking === true ? 'archer-pre-attack' : 'archer')
+        this.setTexturePreservingSize(sprite, archerTexture(objectState, state.simulationTick, isDyingEnemy))
       } else if (((role === 'player' || role === 'guard') && kind === undefined && !isPassiveGuard(worldObject)) || kind === 'boss') {
         const previous = this.lastPositionById.get(worldObject.id)
         const moving = !isDefeatedPlayer && !isDyingEnemy && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01

@@ -15,6 +15,7 @@ interface ArcherState {
   x: number
   y: number
   alive: boolean
+  lastShotTick?: number
   attackCooldownMs?: number
   preAttacking?: boolean
   preAttackRemainingMs?: number
@@ -159,6 +160,7 @@ export class ArcherProcess implements WorldObjectProcess {
     arrowState.vy = 0
     arrowState.alive = true
     arrowState.destroyed = false
+    archer.lastShotTick = context.state.simulationTick
     archer.attackCooldownMs = ARCHER_CONFIG.cooldownMs
   }
 }

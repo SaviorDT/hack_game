@@ -27,7 +27,7 @@ export const ARENA_BGM_MELODY_VOLUME_SCALE = 0.42
 /** Seconds into the main theme where `restart` starts it: where its lead melody comes in. Tunable. */
 export const BGM_RESTART_SECONDS = 10.55
 /** Seconds into the arena theme where `restart` starts it: where its lead melody comes in after the intro. Tunable. */
-export const ARENA_BGM_RESTART_SECONDS = 17
+export const ARENA_BGM_RESTART_SECONDS = 18
 
 /** Which layers are audible: the full mix (play), the melody alone (menus) or neither. */
 export type MusicMix = 'full' | 'melody' | 'silent'

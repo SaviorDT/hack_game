@@ -139,8 +139,8 @@ export function resolveHorizontalShiftScale(
  */
 export const ACC_STAGE_GLITCH_SHIFT_MULTIPLIER = {
   command: 1.0,
-  source: 1.8,
-  target: 2.6,
+  source: 1.5,
+  target: 2,
 } as const
 
 /** The horizontal shift multiplier for a draft stage; 1 outside command mode. */

@@ -50,7 +50,7 @@ export function knockbackDirection(
   return { nx: state.facing === 'left' ? 1 : -1, ny: 0 }
 }
 
-/** Applies damage, records hit sequence/origin, and imparts knockback to surviving Characters. */
+/** Applies damage, records hit sequence/origin, and imparts knockback to surviving Characters and Target Dummies. */
 export function applyDamage(target: WorldObject, damage: number, source: DamageSource): boolean {
   const state = getMutableWorldObjectState<CharacterCombatState>(target)
   if (damage <= 0 || state.alive === false || typeof state.health !== 'number') {
@@ -65,7 +65,8 @@ export function applyDamage(target: WorldObject, damage: number, source: DamageS
   if (typeof source.dirX === 'number') state.lastDamageDirX = source.dirX
   if (typeof source.dirY === 'number') state.lastDamageDirY = source.dirY
 
-  if (state.alive && CHARACTER_ROLES.includes(String(target.metadata.role))) {
+  const takesKnockback = CHARACTER_ROLES.includes(String(target.metadata.role)) || target.metadata.kind === 'dummy'
+  if (state.alive && takesKnockback) {
     const { nx, ny } = knockbackDirection(state, source)
     const speed = knockbackSpeedForDistance()
     state.vx = nx * speed

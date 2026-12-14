@@ -8,9 +8,9 @@ import { ShapeCollisionWorld, type ColliderShape } from '../domain/CollisionWorl
 const editorCollision = new ShapeCollisionWorld()
 
 /** Collider size as the editor draws and checks it: a circle is a square whose side is its diameter (the width). */
-/** Pressure plates and Target Dummies are never in the way: nothing Collides with them. */
+/** Pressure plates are never in the way: nothing Collides with them. */
 export function passesThrough(kind: string | undefined): boolean {
-  return kind === 'plate' || kind === 'dummy'
+  return kind === 'plate'
 }
 
 export function computeEditorColliderSize(

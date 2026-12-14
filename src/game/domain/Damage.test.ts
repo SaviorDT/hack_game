@@ -55,15 +55,15 @@ describe('applyDamage', () => {
     expect(state.knockbackMs).toBe(DAMAGE_KNOCKBACK_DURATION_MS)
   })
 
-  it('does not knock back non-character targets such as Target Dummy', () => {
+  it('knocks back a Target Dummy away from the hit', () => {
     const dummy = character('dummy2', 'object', 200, 100, { kind: 'dummy' })
     const state = getMutableWorldObjectState<CharacterCombatState & { vx: number; vy: number }>(dummy)
 
     expect(applyDamage(dummy, 20, { fromX: 100, fromY: 100 })).toBe(true)
     expect(state.health).toBe(80)
     expect(state.damageSequence).toBe(1)
-    expect(state.vx).toBe(0)
-    expect(state.knockbackMs).toBeUndefined()
+    expect(state.vx).toBeCloseTo(knockbackSpeedForDistance(DAMAGE_KNOCKBACK_DISTANCE), 6)
+    expect(state.knockbackMs).toBe(DAMAGE_KNOCKBACK_DURATION_MS)
   })
 
   it('records damage direction when provided for dead-center lethal hits', () => {

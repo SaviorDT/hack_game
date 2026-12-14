@@ -9,9 +9,9 @@ function setup() {
 }
 
 describe('enemyLook', () => {
-  it('draws the tutorial training dummy (a passive guard) as a dummy', () => {
+  it('draws the tutorial1 Target Dummy as a dummy', () => {
     const { byId } = setup()
-    expect(isPassiveGuard(byId('dummy'))).toBe(true)
+    expect(isPassiveGuard(byId('dummy'))).toBe(false)
     expect(looksLikeDummy(byId('dummy'))).toBe(true)
     expect(looksLikeDummy(byId('sentry'))).toBe(false)
   })

@@ -22,7 +22,7 @@ export const HELD_WEAPON_STRIKE_DAMAGE = 1
 export const DAGGER = new WeaponDefinition('dagger', HELD_WEAPON_STRIKE_DAMAGE, 500, 10)
 /** Reaches past an 80 px crate to the Character behind it, but strikes more slowly than a dagger. */
 export const SPEAR = new WeaponDefinition('spear', HELD_WEAPON_STRIKE_DAMAGE, 600, 120)
-export const GUARD_STRIKE = new WeaponDefinition('guard-strike', 2.5, 1000, 35)
+export const GUARD_STRIKE = new WeaponDefinition('guard-strike', 4.5, 1000, 35)
 
 const WEAPONS_BY_ID: ReadonlyMap<string, WeaponDefinition> = new Map(
   [DAGGER, SPEAR, GUARD_STRIKE].map((weapon) => [weapon.id, weapon]),

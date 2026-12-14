@@ -10,7 +10,7 @@ import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
 import { NEST_DEFINITION, REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
-import { boulder, buildRooms, dagger, guard, ROOM_ENTRY, STANDS_FIRM, type RoomDefinition } from './roomPieces.ts'
+import { boulder, buildRooms, dagger, guard, targetDummy, ROOM_ENTRY, type RoomDefinition } from './roomPieces.ts'
 import { getActiveRoomDefinitions, isRoomUnused } from './roomRegistry.ts'
 
 /**
@@ -71,7 +71,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the dummy, then walk into the exit.',
     objects: [
       dagger('tutorial1dagger', 640, 560),
-      guard('dummy', 1250, 420, { name: 'dummy', speed: 0, passive: true, mass: STANDS_FIRM }),
+      targetDummy('dummy', 1250, 420),
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.throw,

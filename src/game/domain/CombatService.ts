@@ -75,7 +75,9 @@ export class CombatService {
         (worldObject) =>
           worldObject !== attacker &&
           worldObject.roomId === state.currentRoomId &&
-          CHARACTER_ROLES.includes(String(worldObject.metadata.role)) &&
+          // Characters, and Target Dummies, which only the player's side strikes.
+          (CHARACTER_ROLES.includes(String(worldObject.metadata.role)) ||
+            (!attackerIsHostile && worldObject.metadata.kind === 'dummy')) &&
           characterState(worldObject).alive &&
           !isDormant(worldObject) &&
           // A Hostile Character never attacks another Hostile Character.

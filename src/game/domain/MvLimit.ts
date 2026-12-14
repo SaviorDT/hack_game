@@ -71,7 +71,8 @@ export function shouldDestroyThrownWeaponOnObject(
     return false
   }
   const otherRole = other.metadata.role
-  return otherRole !== 'player' && !isHostileRole(otherRole)
+  // A Weapon flies on through a Target Dummy, as it does through a Character.
+  return otherRole !== 'player' && !isHostileRole(otherRole) && other.metadata.kind !== 'dummy'
 }
 
 /**

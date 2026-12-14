@@ -225,7 +225,7 @@ function createBlades(boss: RoomObjectConfig, roomId: string): WorldObject[] {
   )
 }
 
-/** A Target Dummy: tagged `target` so nothing Collides with it, with Health like a Character but no behavior. */
+/** A Target Dummy: Collides like a Character and has Health like one, but no behavior. */
 function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
   const { scaleX, scaleY } = resolveScale(obj, CHARACTER_BASE_SIZE.width, CHARACTER_BASE_SIZE.height)
   const { width, height } = computeColliderSize('enemy', scaleX, scaleY, obj)
@@ -233,7 +233,7 @@ function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
   return createRoomWorldObject(
     roomId,
     obj.id,
-    { name: obj.name ?? obj.id, role: 'object', kind: 'dummy', discoverable: true, colliderTags: [{ class: 'target' }] },
+    { name: obj.name ?? obj.id, role: 'object', kind: 'dummy', discoverable: true, colliderTags: [{ class: 'character' }] },
     [],
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),

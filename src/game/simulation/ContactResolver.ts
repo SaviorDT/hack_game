@@ -44,7 +44,7 @@ function bodyOf(worldObject: WorldObject): BodyState {
 }
 
 /**
- * A Weapon in flight hurts an alive target (a Character or a Target Dummy) by its fixed Impact Damage, whatever
+ * A Weapon in flight hurts an alive target (a Character, which includes a Target Dummy's Collider Tag) by its fixed Impact Damage, whatever
  * its speed, unless the target took Impact Damage from that same object within the Impact Cooldown. A touch that
  * does no damage starts no cooldown.
  */
@@ -81,13 +81,6 @@ export const weaponHitsCharacter: ContactRule<WeaponColliderTag, ColliderTag> = 
   apply: (actor, actorTag, subject, _subjectTag, context) => applyImpactDamage(actor, actorTag, subject, context),
 }
 
-/** A Thrown Weapon touching an alive Target Dummy hurts it, exactly as it hurts a Character. */
-export const weaponHitsTarget: ContactRule<WeaponColliderTag, ColliderTag> = {
-  actorClass: 'weapon',
-  subjectClass: 'target',
-  apply: (actor, actorTag, subject, _subjectTag, context) => applyImpactDamage(actor, actorTag, subject, context),
-}
-
 /**
  * Finds Thrown objects touching other objects and dispatches the rule registered for each
  * pair of Collider Tag classes. Objects only carry tags; the rules live here.
@@ -100,7 +93,6 @@ export class ContactResolver {
     collision: CollisionWorld = new ShapeCollisionWorld(),
     rules: readonly ContactRule<never, never>[] = [
       weaponHitsCharacter as ContactRule<never, never>,
-      weaponHitsTarget as ContactRule<never, never>,
     ],
   ) {
     this.collision = collision

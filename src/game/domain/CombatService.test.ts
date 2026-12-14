@@ -52,6 +52,17 @@ function stateOf(worldObject: WorldObject): CharacterState {
 describe('attack', () => {
   const combat = new CombatService()
 
+  it('lets the player, but not a hostile character, attack a Target Dummy', () => {
+    const dummy = character('dummy', 'object', SIZE + 5)
+    Object.assign(dummy.metadata, { kind: 'dummy' })
+    const enemy = character('enemy', 'enemy', 0, { weaponId: 'guard-strike' })
+    expect(combat.attack(worldOf(enemy, dummy), 'enemy')).toEqual({ status: 'no-target' })
+
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
+    combat.attack(worldOf(player, dummy), 'player')
+    expect(stateOf(dummy).health).toBe(100 - HELD_WEAPON_STRIKE_DAMAGE)
+  })
+
   it('never lets a hostile character attack another hostile character', () => {
     const guard_a = character('guard_a', 'enemy', 0, { weaponId: 'guard-strike' })
     const guard_b = character('guard_b', 'guard', SIZE + 5)

@@ -29,8 +29,8 @@ A light World Object that can be pushed by walking into it or thrown with `acc`,
 _Avoid_: Box
 
 **Target Dummy**:
-A World Object that nothing Collides with but that loses Health when a Weapon in flight touches it, and that is defeated at 0 Health. Its label is `dummy`. It is not a Character and not the tutorial1 training dummy, which is a passive Guard that Characters do Collide with.
-_Avoid_: Training dummy (that names the tutorial1 Guard), scarecrow
+A World Object that Collides like a Character and is knocked back when hit, that loses Health when a Weapon in flight touches it or the Player Character attacks it, and that is defeated at 0 Health. Its label is `dummy`. It is not a Character.
+_Avoid_: Scarecrow
 
 **Pressure Plate**:
 A World Object on the floor that is pressed while a Character or an Obstacle stands on it; it can hold an Exit shut.

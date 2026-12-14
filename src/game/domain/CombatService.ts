@@ -15,6 +15,7 @@ export type AttackResult =
   | { readonly status: 'missed' }
   | { readonly status: 'no-target' }
   | { readonly status: 'cooling-down' }
+  | { readonly status: 'unarmed' }
 
 export interface AttackOptions {
   /** When true, swinging with no target in reach still triggers attack animation and weapon cooldown. */
@@ -49,6 +50,10 @@ export class CombatService {
     }
 
     const attackerState = characterState(attacker)
+    // There are no bare-handed attacks.
+    if (attackerState.weaponId === null) {
+      return { status: 'unarmed' }
+    }
     if (attackerState.attackCooldownMs > 0) {
       return { status: 'cooling-down' }
     }

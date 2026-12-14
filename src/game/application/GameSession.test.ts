@@ -188,6 +188,7 @@ describe('guard', () => {
     expect(guard.discovered).toBe(false)
 
     // Player attacks guard within reach
+    player.weaponId = 'dagger'
     guard.x = player.x + 10
     guard.y = player.y
     session.attack()

@@ -4,7 +4,7 @@ import type { CharacterCombatState, CharacterState } from '../../domain/Characte
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import { CombatService } from '../../domain/CombatService.ts'
-import { weaponFor } from '../../domain/WeaponDefinition.ts'
+import { reachOf } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, GUARD_ACCELERATION, steerAway, steerToward } from '../../simulation/Drive.ts'
 import { pursue } from '../../simulation/Pursuit.ts'
@@ -248,7 +248,7 @@ export class BehaviorTreeEvaluator {
 
     entityState.alerted = true
 
-    const reach = weaponFor(entityState.weaponId).reach
+    const reach = reachOf(entityState.weaponId)
     const gap = collision.gap(boxOf(entityState), boxOf(playerState))
     if (gap <= reach) {
       entityState.chasing = false
@@ -280,7 +280,7 @@ export class BehaviorTreeEvaluator {
       return 'FAILURE'
     }
 
-    const reach = weaponFor(entityState.weaponId).reach
+    const reach = reachOf(entityState.weaponId)
     const gap = collision.gap(boxOf(entityState), boxOf(playerState))
     if (gap > reach && !entityState.preAttacking) {
       entityState.attacking = false
@@ -394,7 +394,7 @@ export class BehaviorTreeEvaluator {
 
     // Check collision / hit on player
     const gap = collision.gap(boxOf(entityState), boxOf(playerState))
-    const reach = weaponFor(entityState.weaponId).reach
+    const reach = reachOf(entityState.weaponId)
 
     if (gap <= reach) {
       combat.attack(context.state, context.entity.id)

@@ -24,7 +24,7 @@ import { BladeProcess, BossProcess } from './BossProcesses.ts'
 import { currentRoomOf, isExitOpen, isPlayerAtExit, travelThroughExit } from '../../domain/RoomTravel.ts'
 import { CombatService } from '../../domain/CombatService.ts'
 import { PICKUP_REACH, PickUpService } from '../../domain/PickUpService.ts'
-import { weaponFor } from '../../domain/WeaponDefinition.ts'
+import { reachOf } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, brake, GUARD_ACCELERATION } from '../Drive.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
@@ -330,7 +330,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
 
     guard.alerted = true
 
-    const reach = weaponFor(guard.weaponId).reach
+    const reach = reachOf(guard.weaponId)
     const gap = collision.gap(boxOf(guard), boxOf(player))
     const stepResult = stepMeleePreAttack(context, combat, guard, player, {
       reach,

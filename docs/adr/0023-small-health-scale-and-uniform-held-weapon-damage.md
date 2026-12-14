@@ -17,7 +17,7 @@ The whole system is remade on a small scale, with the numbers in the prefabs and
 | archer | 3 | 2 per arrow (`ARCHER_CONFIG.arrowDamage`) |
 | warden (Boss) | 15 | 2 per melee strike, 1 per thrown knife (Blade), 5 per dash |
 
-- **Held Weapons.** Every held Weapon strikes for `HELD_WEAPON_STRIKE_DAMAGE` (1); dagger and spear differ only in reach and cooldown. No room sets a weapon's `strikeDamage`, so tutorial2's dagger and the arena's `excalibur` strike like any other. Unarmed is 0.5.
+- **Held Weapons.** Every held Weapon strikes for `HELD_WEAPON_STRIKE_DAMAGE` (1); dagger and spear differ only in reach and cooldown. No room sets a weapon's `strikeDamage`, so tutorial2's dagger and the arena's `excalibur` strike like any other. There is no bare-handed attack.
 - **Thrown Weapons.** `WEAPON_IMPACT_DAMAGE` is 2.5, still fixed whatever the speed (ADR 0022). One Throw defeats a guard, a rat or a dummy; a held stab does not defeat a guard, which keeps tutorial2's lesson.
 - **Rooms.** Guards in tutorial1, tutorial2, tutorial3 and gate no longer set their own Health or strike; the editor snapshot (`roomSequence.ts`) holds the same values as the prefabs. `MAX_HEALTH`, the fallback for a config without Health, is the hacker's 5.
 - **Saves.** Saved World State holds Health and Weapon tags in the old scale, so `SAVE_SCHEMA_VERSION` is raised to 6 and older saves read as absent.

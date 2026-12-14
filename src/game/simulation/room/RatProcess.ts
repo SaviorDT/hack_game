@@ -4,7 +4,7 @@ import type { CharacterCombatState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState, type Bounds } from '../../domain/CollisionWorld.ts'
 import { CombatService } from '../../domain/CombatService.ts'
 import { isDormant } from '../../domain/Dormant.ts'
-import { weaponFor } from '../../domain/WeaponDefinition.ts'
+import { reachOf } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, GUARD_ACCELERATION } from '../Drive.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
@@ -92,7 +92,7 @@ export class RatProcess implements WorldObjectProcess {
   /** Inside the circle: face the player, bite when in reach, otherwise run up to it. */
   private goFor(context: ProcessTickContext, rat: RatState, player: CharacterCombatState): void {
     if (player.x !== rat.x) rat.facing = player.x < rat.x ? 'left' : 'right'
-    const reach = weaponFor(rat.weaponId).reach
+    const reach = reachOf(rat.weaponId)
     const gap = collision.gap(boxFromState(rat), boxFromState(player))
     const step = stepMeleePreAttack(context, combat, rat, player, {
       reach,

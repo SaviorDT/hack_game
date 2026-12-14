@@ -8,7 +8,7 @@ import { CombatService } from '../../domain/CombatService.ts'
 import { applyDamage } from '../../domain/Damage.ts'
 import { destroyWorldObject } from '../../domain/MvLimit.ts'
 import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
-import { weaponFor } from '../../domain/WeaponDefinition.ts'
+import { reachOf } from '../../domain/WeaponDefinition.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { GUARD_ACCELERATION, accelerateToward, brake, steerToward } from '../Drive.ts'
@@ -189,7 +189,7 @@ export class BossProcess implements WorldObjectProcess {
       return
     }
 
-    const reach = weaponFor(boss.weaponId).reach
+    const reach = reachOf(boss.weaponId)
     const gap = collision.gap(boxFromState(boss), boxFromState(player))
     const stepResult = stepMeleePreAttack(context, combat, boss, player, {
       reach,

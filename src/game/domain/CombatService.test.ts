@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BasicWorldObject } from './BasicWorldObject.ts'
 import { CombatService } from './CombatService.ts'
-import { DAGGER, HELD_WEAPON_STRIKE_DAMAGE, SPEAR, UNARMED, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
+import { DAGGER, HELD_WEAPON_STRIKE_DAMAGE, SPEAR, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
 import { GAME_WEAPON_CONFIG } from '../content/weaponConstants.ts'
 import type { CharacterState } from './CharacterState.ts'
@@ -53,7 +53,7 @@ describe('attack', () => {
   const combat = new CombatService()
 
   it('never lets a hostile character attack another hostile character', () => {
-    const guard_a = character('guard_a', 'enemy', 0)
+    const guard_a = character('guard_a', 'enemy', 0, { weaponId: 'guard-strike' })
     const guard_b = character('guard_b', 'guard', SIZE + 5)
 
     expect(combat.attack(worldOf(guard_a, guard_b), 'guard_a')).toEqual({ status: 'no-target' })
@@ -61,7 +61,7 @@ describe('attack', () => {
   })
 
   it('lets a hostile character skip a nearer hostile and hit the player in reach', () => {
-    const guard_a = character('guard_a', 'enemy', 0)
+    const guard_a = character('guard_a', 'enemy', 0, { weaponId: 'guard-strike' })
     const guard_b = character('guard_b', 'enemy', SIZE + 1)
     const player = character('player', 'player', -(SIZE + 5))
 
@@ -93,25 +93,24 @@ describe('attack', () => {
   })
 
   it('still lets the player hit any hostile character', () => {
-    const player = character('player', 'player', 0)
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
     const guard = character('guard', 'enemy', SIZE + 5)
 
     expect(combat.attack(worldOf(player, guard), 'player')).toMatchObject({ status: 'hit', targetId: 'guard' })
   })
 
-  it('deals unarmed damage to a character within unarmed reach', () => {
+  it('does not attack without a weapon', () => {
     const player = character('player', 'player', 0)
-    const guard = character('guard', 'guard', SIZE + 5)
+    const guard = character('guard', 'guard', SIZE + 1)
 
-    const result = combat.attack(worldOf(player, guard), 'player')
-
-    expect(result).toEqual({ status: 'hit', targetId: 'guard', damage: UNARMED.damage })
-    expect(stateOf(guard).health).toBe(100 - UNARMED.damage)
+    expect(combat.attack(worldOf(player, guard), 'player', { commitOnMiss: true })).toEqual({ status: 'unarmed' })
+    expect(stateOf(guard).health).toBe(100)
+    expect(stateOf(player)).toMatchObject({ attackCooldownMs: 0 })
   })
 
   it('misses a character beyond the weapon reach', () => {
-    const player = character('player', 'player', 0)
-    const guard = character('guard', 'guard', SIZE + 6)
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
+    const guard = character('guard', 'guard', SIZE + DAGGER.reach + 1)
 
     expect(combat.attack(worldOf(player, guard), 'player')).toEqual({ status: 'no-target' })
     expect(stateOf(guard).health).toBe(100)
@@ -175,7 +174,7 @@ describe('attack', () => {
   })
 
   it('ignores defeated characters and characters in other rooms', () => {
-    const player = character('player', 'player', 0)
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
     const dead = character('dead', 'guard', SIZE + 1, { alive: false, health: 0 })
     const elsewhere = new BasicWorldObject(
       'elsewhere',
@@ -191,7 +190,7 @@ describe('attack', () => {
   })
 
   it('marks the character it hits as discovered', () => {
-    const player = character('player', 'player', 0)
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
     const guard = character('guard', 'guard', SIZE + 1, { discovered: false })
 
     combat.attack(worldOf(player, guard), 'player')
@@ -214,7 +213,7 @@ describe('attack cooldown', () => {
   const combat = new CombatService()
 
   it('refuses to attack again until the weapon cooldown has elapsed', () => {
-    const player = character('player', 'player', 0)
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
     const guard = character('guard', 'guard', SIZE + 1)
     const state = worldOf(player, guard)
 
@@ -226,7 +225,7 @@ describe('attack cooldown', () => {
 
     combat.advanceCooldowns(state, 1)
     expect(combat.attack(state, 'player')).toMatchObject({ status: 'hit' })
-    expect(stateOf(guard).health).toBe(100 - 2 * UNARMED.damage)
+    expect(stateOf(guard).health).toBe(100 - 2 * DAGGER.damage)
   })
 
   it('uses the cooldown of the weapon that made the attack', () => {

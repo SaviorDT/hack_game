@@ -6,7 +6,7 @@ import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
 import { ARENA_DEFINITION } from './arena.ts'
 import { WHEEL_DEFINITION } from './wheel.ts'
 import { FETCH_DEFINITION, FETCH_PIERCE_IDS, PIERCE_DEFINITION } from './fetchAndPierce.ts'
-import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
+import { GAP_ROOMS } from './gapRooms.ts'
 import { NEST_DEFINITION, REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
@@ -53,15 +53,6 @@ function roomProgressIndex(roomId: string | null): number {
   return tutorialIndex < 0 ? TUTORIAL_ROOM_ORDER.length : tutorialIndex
 }
 
-/**
- * tutorial2's guard. It has a plain guard's Health and strike: a held stab (1) does less than an `acc` Throw (fixed
- * `WEAPON_IMPACT_DAMAGE`, 2.5), so the guard (2.5 Health) lives through a stab but not one Throw, and two guard strikes
- * kill the hacker (5 Health). The guard is an ordinary chaser: it rushes the player once their x reaches `chaseStartX`.
- */
-export const TUTORIAL2_GUARD = {
-  chaseStartX: ROOM_LAYOUT.rightHalfStartX,
-} as const
-
 export const TUTORIAL_ROOMS: RoomDefinition[] = [
   {
     id: TUTORIAL_ROOM_IDS.move,
@@ -85,7 +76,9 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the guard. Try throwing the dagger with acc.',
     objects: [
       dagger('tutorial2dagger', 420, 600),
-      guard('sentry', 1500, 420, { ...TUTORIAL2_GUARD }),
+      // A held stab (1) does less than an `acc` Throw (`WEAPON_IMPACT_DAMAGE`, 2.5), so the guard (2.5 Health) lives
+      // through a stab but not one Throw, and two guard strikes kill the hacker (5 Health).
+      guard('sentry', 1500, 420),
     ],
     exit: {
       targetRoomId: FETCH_PIERCE_IDS.fetch,
@@ -140,7 +133,7 @@ export function createGameWorldState(
   const activeDefinitions = getActiveRoomDefinitions()
   const standaloneStartingDefinition = startingRoomId && isRoomUnused(startingRoomId)
     ? activeDefinitions.find((definition) => definition.id === startingRoomId)
-      ?? [...TUTORIAL_ROOMS, TUTORIAL5_DEFINITION, ...HOME_AREA_ROOMS, ARENA_DEFINITION]
+      ?? [...TUTORIAL_ROOMS, ...GAP_ROOMS, ...HOME_AREA_ROOMS, ARENA_DEFINITION]
         .find((definition) => definition.id === startingRoomId)
     : undefined
   const builtDefinitions = activeDefinitions
@@ -192,7 +185,7 @@ export function createGameWorldState(
     if (effectiveStartingRoomId === ROOM_IDS.main && playerConfig) {
       startPos = { x: playerConfig.x, y: playerConfig.y }
     } else {
-      const allDefs = [...TUTORIAL_ROOMS, ...HOME_AREA_ROOMS, ARENA_DEFINITION]
+      const allDefs = [...TUTORIAL_ROOMS, ...GAP_ROOMS, ...HOME_AREA_ROOMS, ARENA_DEFINITION]
       const roomDef = allDefs.find((d) => d.id === effectiveStartingRoomId)
       const defPlayer = roomDef?.objects.find((o) => o.role === 'player' || o.id === playerId)
       if (defPlayer) {

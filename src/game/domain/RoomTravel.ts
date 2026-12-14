@@ -249,6 +249,11 @@ export function travelThroughExit(state: WorldState, exit: RoomExit, playerId = 
   playerState.forceX = 0
   playerState.forceY = 0
   playerState.knockbackMs = 0
+  // A walker keeps their momentum, but a Throw ends at the Exit: at Throw speed the player would slide deep into the next room.
+  if (playerState.thrown) {
+    playerState.vx = 0
+    playerState.vy = 0
+  }
   playerState.thrown = null
   if (to.restoresHealth && typeof playerState.maxHealth === 'number') {
     playerState.health = playerState.maxHealth

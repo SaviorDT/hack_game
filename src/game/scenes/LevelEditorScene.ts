@@ -292,14 +292,14 @@ export class LevelEditorScene extends Phaser.Scene {
       this.roomFrame.lineBetween(ROOM_LAYOUT.left + 4, y, ROOM_LAYOUT.right - 4, y)
     }
 
-    // Room divider (dashed midpoint threshold)
+    // Room divider (dashed default guard chase threshold)
     this.roomDivider = this.add.graphics().setDepth(0)
     this.roomDivider.lineStyle(2, 0x3c3c3c, 0.8)
     for (let y = ROOM_LAYOUT.top + 8; y < ROOM_LAYOUT.bottom; y += 24) {
       this.roomDivider.lineBetween(
-        ROOM_LAYOUT.rightHalfStartX,
+        ROOM_LAYOUT.guardChaseStartX,
         y,
-        ROOM_LAYOUT.rightHalfStartX,
+        ROOM_LAYOUT.guardChaseStartX,
         Math.min(y + 10, ROOM_LAYOUT.bottom),
       )
     }

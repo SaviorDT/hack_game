@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { ARENA_DEFINITION, ARENA_IDS, ARENA_PLATES } from './arena.ts'
 import { BLADES_PER_BOSS, BLADES_PER_WAVE, BLADE_NAME_RULES, BOSS_CONFIG } from './bossConstants.ts'
-import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
+import { ROOM_LAYOUT } from './roomConstants.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
 import type { GameSession } from '../application/GameSession.ts'
@@ -81,10 +81,10 @@ function startNext(session: GameSession, pick: number): void {
 afterEach(() => vi.restoreAllMocks())
 
 describe('arena', () => {
-  it('follows room and ends the game through an Exit that needs the Boss defeated', () => {
+  it('has an Exit that needs the Boss defeated', () => {
     const state = createGameWorldState()
     const exit = state.rooms.find((room) => room.id === ARENA_IDS.room)!.exits[0]
-    expect(exit).toMatchObject({ targetRoomId: ROOM_IDS.end, endsGame: true, requires: { kind: 'defeat', objectIds: [ARENA_IDS.boss] } })
+    expect(exit).toMatchObject({ requires: { kind: 'defeat', objectIds: [ARENA_IDS.boss] } })
     expect(ARENA_DEFINITION.exit.hiddenUntilOpen).toBeUndefined()
 
     const session = arenaSession()

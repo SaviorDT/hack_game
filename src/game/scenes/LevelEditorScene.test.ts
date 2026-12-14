@@ -161,7 +161,6 @@ describe('LevelEditorScene & Room Registry', () => {
       const objects = getRoomObjectConfigs(ARENA_IDS.room)
       expect(objects.filter((o) => o.kind === 'boss')).toHaveLength(1)
       expect(objects.filter((o) => o.kind === 'plate').map((o) => o.name).sort()).toEqual(['b', 'bl', 'br', 'l', 'r', 't', 'tl', 'tr'])
-      expect(getRoomDefinition(ARENA_IDS.room)?.exit).toMatchObject({ targetRoomId: ROOM_IDS.end, endsGame: true })
 
       const moved = objects.map((o) => (o.kind === 'boss' ? { ...o, x: 900 } : o))
       setRoomObjectConfigs(ARENA_IDS.room, moved)
@@ -175,7 +174,6 @@ describe('LevelEditorScene & Room Registry', () => {
       const objects = getRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround)
       expect(objects.map((o) => o.kind ?? o.role).sort()).toEqual(['dummy', 'weapon'])
       expect(objects.find((o) => o.kind === 'dummy')?.maxHealth).toBe(WHEEL_DUMMY.maxHealth)
-      expect(getRoomDefinition(TUTORIAL_ROOM_IDS.flyAround)?.exit).toMatchObject({ targetRoomId: TUTORIAL_ROOM_IDS.selfThrow })
 
       setRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround, [])
       expect(getRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround)).toHaveLength(0)

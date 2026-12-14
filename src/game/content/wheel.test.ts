@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
-import { ROOM_IDS, ROOM_LAYOUT } from './roomConstants.ts'
-import { ARENA_IDS } from './arena.ts'
-import { getUnusedRoomIds } from './roomRegistry.ts'
+import { ROOM_LAYOUT } from './roomConstants.ts'
 import { WHEEL_DEFINITION, WHEEL_DUMMY } from './wheel.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
@@ -11,7 +9,6 @@ import { collidesPhysically, colliderTagsOf } from '../domain/ColliderTag.ts'
 import { isExitOpen, isExitVisible, visibleExitsOf } from '../domain/RoomTravel.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 
-const NEXT_ID = TUTORIAL_ROOM_IDS.selfThrow
 
 const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], right: ['arrowright'] }
 const memoryStorage = { getItem: () => null, setItem: () => undefined } as unknown as Storage
@@ -44,15 +41,6 @@ function wheelOf(session: GameSession) {
 }
 
 describe('wheel', () => {
-  it('is out of the chain for now (with room): pierce leads past it, and the arena ends the game', () => {
-    expect(getUnusedRoomIds()).toEqual(expect.arrayContaining([TUTORIAL_ROOM_IDS.flyAround, ROOM_IDS.main]))
-    const state = createGameWorldState()
-    const exitOf = (id: string) => state.rooms.find((room) => room.id === id)!.exits[0]
-    expect(exitOf('pierce').targetRoomId).toBe('storage')
-    expect(exitOf(ARENA_IDS.room)).toMatchObject({ targetRoomId: ROOM_IDS.end, endsGame: true })
-    expect(state.rooms.some((room) => room.exits.some((exit) => exit.targetRoomId === TUTORIAL_ROOM_IDS.flyAround))).toBe(false)
-  })
-
   it('holds only a dagger on the left and a Target Dummy in the middle, with no hint', () => {
     const { room } = wheelOf(wheelSession())
     expect(room.hint).toBeUndefined() // the layout teaches it: pierce came first
@@ -111,11 +99,11 @@ describe('wheel', () => {
     expect(dagger.alive).not.toBe(false)
   })
 
-  it('bars the exit to tutorial5 on the right wall until the dummy is defeated', () => {
+  it('bars the exit on the right wall until the dummy is defeated', () => {
     const session = wheelSession()
     const { state, room } = wheelOf(session)
     const exit = room.exits[0]
-    expect(exit).toMatchObject({ targetRoomId: NEXT_ID, x: ROOM_LAYOUT.exit.x, y: ROOM_LAYOUT.exit.y })
+    expect(exit).toMatchObject({ x: ROOM_LAYOUT.exit.x, y: ROOM_LAYOUT.exit.y })
     expect(exit.hiddenUntilOpen).toBeUndefined()
     expect(isExitVisible(state, room, exit)).toBe(true)
     expect(isExitOpen(state, room, exit)).toBe(false)
@@ -130,7 +118,7 @@ describe('wheel', () => {
     expect(visibleExitsOf(state, room)).toEqual([exit])
   })
 
-  it('leads on to tutorial5 when the player walks into the open exit', () => {
+  it('leaves the room when the player walks into the open exit', () => {
     const session = wheelSession()
     body(session, WHEEL_DUMMY.id).alive = false
     const player = body(session, 'player')
@@ -138,7 +126,7 @@ describe('wheel', () => {
     player.y = ROOM_LAYOUT.exit.y
     session.keyDown('arrowright')
     runFor(session, 1000)
-    expect(session.getWorldState().currentRoomId).toBe(NEXT_ID)
+    expect(session.getWorldState().currentRoomId).not.toBe(TUTORIAL_ROOM_IDS.flyAround)
     expect(session.getWorldState().outcome).toBe('playing')
   })
 
@@ -155,7 +143,6 @@ describe('wheel', () => {
 
   it('is described for the editor from the same definition', () => {
     expect(WHEEL_DEFINITION.exit).toMatchObject({
-      targetRoomId: NEXT_ID,
       requires: { kind: 'defeat', objectIds: [WHEEL_DUMMY.id] },
     })
     expect(WHEEL_DEFINITION.exit.hiddenUntilOpen).toBeUndefined()

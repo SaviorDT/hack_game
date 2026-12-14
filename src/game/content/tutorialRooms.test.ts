@@ -1,12 +1,13 @@
+import { ROOM_LAYOUT } from './roomConstants.ts'
 import { describe, expect, it } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import {
   createGameWorldState,
   getTutorialFeatureUnlocks,
-  TUTORIAL2_GUARD,
   TUTORIAL_ROOM_IDS,
 } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
+import { GAP_DAGGER, GAP_LAYOUT, GAP_ROOM_IDS } from './gapRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import { ROOM_IDS } from './roomConstants.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
@@ -105,7 +106,7 @@ describe('tutorial rooms', () => {
       const s = session()
       const guard = body(s, 'sentry')
       const startX = guard.x
-      Object.assign(body(s, 'player'), { x: TUTORIAL2_GUARD.chaseStartX - 100 })
+      Object.assign(body(s, 'player'), { x: ROOM_LAYOUT.guardChaseStartX - 100 })
       run(s, 1000)
       expect(guard.x).toBe(startX)
     })
@@ -114,7 +115,7 @@ describe('tutorial rooms', () => {
       const s = session()
       const guard = body(s, 'sentry')
       const player = body(s, 'player')
-      Object.assign(player, { x: TUTORIAL2_GUARD.chaseStartX + 340, y: guard.y })
+      Object.assign(player, { x: ROOM_LAYOUT.guardChaseStartX + 340, y: guard.y })
       let hits = 0
       let last = player.health
       for (let i = 0; i < 1000 && player.alive; i++) {
@@ -127,47 +128,81 @@ describe('tutorial rooms', () => {
     })
   })
 
-  describe('tutorial5: a gap covered by a line of archers', () => {
-    const session = () => createRoomSession({
+  describe('gap and volley: one gap, crossed by throwing yourself', () => {
+    const session = (roomId: string) => createRoomSession({
       movementBindings: { up: ['w'], down: ['s'], left: ['a'], right: ['d'] },
       storage: memoryStorage,
-      worldState: createGameWorldState(ROOM_OBJECTS, TUTORIAL_ROOM_IDS.selfThrow),
+      worldState: createGameWorldState(ROOM_OBJECTS, roomId),
     })
     const player = (game: GameSession) => game.getWorldState().worldObjects.find((object) => object.id === 'player')!.state as {
       x: number; y: number; health: number; maxHealth: number; alive: boolean
     }
     const runFor = (game: GameSession, ms: number) => { for (let t = 0; t < ms; t += SIMULATION_TICK_MS) game.update(SIMULATION_TICK_MS) }
-    const walkRight = (game: GameSession) => {
+    const walkRight = (game: GameSession, roomId: string) => {
       game.keyDown('d')
-      for (let t = 0; t < 5000 && player(game).alive && game.getWorldState().currentRoomId === TUTORIAL_ROOM_IDS.selfThrow; t += SIMULATION_TICK_MS) {
+      for (let t = 0; t < 5000 && player(game).alive && game.getWorldState().currentRoomId === roomId; t += SIMULATION_TICK_MS) {
         game.update(SIMULATION_TICK_MS)
       }
       game.keyUp('d')
     }
-
-    it('keeps the near side out of the archers\' aim, and the archers never hit each other', () => {
-      const game = session()
-      runFor(game, 5000)
-      expect(player(game).health).toBe(player(game).maxHealth)
-      const archers = game.getWorldState().worldObjects.filter((object) => object.metadata.kind === 'archer' && object.roomId === TUTORIAL_ROOM_IDS.selfThrow)
-      expect(archers).toHaveLength(6)
-      expect(archers.every((archer) => { const s = archer.state as { health: number; maxHealth: number }; return s.health === s.maxHealth })).toBe(true)
-    })
-
-    it('punishes walking across: the archers aim ahead of a walker', () => {
-      const game = session()
-      walkRight(game)
-      expect(player(game).health).toBeLessThan(player(game).maxHealth)
-    })
-
-    it('lets the player throw themself across unhurt, onto the Exit to swarm', () => {
-      const game = session()
+    const throwAcross = (roomId: string) => {
+      const game = session(roomId)
       runFor(game, 1500)
-      player(game).y = 365 // level with the doorways, where a player walking in from lane arrives
+      player(game).y = 365 // level with the doorways
       expect(game.submitCommand('acc hacker r').status).toBe('success')
       runFor(game, 2500)
-      expect(game.getWorldState().currentRoomId).toBe('swarm')
-      expect(player(game).health).toBe(player(game).maxHealth)
+      return game
+    }
+    const enemiesIn = (game: GameSession, roomId: string, kind: string) => game.getWorldState().worldObjects
+      .filter((object) => object.roomId === roomId && (object.metadata.kind === kind || object.metadata.role === kind))
+
+    describe('gap: guards in the gap, a dagger by the entry', () => {
+      it('has six guards where volley has its archers, and a dagger near the entry', () => {
+        const game = session(GAP_ROOM_IDS.guards)
+        const guards = enemiesIn(game, GAP_ROOM_IDS.guards, 'enemy')
+        const archers = enemiesIn(session(GAP_ROOM_IDS.archers), GAP_ROOM_IDS.archers, 'archer')
+        const placeOf = (object: { state: unknown }) => { const s = object.state as { x: number; y: number }; return `${s.x},${s.y}` }
+        expect(guards).toHaveLength(6)
+        expect(guards.map(placeOf).sort()).toEqual(archers.map(placeOf).sort())
+        const dagger = game.getWorldState().worldObjects.find((object) => object.id === GAP_DAGGER.id)!.state as { x: number }
+        expect(dagger.x).toBeLessThan(GAP_LAYOUT.left)
+      })
+
+      it('keeps the guards still while the player stays on the near side', () => {
+        const game = session(GAP_ROOM_IDS.guards)
+        runFor(game, 3000)
+        expect(player(game).health).toBe(player(game).maxHealth)
+      })
+
+      it('punishes walking across: the guards close in', () => {
+        const game = session(GAP_ROOM_IDS.guards)
+        player(game).y = 365
+        walkRight(game, GAP_ROOM_IDS.guards)
+        expect(player(game).health).toBeLessThan(player(game).maxHealth)
+      })
+    })
+
+    describe('volley: a line of archers over the gap', () => {
+      it('keeps the near side out of the archers\' aim, and the archers never hit each other', () => {
+        const game = session(GAP_ROOM_IDS.archers)
+        runFor(game, 5000)
+        expect(player(game).health).toBe(player(game).maxHealth)
+        const archers = enemiesIn(game, GAP_ROOM_IDS.archers, 'archer')
+        expect(archers).toHaveLength(6)
+        expect(archers.every((archer) => { const s = archer.state as { health: number; maxHealth: number }; return s.health === s.maxHealth })).toBe(true)
+      })
+
+      it('punishes walking across: the archers aim ahead of a walker', () => {
+        const game = session(GAP_ROOM_IDS.archers)
+        walkRight(game, GAP_ROOM_IDS.archers)
+        expect(player(game).health).toBeLessThan(player(game).maxHealth)
+      })
+
+      it('lets the player throw themself across unhurt, onto the Exit', () => {
+        const game = throwAcross(GAP_ROOM_IDS.archers)
+        expect(game.getWorldState().currentRoomId).not.toBe(GAP_ROOM_IDS.archers)
+        expect(player(game).health).toBe(player(game).maxHealth)
+      })
     })
   })
 

@@ -8,5 +8,4 @@ export const TUTORIAL_ROOM_IDS = {
   slowTime: 'tutorial3',
   mouseThrow: 'tutorial4',
   flyAround: 'wheel',
-  selfThrow: 'tutorial5',
 } as const

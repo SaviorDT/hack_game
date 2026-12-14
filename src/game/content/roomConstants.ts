@@ -27,6 +27,9 @@ export const PROCESS_IDS = {
   rat: 'rat-wander',
 } as const
 
+/** How far left of the room's middle a plain guard's vision reaches (1/6 of the 1920px screen width). Tune this. */
+export const GUARD_VISION_LEFT_SHIFT = 1920 / 6
+
 export const ROOM_LAYOUT = {
   width: 1920,
   height: 748,
@@ -35,6 +38,8 @@ export const ROOM_LAYOUT = {
   right: 1824,
   bottom: 700,
   rightHalfStartX: 960,
+  /** Default `chaseStartX`: a guard chases once the player's x reaches this. */
+  guardChaseStartX: 960 - GUARD_VISION_LEFT_SHIFT,
   exit: { x: 1770, y: 365 },
   exitZone: { x: 1770, y: 365, width: 60, height: 160 },
   playerStart: { x: 250, y: 205 },

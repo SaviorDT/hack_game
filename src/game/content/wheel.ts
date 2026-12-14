@@ -1,4 +1,5 @@
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
+import { GAP_ROOM_IDS } from './gapRooms.ts'
 import { dagger, targetDummy, type RoomDefinition } from './roomPieces.ts'
 
 /** Where wheel's Target Dummy stands. */
@@ -16,7 +17,7 @@ export const WHEEL_DEFINITION: RoomDefinition = {
     targetDummy(WHEEL_DUMMY.id, WHEEL_DUMMY.x, WHEEL_DUMMY.y, { maxHealth: WHEEL_DUMMY.maxHealth }),
   ],
   exit: {
-    targetRoomId: TUTORIAL_ROOM_IDS.selfThrow,
+    targetRoomId: GAP_ROOM_IDS.guards,
     label: 'next',
     requires: { kind: 'defeat', objectIds: [WHEEL_DUMMY.id] },
   },

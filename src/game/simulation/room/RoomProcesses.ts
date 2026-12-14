@@ -55,7 +55,7 @@ export interface DaggerState extends MutableWorldObjectState {
 type GuardState = CharacterCombatState & {
   speed: number
   alerted: boolean
-  /** The player's x at which the guard starts chasing; `ROOM_LAYOUT.rightHalfStartX` when unset. */
+  /** The player's x at which the guard starts chasing; `ROOM_LAYOUT.guardChaseStartX` when unset. */
   chaseStartX?: number
   chasing: boolean
   attacking: boolean
@@ -320,7 +320,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
       return
     }
 
-    if (player.x < (guard.chaseStartX ?? ROOM_LAYOUT.rightHalfStartX)) {
+    if (player.x < (guard.chaseStartX ?? ROOM_LAYOUT.guardChaseStartX)) {
       resetMeleePreAttack(guard)
       guard.chasing = false
       guard.attacking = false

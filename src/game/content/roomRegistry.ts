@@ -7,7 +7,7 @@ import { ROOM_OBJECTS, type RoomObjectConfig } from './room.ts'
 import { MAX_HEALTH, ROOM_IDS } from './roomConstants.ts'
 import { ROOM_ENTRY, type RoomDefinition } from './roomPieces.ts'
 import { TUTORIAL_ROOMS, TUTORIAL_ROOM_IDS, ROOM_HINT } from './tutorialRooms.ts'
-import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
+import { GAP_ROOMS } from './gapRooms.ts'
 import {
   ACTIVE_ROOM_IDS,
   UNUSED_ROOM_IDS,
@@ -31,6 +31,7 @@ export interface EditorRoomDefinition {
 // Deep clone snapshots taken at module evaluation for clean test resets
 let initialTutorialRoomsSnapshot: string | undefined
 let initialHomeAreaRoomsSnapshot: string | undefined
+let initialGapRoomsSnapshot: string | undefined
 let initialArenaObjectsSnapshot: string | undefined
 let initialRoomObjectsSnapshot: string | undefined
 
@@ -130,10 +131,10 @@ export function getPreviousRoomId(currentRoomId: string): string {
 function getSourceRoomDefinition(roomId: string): RoomDefinition | undefined {
   const custom = customRoomDefinitions.get(roomId)
   if (custom) return custom
-  if (roomId === TUTORIAL5_DEFINITION.id) return TUTORIAL5_DEFINITION
-
   const tutorial = TUTORIAL_ROOMS.find((room) => room.id === roomId)
   if (tutorial) return tutorial
+  const gapRoom = GAP_ROOMS.find((room) => room.id === roomId)
+  if (gapRoom) return gapRoom
   const home = HOME_AREA_ROOMS.find((room) => room.id === roomId)
   if (home) return home
   if (roomId === ARENA_DEFINITION.id) return ARENA_DEFINITION
@@ -315,7 +316,7 @@ export function getRoomDefinition(roomId: string): EditorRoomDefinition | undefi
     }
   }
 
-  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId)
+  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId) ?? GAP_ROOMS.find((r) => r.id === roomId)
   if (tutorialMatch) {
     const exitOverride = exitOverrides.get(roomId)
     return {
@@ -325,18 +326,6 @@ export function getRoomDefinition(roomId: string): EditorRoomDefinition | undefi
       goal: tutorialMatch.goal,
       walls: tutorialMatch.walls,
       exit: { ...tutorialMatch.exit, ...exitOverride },
-    }
-  }
-
-  if (roomId === TUTORIAL5_DEFINITION.id) {
-    const exitOverride = exitOverrides.get(roomId)
-    return {
-      id: TUTORIAL5_DEFINITION.id,
-      title: TUTORIAL5_DEFINITION.id,
-      hint: TUTORIAL5_DEFINITION.hint,
-      goal: TUTORIAL5_DEFINITION.goal,
-      walls: TUTORIAL5_DEFINITION.walls,
-      exit: { ...TUTORIAL5_DEFINITION.exit, ...exitOverride },
     }
   }
 
@@ -404,7 +393,7 @@ export function getRoomObjectConfigs(roomId: string): RoomObjectConfig[] {
     return [playerObj, ...defObjects]
   }
 
-  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId)
+  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId) ?? GAP_ROOMS.find((r) => r.id === roomId)
   if (tutorialMatch) {
     return [...tutorialMatch.objects]
   }
@@ -450,7 +439,7 @@ export function setRoomObjectConfigs(roomId: string, objects: readonly RoomObjec
     return
   }
 
-  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId)
+  const tutorialMatch = TUTORIAL_ROOMS.find((r) => r.id === roomId) ?? GAP_ROOMS.find((r) => r.id === roomId)
   if (tutorialMatch) {
     tutorialMatch.objects = [...objects]
     return
@@ -471,6 +460,7 @@ export function resetAllRooms(): void {
   if (initialTutorialRoomsSnapshot === undefined) {
     initialTutorialRoomsSnapshot = JSON.stringify(TUTORIAL_ROOMS)
     initialHomeAreaRoomsSnapshot = JSON.stringify(HOME_AREA_ROOMS)
+    initialGapRoomsSnapshot = JSON.stringify(GAP_ROOMS)
     initialArenaObjectsSnapshot = JSON.stringify(ARENA_DEFINITION.objects)
     initialRoomObjectsSnapshot = JSON.stringify(ROOM_OBJECTS)
   }
@@ -481,6 +471,9 @@ export function resetAllRooms(): void {
       TUTORIAL_ROOMS[i].objects = parsedTutorials[i].objects
     }
   }
+
+  const parsedGap: RoomDefinition[] = JSON.parse(initialGapRoomsSnapshot!)
+  GAP_ROOMS.forEach((room, i) => { if (parsedGap[i]) room.objects = parsedGap[i].objects })
 
   const parsedHome: RoomDefinition[] = JSON.parse(initialHomeAreaRoomsSnapshot!)
   for (let i = 0; i < HOME_AREA_ROOMS.length; i++) {

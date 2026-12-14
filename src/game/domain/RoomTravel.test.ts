@@ -81,6 +81,13 @@ describe('travelThroughExit', () => {
     expect(player.vy).toBe(-30)
   })
 
+  it('stops a player who arrives mid-Throw, so a self-throw does not carry them across the next room', () => {
+    const state = worldWith([room('a', { exits: [rightExit] }), room('b')], { x: 1020, y: 450, vx: 1200, vy: 40, thrown: { targetId: 'r' } })
+    travelThroughExit(state, rightExit)
+    const player = state.worldObjects[0].state as unknown as Record<string, unknown>
+    expect({ vx: player.vx, vy: player.vy, thrown: player.thrown }).toEqual({ vx: 0, vy: 0, thrown: null })
+  })
+
   it("falls back to the room's entry point when the edge spot is blocked", () => {
     const walled = room('b', { walls: [{ x: BOUNDS.left + 40, y: 450, width: 60, height: 200 }] })
     const state = worldWith([room('a', { exits: [rightExit] }), walled], { x: 1020, y: 450, vx: 480, vy: 0 })

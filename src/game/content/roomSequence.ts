@@ -1,11 +1,8 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
-  "fetch",
-  "pierce",
-  "storage",
-  "lane",
-  "tutorial5",
+  "gap",
+  "volley",
   "swarm",
   "nest",
   "reflect",
@@ -21,6 +18,10 @@ export const UNUSED_ROOM_IDS: readonly string[] = [
   "wheel",
   "room",
   "yard",
+  "fetch",
+  "pierce",
+  "storage",
+  "lane",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
@@ -89,7 +90,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "tutorial2",
-      "label": "tutorial2",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -124,7 +125,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "guard",
         "strikeDamage": 2.5,
-        "chaseStartX": 960,
         "x": 1500,
         "y": 420,
         "displayWidth": 176,
@@ -138,8 +138,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "fetch",
-      "label": "fetch",
+      "targetRoomId": "gap",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -149,252 +149,161 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       "endsGame": false
     }
   },
-  "fetch": {
-    "id": "fetch",
-    "hint": "Things you throw fly to their target, even a moving one. Bring the boulder to you: acc boulder hacker",
-    "goal": "Get the boulder onto the plate.",
+  "gap": {
+    "id": "gap",
+    "hint": "Guards rush anyone who walks into the gap. Throw yourself across: acc hacker r",
+    "goal": "Get across the gap.",
     "objects": [
       {
-        "id": "fetchboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 1450,
-        "y": 560,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "fetchplate",
-        "role": "object",
-        "name": "plate",
-        "kind": "plate",
-        "x": 300,
-        "y": 300,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      }
-    ],
-    "walls": [
-      {
-        "x": 930,
-        "y": 260,
-        "width": 60,
-        "height": 360
-      }
-    ],
-    "exit": {
-      "targetRoomId": "pierce",
-      "label": "pierce",
-      "requires": {
-        "kind": "pressed",
-        "plateIds": [
-          "fetchplate"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "pierce": {
-    "id": "pierce",
-    "goal": "Defeat all three dummies.",
-    "objects": [
-      {
-        "id": "piercedummy1",
-        "name": "dummy1",
-        "role": "object",
-        "x": 820,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "prefabId": "dummy",
-        "kind": "dummy",
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 2
-      },
-      {
-        "id": "piercedummy2",
-        "name": "dummy2",
-        "role": "object",
-        "x": 1060,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "prefabId": "dummy",
-        "kind": "dummy",
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 2
-      },
-      {
-        "id": "piercedummy3",
-        "name": "dummy3",
-        "role": "object",
-        "x": 1300,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "prefabId": "dummy",
-        "kind": "dummy",
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 2
-      },
-      {
-        "id": "piercedagger",
-        "name": "dagger",
+        "id": "gapdagger",
         "role": "weapon",
-        "x": 1600,
-        "y": 420,
+        "name": "dagger",
+        "x": 420,
+        "y": 600,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
+        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
-      }
-    ],
-    "exit": {
-      "targetRoomId": "storage",
-      "label": "storage",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "piercedummy1",
-          "piercedummy2",
-          "piercedummy3"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "storage": {
-    "id": "storage",
-    "goal": "The way on is shut tight.",
-    "objects": [
-      {
-        "id": "storagecrate",
-        "role": "object",
-        "name": "crate",
-        "kind": "crate",
-        "x": 520,
-        "y": 260,
-        "displayWidth": 88,
-        "displayHeight": 88,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
       },
       {
-        "id": "storagecrate2",
-        "role": "object",
-        "name": "crate2",
-        "kind": "crate",
-        "x": 760,
-        "y": 600,
-        "displayWidth": 88,
-        "displayHeight": 88,
+        "id": "gapguard1",
+        "role": "enemy",
+        "name": "guard",
+        "x": 780,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
       },
       {
-        "id": "storageplate",
-        "role": "object",
-        "name": "plate",
-        "kind": "plate",
-        "x": 1500,
-        "y": 560,
-        "displayWidth": 96,
-        "displayHeight": 96,
+        "id": "gapguard2",
+        "role": "enemy",
+        "name": "guard",
+        "x": 780,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard3",
+        "role": "enemy",
+        "name": "guard",
+        "x": 960,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard4",
+        "role": "enemy",
+        "name": "guard",
+        "x": 960,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard5",
+        "role": "enemy",
+        "name": "guard",
+        "x": 1140,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard6",
+        "role": "enemy",
+        "name": "guard",
+        "x": 1140,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
       }
     ],
     "walls": [
       {
-        "x": 1130,
-        "y": 205,
+        "x": 650,
+        "y": 190,
         "width": 60,
-        "height": 250
+        "height": 220
       },
       {
-        "x": 730,
-        "y": 495,
-        "width": 340,
-        "height": 50
+        "x": 650,
+        "y": 565,
+        "width": 60,
+        "height": 270
+      },
+      {
+        "x": 1270,
+        "y": 190,
+        "width": 60,
+        "height": 220
+      },
+      {
+        "x": 1270,
+        "y": 565,
+        "width": 60,
+        "height": 270
       }
     ],
     "exit": {
-      "targetRoomId": "lane",
-      "label": "lane",
-      "requires": {
-        "kind": "pressed",
-        "plateIds": [
-          "storageplate"
-        ]
-      },
+      "targetRoomId": "volley",
+      "label": "next",
       "endsGame": false
     }
   },
-  "lane": {
-    "id": "lane",
-    "goal": "The way on is shut tight, and the archer has the plate covered.",
+  "volley": {
+    "id": "volley",
+    "hint": "Archers aim ahead of anyone on foot. Throw yourself across: acc hacker r",
+    "goal": "Get across the gap.",
     "objects": [
       {
-        "id": "laneboulder",
+        "id": "volleyr",
         "role": "object",
-        "name": "boulder",
-        "x": 450,
-        "y": 580,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "laneplate",
-        "role": "object",
-        "name": "plate",
+        "name": "r",
         "kind": "plate",
-        "x": 1505,
-        "y": 345,
+        "x": 1784,
+        "y": 390,
         "displayWidth": 96,
         "displayHeight": 96,
         "scaleX": 1,
@@ -403,60 +312,122 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "lanearcher",
+        "id": "volleyl",
+        "role": "object",
+        "name": "l",
+        "kind": "plate",
+        "x": 136,
+        "y": 390,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      },
+      {
+        "id": "volleyarcher1",
         "role": "enemy",
         "name": "archer",
         "kind": "archer",
-        "x": 1505,
-        "y": 155,
-        "displayWidth": 106,
-        "displayHeight": 106,
-        "scaleX": 0.6,
-        "scaleY": 0.6,
+        "x": 780,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
         "speed": 0,
         "maxHealth": 3,
-        "colliderWidth": 66,
-        "colliderHeight": 96,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher2",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 780,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher3",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 960,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher4",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 960,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher5",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1140,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher6",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1140,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
         "mass": 1000
       }
     ],
-    "walls": [
-      {
-        "x": 1400,
-        "y": 175,
-        "width": 40,
-        "height": 190
-      },
-      {
-        "x": 1425,
-        "y": 250,
-        "width": 90,
-        "height": 40
-      },
-      {
-        "x": 1682,
-        "y": 250,
-        "width": 284,
-        "height": 40
-      }
-    ],
-    "exit": {
-      "targetRoomId": "tutorial5",
-      "label": "tutorial5",
-      "requires": {
-        "kind": "pressed",
-        "plateIds": [
-          "laneplate"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "tutorial5": {
-    "id": "tutorial5",
-    "hint": "Archers aim ahead of anyone on foot. Throw yourself across: acc hacker r",
-    "goal": "Get across the gap.",
-    "objects": [],
     "walls": [
       {
         "x": 650,
@@ -485,7 +456,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "swarm",
-      "label": "swarm",
+      "label": "next",
       "endsGame": false
     }
   },
@@ -587,7 +558,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "nest",
-      "label": "nest",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -750,7 +721,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "reflect",
-      "label": "reflect",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -855,7 +826,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "gate",
-      "label": "gate",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -1001,7 +972,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "...",
-      "label": "...",
+      "label": "next",
       "requires": [
         {
           "kind": "pressed",
@@ -1048,7 +1019,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "arena",
-      "label": "arena",
+      "label": "next",
       "endsGame": false
     }
   },
@@ -1204,7 +1175,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "end",
-      "label": "end",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -1313,7 +1284,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "pierce",
-      "label": "pierce"
+      "label": "next"
     }
   },
   "tutorial3": {
@@ -1360,7 +1331,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "tutorial4",
-      "label": "tutorial4",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -1410,8 +1381,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "tutorial5",
-      "label": "tutorial5",
+      "targetRoomId": "gap",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
@@ -1527,7 +1498,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "end",
-      "label": "end",
+      "label": "next",
       "endsGame": true
     }
   },
@@ -1620,11 +1591,301 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     ],
     "exit": {
       "targetRoomId": "lane",
-      "label": "lane",
+      "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
           "yardarcher"
+        ]
+      }
+    }
+  },
+  "fetch": {
+    "id": "fetch",
+    "hint": "Things you throw fly to their target, even a moving one. Bring the boulder to you: acc boulder hacker",
+    "goal": "Get the boulder onto the plate.",
+    "objects": [
+      {
+        "id": "fetchboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 1450,
+        "y": 560,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "fetchplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 300,
+        "y": 300,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      }
+    ],
+    "walls": [
+      {
+        "x": 930,
+        "y": 260,
+        "width": 60,
+        "height": 360
+      }
+    ],
+    "exit": {
+      "targetRoomId": "pierce",
+      "label": "next",
+      "requires": {
+        "kind": "pressed",
+        "plateIds": [
+          "fetchplate"
+        ]
+      }
+    }
+  },
+  "pierce": {
+    "id": "pierce",
+    "goal": "Defeat all three dummies.",
+    "objects": [
+      {
+        "id": "piercedummy1",
+        "role": "object",
+        "name": "dummy1",
+        "kind": "dummy",
+        "x": 820,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedummy2",
+        "role": "object",
+        "name": "dummy2",
+        "kind": "dummy",
+        "x": 1060,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedummy3",
+        "role": "object",
+        "name": "dummy3",
+        "kind": "dummy",
+        "x": 1300,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 1600,
+        "y": 420,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      }
+    ],
+    "exit": {
+      "targetRoomId": "storage",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "piercedummy1",
+          "piercedummy2",
+          "piercedummy3"
+        ]
+      }
+    }
+  },
+  "storage": {
+    "id": "storage",
+    "goal": "The way on is shut tight.",
+    "objects": [
+      {
+        "id": "storagecrate",
+        "role": "object",
+        "name": "crate",
+        "kind": "crate",
+        "x": 520,
+        "y": 260,
+        "displayWidth": 88,
+        "displayHeight": 88,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80,
+        "mass": 3,
+        "friction": 3
+      },
+      {
+        "id": "storagecrate2",
+        "role": "object",
+        "name": "crate2",
+        "kind": "crate",
+        "x": 760,
+        "y": 600,
+        "displayWidth": 88,
+        "displayHeight": 88,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80,
+        "mass": 3,
+        "friction": 3
+      },
+      {
+        "id": "storageplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 1500,
+        "y": 560,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      }
+    ],
+    "walls": [
+      {
+        "x": 1130,
+        "y": 205,
+        "width": 60,
+        "height": 250
+      },
+      {
+        "x": 730,
+        "y": 495,
+        "width": 340,
+        "height": 50
+      }
+    ],
+    "exit": {
+      "targetRoomId": "yard",
+      "label": "next",
+      "requires": {
+        "kind": "pressed",
+        "plateIds": [
+          "storageplate"
+        ]
+      }
+    }
+  },
+  "lane": {
+    "id": "lane",
+    "goal": "The way on is shut tight, and the archer has the plate covered.",
+    "objects": [
+      {
+        "id": "laneboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 450,
+        "y": 580,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "laneplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 1505,
+        "y": 345,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      },
+      {
+        "id": "lanearcher",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1505,
+        "y": 155,
+        "displayWidth": 106,
+        "displayHeight": 106,
+        "scaleX": 0.6,
+        "scaleY": 0.6,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 66,
+        "colliderHeight": 96,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 1400,
+        "y": 175,
+        "width": 40,
+        "height": 190
+      },
+      {
+        "x": 1425,
+        "y": 250,
+        "width": 90,
+        "height": 40
+      },
+      {
+        "x": 1682,
+        "y": 250,
+        "width": 284,
+        "height": 40
+      }
+    ],
+    "exit": {
+      "targetRoomId": "gate",
+      "label": "next",
+      "requires": {
+        "kind": "pressed",
+        "plateIds": [
+          "laneplate"
         ]
       }
     }

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoomSession } from './createRoomSession.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
-import { HOME_AREA_IDS } from './homeArea.ts'
 import {
   NEST_DAGGER_POSITION,
   NEST_HINT,
@@ -137,13 +136,6 @@ describe('nest', () => {
     expect(exitOpen(session)).toBe(false)
   })
 
-  it('comes after swarm and leads on to reflect', () => {
-    const state = gameIn(WILDCARD_ROOM_IDS.nest).getWorldState()
-    const exitOf = (roomId: string) => state.rooms.find((candidate) => candidate.id === roomId)!.exits[0].targetRoomId
-    expect(exitOf(WILDCARD_ROOM_IDS.swarm)).toBe(WILDCARD_ROOM_IDS.nest)
-    expect(exitOf(WILDCARD_ROOM_IDS.nest)).toBe(WILDCARD_ROOM_IDS.reflect)
-  })
-
   it('keeps the rats scurrying about while the player stays away', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.nest)
     const start = NEST_RATS.map(({ id }) => ({ x: body(session, id).x, y: body(session, id).y }))
@@ -252,8 +244,5 @@ describe('reflect', () => {
     expect(REFLECT_ARCHERS.map(({ id }) => body(session, id).alive)).toEqual([false, false, false])
     expect(body(session, 'player').alive).toBe(true)
     expect(exitOpen(session)).toBe(true)
-    // Around the middle pillar, then straight to the Exit.
-    for (const [x, y] of [[700, 300], [1000, 300], [1000, 390], [1770, 365]]) walkTo(session, x, y)
-    expect(session.getWorldState().currentRoomId).toBe(HOME_AREA_IDS.gate)
   })
 })

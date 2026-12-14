@@ -1,15 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ARENA_IDS } from '../content/arena.ts'
 import {
+  ARENA_BGM_KEY,
+  ARENA_BGM_MELODY_KEY,
+  ARENA_BGM_VOLUME_SCALE,
   BGM_KEY,
   BGM_MELODY_KEY,
   BGM_MELODY_VOLUME_SCALE,
   BGM_VOLUME_SCALE,
   BackgroundMusicView,
   gameSceneMix,
-  roomHasBgm,
   musicSwitchCue,
+  themeAfterRoom,
 } from './BackgroundMusicView.ts'
+
+const ALL_KEYS = [BGM_KEY, BGM_MELODY_KEY, ARENA_BGM_KEY, ARENA_BGM_MELODY_KEY]
 
 function fakeSound() {
   return {
@@ -26,7 +31,7 @@ function fakeSound() {
 }
 
 function fakeScene(cached = true) {
-  const sounds: Record<string, ReturnType<typeof fakeSound>> = { [BGM_KEY]: fakeSound(), [BGM_MELODY_KEY]: fakeSound() }
+  const sounds: Record<string, ReturnType<typeof fakeSound>> = Object.fromEntries(ALL_KEYS.map((key) => [key, fakeSound()]))
   const playOrder: string[] = []
   for (const [key, sound] of Object.entries(sounds)) sound.play.mockImplementation(() => { playOrder.push(key) })
   const scene = {
@@ -35,26 +40,36 @@ function fakeScene(cached = true) {
     cache: { audio: { exists: vi.fn(() => cached) } },
     game: { events: { on: vi.fn(), off: vi.fn() } },
   }
-  return { scene: scene as never, raw: scene, full: sounds[BGM_KEY], melody: sounds[BGM_MELODY_KEY], playOrder }
+  return {
+    scene: scene as never,
+    raw: scene,
+    full: sounds[BGM_KEY],
+    melody: sounds[BGM_MELODY_KEY],
+    arenaFull: sounds[ARENA_BGM_KEY],
+    arenaMelody: sounds[ARENA_BGM_MELODY_KEY],
+    playOrder,
+  }
 }
 
 const settings = (muted = false, volume = 1) => ({ isMuted: () => muted, getMasterVolume: () => volume })
 const lastVolume = (sound: ReturnType<typeof fakeSound>) => sound.setVolume.mock.calls.at(-1)?.[0]
 
-describe('roomHasBgm', () => {
-  it('is silent in the arena and plays elsewhere', () => {
-    expect(roomHasBgm(ARENA_IDS.room)).toBe(false)
-    expect(roomHasBgm('tutorial1')).toBe(true)
-    expect(roomHasBgm(null)).toBe(false)
+describe('gameSceneMix', () => {
+  it('plays the full track in every room, the arena included, and the melody under the pause menu', () => {
+    expect(gameSceneMix('tutorial1', false)).toBe('full')
+    expect(gameSceneMix(ARENA_IDS.room, false)).toBe('full')
+    expect(gameSceneMix(null, false)).toBe('silent')
+    expect(gameSceneMix('tutorial1', true)).toBe('melody')
+    expect(gameSceneMix(ARENA_IDS.room, true)).toBe('melody')
   })
 })
 
-describe('gameSceneMix', () => {
-  it('plays the full track in rooms, nothing in the arena and the melody under the pause menu', () => {
-    expect(gameSceneMix('tutorial1', false)).toBe('full')
-    expect(gameSceneMix(ARENA_IDS.room, false)).toBe('silent')
-    expect(gameSceneMix('tutorial1', true)).toBe('melody')
-    expect(gameSceneMix(ARENA_IDS.room, true)).toBe('melody')
+describe('themeAfterRoom', () => {
+  it('turns to the arena theme in the arena and keeps whichever theme plays elsewhere', () => {
+    expect(themeAfterRoom(ARENA_IDS.room, 'main')).toBe('arena')
+    expect(themeAfterRoom('tutorial1', 'main')).toBe('main')
+    expect(themeAfterRoom('tutorial1', 'arena')).toBe('arena')
+    expect(themeAfterRoom(null, 'arena')).toBe('arena')
   })
 })
 
@@ -75,22 +90,20 @@ describe('musicSwitchCue', () => {
 })
 
 describe('BackgroundMusicView', () => {
-  it('preloads both layers only when they are not cached yet', () => {
+  it('preloads every layer of both themes only when they are not cached yet', () => {
     const fresh = fakeScene(false)
     new BackgroundMusicView(settings()).preload(fresh.scene)
-    expect(fresh.raw.load.audio).toHaveBeenCalledWith(BGM_KEY, expect.any(String))
-    expect(fresh.raw.load.audio).toHaveBeenCalledWith(BGM_MELODY_KEY, expect.any(String))
+    for (const key of ALL_KEYS) expect(fresh.raw.load.audio).toHaveBeenCalledWith(key, expect.any(String))
     const cached = fakeScene(true)
     new BackgroundMusicView(settings()).preload(cached.scene)
     expect(cached.raw.load.audio).not.toHaveBeenCalled()
   })
 
-  it('starts both looping layers together, once, the melody looping over the full track length', () => {
+  it('starts the main theme looping layers together, once, the melody looping over the full track length', () => {
     const { scene, raw, full, melody, playOrder } = fakeScene()
     const view = new BackgroundMusicView(settings())
     view.mount(scene)
-    expect(raw.sound.add).toHaveBeenCalledWith(BGM_KEY, expect.objectContaining({ loop: true }))
-    expect(raw.sound.add).toHaveBeenCalledWith(BGM_MELODY_KEY, expect.objectContaining({ loop: true }))
+    for (const key of ALL_KEYS) expect(raw.sound.add).toHaveBeenCalledWith(key, expect.objectContaining({ loop: true }))
     expect(playOrder).toEqual([BGM_KEY, BGM_MELODY_KEY])
     expect(melody.addMarker).toHaveBeenCalledWith(expect.objectContaining({
       start: 0,
@@ -100,8 +113,36 @@ describe('BackgroundMusicView', () => {
     expect(melody.play).toHaveBeenCalledWith(melody.addMarker.mock.calls[0][0].name)
     expect(raw.game.events.on).toHaveBeenCalledWith('step', expect.any(Function))
     view.mount(scene)
-    expect(raw.sound.add).toHaveBeenCalledTimes(2)
+    expect(raw.sound.add).toHaveBeenCalledTimes(ALL_KEYS.length)
     expect(playOrder).toHaveLength(2)
+  })
+
+  it('starts the arena theme from the top in the current mix and silences the main theme', () => {
+    const { scene, full, melody, arenaFull, arenaMelody, playOrder } = fakeScene()
+    const view = new BackgroundMusicView(settings(false, 0.5))
+    view.setMix('full')
+    view.mount(scene)
+    view.setTheme('arena')
+    expect(view.getTheme()).toBe('arena')
+    expect(full.stop).toHaveBeenCalled()
+    expect(melody.stop).toHaveBeenCalled()
+    expect(playOrder).toEqual([BGM_KEY, BGM_MELODY_KEY, ARENA_BGM_KEY, ARENA_BGM_MELODY_KEY])
+    expect(arenaMelody.play).toHaveBeenCalledWith(arenaMelody.addMarker.mock.calls[0][0].name)
+    expect(lastVolume(arenaFull)).toBeCloseTo(0.5 * ARENA_BGM_VOLUME_SCALE)
+    expect(lastVolume(full)).toBe(0)
+    view.setTheme('arena')
+    expect(arenaFull.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('plays the theme chosen before mounting, and restarts the main theme when switched back', () => {
+    const { scene, full, arenaFull, playOrder } = fakeScene()
+    const view = new BackgroundMusicView(settings())
+    view.setTheme('arena')
+    view.mount(scene)
+    expect(playOrder).toEqual([ARENA_BGM_KEY, ARENA_BGM_MELODY_KEY])
+    view.setTheme('main')
+    expect(arenaFull.stop).toHaveBeenCalled()
+    expect(full.play).toHaveBeenCalledTimes(1)
   })
 
   it('does not start until both layers are loaded', () => {

@@ -1,48 +1,68 @@
 import type Phaser from 'phaser'
-import fullTrackUrl from '../../assets/game/audio/technovillain.mp3'
-import melodyTrackUrl from '../../assets/game/audio/technovillain-melody.mp3'
+import mainFullUrl from '../../assets/game/audio/technovillain.mp3'
+import mainMelodyUrl from '../../assets/game/audio/technovillain-melody.mp3'
+import arenaFullUrl from '../../assets/game/audio/fight-theme01.mp3'
+import arenaMelodyUrl from '../../assets/game/audio/fight-theme01-melody.mp3'
 import { ARENA_IDS } from '../content/arena.ts'
 import { gameSoundEngine } from './SoundEngine.ts'
 import type { SoundId } from './soundConstants.ts'
 
-/** Phaser cache key of the full background-music mix, heard during play. */
+/** Phaser cache key of the main theme's full mix, heard during play. */
 export const BGM_KEY = 'bgm-main'
-/** Phaser cache key of the melody-only stem of the same track, heard in menus. */
+/** Phaser cache key of the main theme's melody-only stem, heard in menus. */
 export const BGM_MELODY_KEY = 'bgm-melody'
-/** Full-mix loudness relative to the sound-effect master volume. Tunable. */
+/** Phaser cache key of the arena theme's full mix. */
+export const ARENA_BGM_KEY = 'bgm-arena'
+/** Phaser cache key of the arena theme's melody-only stem. */
+export const ARENA_BGM_MELODY_KEY = 'bgm-arena-melody'
+/** Main full-mix loudness relative to the sound-effect master volume. Tunable. */
 export const BGM_VOLUME_SCALE = 0.35
-/** Melody-stem loudness relative to the sound-effect master volume. Tunable. */
+/** Main melody-stem loudness relative to the sound-effect master volume. Tunable. */
 export const BGM_MELODY_VOLUME_SCALE = 0.35
+/** Arena full-mix loudness relative to the sound-effect master volume; the recording is hotter, so lower. Tunable. */
+export const ARENA_BGM_VOLUME_SCALE = 0.24
+/** Arena melody-stem loudness relative to the sound-effect master volume. Tunable. */
+export const ARENA_BGM_MELODY_VOLUME_SCALE = 0.42
 
 /** Which layers are audible: the full mix (play), the melody alone (menus) or neither. */
 export type MusicMix = 'full' | 'melody' | 'silent'
+/** Which track plays: the main theme, or the arena theme from the arena on until a new game. */
+export type MusicTheme = 'main' | 'arena'
 
 type Layer = 'full' | 'melody'
 type LayerGains = Record<Layer, number>
+type ThemeTable<T> = Record<MusicTheme, Record<Layer, T>>
 
+const THEMES: readonly MusicTheme[] = ['main', 'arena']
 const LAYERS: readonly Layer[] = ['full', 'melody']
 const MELODY_LOOP_MARKER = 'synced-loop'
-const LAYER_KEYS: Record<Layer, string> = { full: BGM_KEY, melody: BGM_MELODY_KEY }
-const LAYER_URLS: Record<Layer, string> = { full: fullTrackUrl, melody: melodyTrackUrl }
-const LAYER_VOLUME_SCALES: Record<Layer, number> = { full: BGM_VOLUME_SCALE, melody: BGM_MELODY_VOLUME_SCALE }
+const LAYER_KEYS: ThemeTable<string> = {
+  main: { full: BGM_KEY, melody: BGM_MELODY_KEY },
+  arena: { full: ARENA_BGM_KEY, melody: ARENA_BGM_MELODY_KEY },
+}
+const LAYER_URLS: ThemeTable<string> = {
+  main: { full: mainFullUrl, melody: mainMelodyUrl },
+  arena: { full: arenaFullUrl, melody: arenaMelodyUrl },
+}
+const LAYER_VOLUME_SCALES: ThemeTable<number> = {
+  main: { full: BGM_VOLUME_SCALE, melody: BGM_MELODY_VOLUME_SCALE },
+  arena: { full: ARENA_BGM_VOLUME_SCALE, melody: ARENA_BGM_MELODY_VOLUME_SCALE },
+}
 const MIX_GAINS: Record<MusicMix, LayerGains> = {
   full: { full: 1, melody: 0 },
   melody: { full: 0, melody: 1 },
   silent: { full: 0, melody: 0 },
 }
 
-/** Rooms that play without background music. */
-const SILENT_ROOM_IDS: ReadonlySet<string> = new Set([ARENA_IDS.room])
-
-/** Whether the background music plays while `roomId` is on screen. */
-export function roomHasBgm(roomId: string | null | undefined): boolean {
-  return roomId != null && !SILENT_ROOM_IDS.has(roomId)
-}
-
-/** The mix the game scene asks for: the melody under the pause menu, else the full track unless the room is silent. */
+/** The mix the game scene asks for: the melody under the pause menu, else the full track while a room is on screen. */
 export function gameSceneMix(roomId: string | null | undefined, pauseMenuOpen: boolean): MusicMix {
   if (pauseMenuOpen) return 'melody'
-  return roomHasBgm(roomId) ? 'full' : 'silent'
+  return roomId != null ? 'full' : 'silent'
+}
+
+/** The theme once `roomId` is (or was saved as) the current room: the arena turns it to `arena`, which then stays. */
+export function themeAfterRoom(roomId: string | null | undefined, current: MusicTheme): MusicTheme {
+  return roomId === ARENA_IDS.room ? 'arena' : current
 }
 
 /**
@@ -66,16 +86,19 @@ interface StepEvents {
 }
 
 type Sound = Phaser.Sound.BaseSound & { setVolume?: (volume: number) => unknown }
+type LayerSounds = Record<Layer, Sound>
 
 /**
- * Game-wide background music: the full track and its melody-only stem loop together from the moment the first scene
- * mounts them, always in step and never paused or restarted. Scenes only choose the mix (`setMix`), which cuts
- * between the layers at once; the game's step event re-applies the sound setting and master volume. It outlives scene
- * changes.
+ * Game-wide background music, in two themes of two layers each: a full track and its melody-only stem, which loop
+ * together, always in step. Only the current theme's pair plays; choosing another theme (`setTheme`) stops the old
+ * pair and starts the new one from its beginning. Within a theme nothing is paused or restarted: scenes only choose
+ * the mix (`setMix`), which cuts between the layers at once. The game's step event re-applies the sound setting and
+ * master volume. It outlives scene changes.
  */
 export class BackgroundMusicView {
-  private sounds: Partial<Record<Layer, Sound>> = {}
+  private sounds: Partial<Record<MusicTheme, LayerSounds>> = {}
   private mix: MusicMix = 'silent'
+  private theme: MusicTheme = 'main'
   private stepEvents: StepEvents | undefined
   private readonly settings: AudioSettings
 
@@ -84,24 +107,28 @@ export class BackgroundMusicView {
   }
 
   preload(scene: Phaser.Scene): void {
-    for (const layer of LAYERS) {
-      if (!scene.cache?.audio?.exists?.(LAYER_KEYS[layer])) scene.load?.audio?.(LAYER_KEYS[layer], LAYER_URLS[layer])
+    for (const theme of THEMES) {
+      for (const layer of LAYERS) {
+        const key = LAYER_KEYS[theme][layer]
+        if (!scene.cache?.audio?.exists?.(key)) scene.load?.audio?.(key, LAYER_URLS[theme][layer])
+      }
     }
   }
 
-  /** Starts both layers in the same tick, silent until a mix is chosen. Does nothing once they are running. */
+  /** Creates every layer and starts the current theme's pair, silent until a mix is chosen. Runs only once. */
   mount(scene: Phaser.Scene): void {
-    if (this.sounds.full) return
+    if (this.sounds.main) return
     const sound = scene.sound
-    if (!sound?.add || !LAYERS.every((layer) => scene.cache?.audio?.exists?.(LAYER_KEYS[layer]))) return
-    const full = sound.add(BGM_KEY, { loop: true, volume: 0 }) as Sound
-    const melody = sound.add(BGM_MELODY_KEY, { loop: true, volume: 0 }) as Sound
-    this.sounds = { full, melody }
-    // The melody loops over exactly the full track's length, so a few samples of decoder padding can never drift it.
-    melody.addMarker?.({ name: MELODY_LOOP_MARKER, start: 0, duration: full.totalDuration, config: { loop: true, volume: 0 } })
-    full.play()
-    melody.play(MELODY_LOOP_MARKER)
-    this.applyVolumes()
+    const keys = THEMES.flatMap((theme) => LAYERS.map((layer) => LAYER_KEYS[theme][layer]))
+    if (!sound?.add || !keys.every((key) => scene.cache?.audio?.exists?.(key))) return
+    for (const theme of THEMES) {
+      const full = sound.add(LAYER_KEYS[theme].full, { loop: true, volume: 0 }) as Sound
+      const melody = sound.add(LAYER_KEYS[theme].melody, { loop: true, volume: 0 }) as Sound
+      // The melody loops over exactly the full track's length, so a few samples of decoder padding can never drift it.
+      melody.addMarker?.({ name: MELODY_LOOP_MARKER, start: 0, duration: full.totalDuration, config: { loop: true, volume: 0 } })
+      this.sounds[theme] = { full, melody }
+    }
+    this.startTheme()
     this.stepEvents = scene.game?.events as StepEvents | undefined
     this.stepEvents?.on('step', this.handleStep)
   }
@@ -116,6 +143,20 @@ export class BackgroundMusicView {
     return this.mix
   }
 
+  /** Cuts to `theme`, its pair starting from the top in the current mix. Does nothing if it already plays. */
+  setTheme(theme: MusicTheme): void {
+    if (theme === this.theme) return
+    const previous = this.sounds[this.theme]
+    previous?.full.stop()
+    previous?.melody.stop()
+    this.theme = theme
+    this.startTheme()
+  }
+
+  getTheme(): MusicTheme {
+    return this.theme
+  }
+
   /** Re-applies the sound setting and master volume, which can change while the music plays. */
   tick(): void {
     this.applyVolumes()
@@ -124,23 +165,38 @@ export class BackgroundMusicView {
   destroy(): void {
     this.stepEvents?.off('step', this.handleStep)
     this.stepEvents = undefined
-    for (const layer of LAYERS) {
-      this.sounds[layer]?.stop()
-      this.sounds[layer]?.destroy()
+    for (const theme of THEMES) {
+      for (const layer of LAYERS) {
+        this.sounds[theme]?.[layer].stop()
+        this.sounds[theme]?.[layer].destroy()
+      }
     }
     this.sounds = {}
     this.mix = 'silent'
+    this.theme = 'main'
   }
 
   private readonly handleStep = (): void => {
     this.tick()
   }
 
+  /** Starts the current theme's two layers in the same tick. */
+  private startTheme(): void {
+    const pair = this.sounds[this.theme]
+    if (!pair) return
+    pair.full.play()
+    pair.melody.play(MELODY_LOOP_MARKER)
+    this.applyVolumes()
+  }
+
   private applyVolumes(): void {
     const master = this.settings.isMuted() ? 0 : this.settings.getMasterVolume()
     const gains = MIX_GAINS[this.mix]
-    for (const layer of LAYERS) {
-      this.sounds[layer]?.setVolume?.(master * LAYER_VOLUME_SCALES[layer] * gains[layer])
+    for (const theme of THEMES) {
+      const themeGain = theme === this.theme ? master : 0
+      for (const layer of LAYERS) {
+        this.sounds[theme]?.[layer].setVolume?.(themeGain * LAYER_VOLUME_SCALES[theme][layer] * gains[layer])
+      }
     }
   }
 }

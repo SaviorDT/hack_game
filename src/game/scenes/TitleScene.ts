@@ -12,7 +12,7 @@ import {
 import { LocalStorageSaveRepository } from '../persistence/LocalStorageSaveRepository.ts'
 import { SAVE_SCHEMA_VERSION } from '../application/GameSession.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
-import { gameMusic } from '../presentation/BackgroundMusicView.ts'
+import { gameMusic, themeAfterRoom } from '../presentation/BackgroundMusicView.ts'
 import { getTutorialFeatureUnlocks, type TutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
 import {
   focusForMode,
@@ -116,7 +116,9 @@ export class TitleScene extends Phaser.Scene {
     this.currentTypingMode = loadCommandTypingMode()
     this.currentSoundEnabled = loadSoundEnabled()
     gameSoundEngine.setMuted(!this.currentSoundEnabled)
-    // The music keeps playing from wherever the game left it; the title hears only its melody.
+    // The music keeps playing from wherever the game left it; the title hears only its melody. A save in the arena
+    // means the arena theme, even on a fresh page load.
+    gameMusic.setTheme(themeAfterRoom(this.loadSavedRoomId(), gameMusic.getTheme()))
     gameMusic.mount(this)
     gameMusic.setMix('melody')
     this.tutorialUnlocks = this.loadTutorialUnlocks()
@@ -273,6 +275,8 @@ export class TitleScene extends Phaser.Scene {
             if (data) {
               this.scene.start('game', data)
             } else {
+              // A game from the beginning (START or NEW GAME) is the only way back to the main theme.
+              gameMusic.setTheme('main')
               this.scene.start('game')
             }
           },
@@ -475,13 +479,16 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private loadTutorialUnlocks(): TutorialFeatureUnlocks {
+    return getTutorialFeatureUnlocks(this.loadSavedRoomId())
+  }
+
+  private loadSavedRoomId(): string | null {
     try {
-      const snapshot = new LocalStorageSaveRepository().load()
-      return getTutorialFeatureUnlocks(snapshot?.worldState?.currentRoomId ?? null)
+      return new LocalStorageSaveRepository().load()?.worldState?.currentRoomId ?? null
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
-      console.warn('Ignoring invalid saved game while loading tutorial unlocks.', error)
-      return getTutorialFeatureUnlocks(null)
+      console.warn('Ignoring invalid saved game while reading its room.', error)
+      return null
     }
   }
 

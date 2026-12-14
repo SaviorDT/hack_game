@@ -13,7 +13,7 @@ import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.t
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
 import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
-import { gameMusic, gameSceneMix, musicSwitchCue } from '../presentation/BackgroundMusicView.ts'
+import { gameMusic, gameSceneMix, musicSwitchCue, themeAfterRoom } from '../presentation/BackgroundMusicView.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
 import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
@@ -431,11 +431,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * The music keeps time across scenes; this scene only picks the mix (melody alone under the pause menu). A cut
-     * to or from the menu melody lands together with its sound effect (pause opened, game started or resumed).
+     * The music keeps time across scenes; this scene only picks the mix (melody alone under the pause menu) and turns
+     * the theme to the arena's once the arena is entered. A cut to or from the menu melody lands together with its
+     * sound effect (pause opened, game started or resumed).
      */
     private syncMusic(): void {
-        const mix = gameSceneMix(this.session.getWorldState().currentRoomId, this.isPaused)
+        const roomId = this.session.getWorldState().currentRoomId
+        gameMusic.setTheme(themeAfterRoom(roomId, gameMusic.getTheme()))
+        const mix = gameSceneMix(roomId, this.isPaused)
         const cue = musicSwitchCue(gameMusic.getMix(), mix)
         gameMusic.setMix(mix)
         if (cue) gameSoundEngine.play(cue)

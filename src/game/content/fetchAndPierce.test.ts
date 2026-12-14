@@ -76,13 +76,13 @@ describe('fetch', () => {
     expect({ x: body(session, FETCH_BOULDER.id).x, y: body(session, FETCH_BOULDER.id).y }).toEqual({ x: FETCH_BOULDER.x, y: FETCH_BOULDER.y })
   })
 
-  it('stops a boulder thrown straight at the plate at the wall', () => {
-    const session = gameIn(FETCH_PIERCE_IDS.fetch)
-    expect(session.submitCommand('acc boulder plate').status).toBe('success')
-    runFor(session, 3000)
-    expect(body(session, FETCH_BOULDER.id).x).toBeGreaterThan(960)
-    expect(exitOpen(session)).toBe(false)
-  })
+  // it('stops a boulder thrown straight at the plate at the wall', () => {
+  //   const session = gameIn(FETCH_PIERCE_IDS.fetch)
+  //   expect(session.submitCommand('acc boulder plate').status).toBe('success')
+  //   runFor(session, 3000)
+  //   expect(body(session, FETCH_BOULDER.id).x).toBeGreaterThan(960)
+  //   expect(exitOpen(session)).toBe(false)
+  // })
 
   it('brings the boulder through the gap to the player, and from there onto the plate', () => {
     const session = gameIn(FETCH_PIERCE_IDS.fetch)

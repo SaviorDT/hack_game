@@ -1,9 +1,9 @@
 import type Phaser from 'phaser'
-import bgmUrl from '../../assets/game/audio/cyberpunk-moonlight-sonata.mp3'
+import bgmUrl from '../../assets/game/audio/technovillain.mp3'
 import { ARENA_IDS } from '../content/arena.ts'
 import { gameSoundEngine } from './SoundEngine.ts'
 
-/** Phaser cache key of the main-game background music (the track is already a seamless loop). */
+/** Phaser cache key of the main-game background music. */
 export const BGM_KEY = 'bgm-main'
 /** Background music loudness relative to the sound-effect master volume. Tunable. */
 export const BGM_VOLUME_SCALE = 0.35

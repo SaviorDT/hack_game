@@ -372,6 +372,7 @@ describe('GameScene key handling', () => {
 
   it('exits command mode when Shift is released if entered by Shift with empty draft', () => {
     const { scene, session, mockInlineCommandInputView, handleKeyDown, handleKeyUp } = setupScene()
+    scene.setCommandTypingMode('hold-shift')
     handleKeyDown({
       key: 'Shift',
       repeat: false,
@@ -392,6 +393,7 @@ describe('GameScene key handling', () => {
 
   it('submits command when Shift is released if entered by Shift with non-empty draft', () => {
     const { scene, session, mockInlineCommandInputView, handleKeyDown, handleKeyUp } = setupScene()
+    scene.setCommandTypingMode('hold-shift')
     handleKeyDown({
       key: 'Shift',
       repeat: false,
@@ -410,8 +412,8 @@ describe('GameScene key handling', () => {
   })
 
   describe('enter-sticky typing mode', () => {
-    it('disables Shift in movement mode', () => {
-      const { scene, session, mockInlineCommandInputView, handleKeyDown } = setupScene()
+    it('opens a sticky prompt with Shift that stays open when Shift is released', () => {
+      const { scene, session, mockInlineCommandInputView, handleKeyDown, handleKeyUp } = setupScene()
       scene.setCommandTypingMode('enter-sticky')
       expect(scene.getCommandTypingMode()).toBe('enter-sticky')
 
@@ -423,9 +425,15 @@ describe('GameScene key handling', () => {
       } as unknown as KeyboardEvent)
 
       expect(preventDefault).toHaveBeenCalled()
-      expect(session.inputMode).toBe('movement')
-      expect(mockInlineCommandInputView.setVisible).not.toHaveBeenCalled()
+      expect(session.inputMode).toBe('command')
+      expect(mockInlineCommandInputView.setVisible).toHaveBeenCalledWith(true)
+      expect((scene as any).enteredByShift).toBe(false)
       expect(result).toBe(false)
+
+      mockInlineCommandInputView.getValue.mockReturnValue('ls')
+      handleKeyUp({ key: 'Shift' } as unknown as KeyboardEvent)
+      expect(session.inputMode).toBe('command')
+      expect(mockInlineCommandInputView.submit).not.toHaveBeenCalled()
     })
 
     it('enters command mode when Enter is pressed in movement mode', () => {

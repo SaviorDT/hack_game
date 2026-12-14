@@ -4,6 +4,7 @@ import {
   COMMAND_TYPING_MODES,
   enterOpensCommandInput,
   shiftOpensCommandInput,
+  shiftReleaseClosesCommandInput,
   DEFAULT_COMMAND_TYPING_MODE,
   DEFAULT_SOUND_ENABLED,
   SOUND_ENABLED_KEY,
@@ -37,7 +38,7 @@ describe('gameSettings', () => {
   it('returns default mode when storage is empty', () => {
     const storage = createMockStorage()
     expect(loadCommandTypingMode(storage)).toBe(DEFAULT_COMMAND_TYPING_MODE)
-    expect(DEFAULT_COMMAND_TYPING_MODE).toBe('hybrid')
+    expect(DEFAULT_COMMAND_TYPING_MODE).toBe('enter-sticky')
   })
 
   it('loads valid stored modes', () => {
@@ -107,7 +108,11 @@ describe('gameSettings', () => {
     expect(COMMAND_TYPING_MODES.map((m) => [shiftOpensCommandInput(m), enterOpensCommandInput(m)])).toEqual([
       [true, false],
       [true, true],
-      [false, true],
+      [true, true],
     ])
+  })
+
+  it('closes a Shift-opened Command Input on Shift release except in Sticky mode', () => {
+    expect(COMMAND_TYPING_MODES.map(shiftReleaseClosesCommandInput)).toEqual([true, true, false])
   })
 })

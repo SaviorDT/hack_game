@@ -308,7 +308,7 @@ describe('PhaserGameHud', () => {
     ['hold-shift', true, '<Hold SHIFT> open command', '<Release SHIFT> execute command'],
     ['hybrid', true, '<Hold SHIFT / Press ENTER> open command', '<Release SHIFT> execute command'],
     ['hybrid', false, '<Hold SHIFT / Press ENTER> open command', '<Press ENTER> execute command'],
-    ['enter-sticky', false, '<Press ENTER> open command', '<Press ENTER> execute command'],
+    ['enter-sticky', false, '<Press SHIFT / ENTER> open command', '<Press ENTER> execute command'],
   ] as const)(
     'progresses tutorial2 for %s mode after open, exact command, and submit',
     (typingMode: CommandTypingMode, openedByShift: boolean, openPrompt: string, executePrompt: string) => {

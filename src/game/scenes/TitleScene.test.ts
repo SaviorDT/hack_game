@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { COMMAND_TYPING_MODE_KEY } from '../application/gameSettings.ts'
 
 const titleStorage = (() => {
   const values = new Map<string, string>()
@@ -284,7 +285,7 @@ describe('TitleScene', () => {
   })
 
   it('swaps to settings screen when SETTING is confirmed, allows in-place toggle switch, and exits on RETURN', () => {
-    titleStorage.setItem('hack-game.command-typing-mode', 'hold-shift')
+    titleStorage.setItem(COMMAND_TYPING_MODE_KEY, 'hold-shift')
     const { scene, handleKeyDown } = setupScene()
     expect(scene.isInSettings()).toBe(false)
     expect(scene.getCurrentTypingMode()).toBe('hold-shift')

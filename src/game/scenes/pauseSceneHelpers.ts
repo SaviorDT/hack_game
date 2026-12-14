@@ -286,12 +286,12 @@ export function buildSubscreenChrome(
 }
 
 const HOLD_SHIFT_HELP = [
-  '  HOLD SHIFT           Open command prompt beneath hacker (slows time to 0.25x)',
+  '  HOLD SHIFT           Open command prompt beneath hacker',
   '  RELEASE SHIFT        Execute typed command (empty input cancels & closes)',
 ]
 const ENTER_STICKY_HELP = [
-  '  ENTER                Open command prompt (slows time to 0.25x)',
-  '  ENTER on empty bar   Close command prompt without executing',
+  '  SHIFT / ENTER        Open command prompt',
+  '  ENTER                Execute typed command',
 ]
 const HYPER_SHIFT_HELP = [
   '  HOLD SHIFT / ENTER   Open command prompt',
@@ -321,7 +321,7 @@ export function getHelpLines(
       ...COMMAND_LINE_HELP[mode],
       '',
       '-- VIRTUAL COMMANDS --',
-      '  acc <src> <target>   Throw object towards target',
+      '  acc <src> <target>   ACCelerate object towards target',
       '',
       '-- TYPEING TIPS --',
       '  TAB                  Auto-complete command name or object label',
@@ -397,7 +397,7 @@ const MODE_LABELS: Record<CommandTypingMode, string> = {
 const MODE_DESCRIPTIONS: Record<CommandTypingMode, string> = {
   'hold-shift': 'Hold Shift to type commands; release Shift to submit or cancel.',
   hybrid: 'Hold Shift (release submits) or press Enter (Enter submits) to type commands.',
-  'enter-sticky': 'Press Enter to open/submit; Enter on empty bar closes; Shift disabled.',
+  'enter-sticky': 'Press Shift or Enter to open; Enter submits; Enter on empty bar closes.',
 }
 
 /** Left edge of each mode label; widths differ, so positions are fixed per slot. */

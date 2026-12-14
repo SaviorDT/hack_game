@@ -3,8 +3,13 @@ export type CommandTypingMode = 'hold-shift' | 'hybrid' | 'enter-sticky'
 /** Display / cycling order of the Command Typing Mode choices. */
 export const COMMAND_TYPING_MODES: readonly CommandTypingMode[] = ['hold-shift', 'hybrid', 'enter-sticky']
 
-/** Whether holding Shift opens the Command Input (and releasing it closes it). */
-export function shiftOpensCommandInput(mode: CommandTypingMode): boolean {
+/** Whether pressing Shift opens the Command Input from Movement Mode (every mode; Sticky keeps it open). */
+export function shiftOpensCommandInput(_mode: CommandTypingMode): boolean {
+  return true
+}
+
+/** Whether releasing Shift submits (or cancels) a Shift-opened Command Input; Sticky waits for Enter instead. */
+export function shiftReleaseClosesCommandInput(mode: CommandTypingMode): boolean {
   return mode !== 'enter-sticky'
 }
 
@@ -13,8 +18,9 @@ export function enterOpensCommandInput(mode: CommandTypingMode): boolean {
   return mode !== 'hold-shift'
 }
 
-export const COMMAND_TYPING_MODE_KEY = 'hack-game.command-typing-mode'
-export const DEFAULT_COMMAND_TYPING_MODE: CommandTypingMode = 'hybrid'
+/** Versioned so choices saved before Enter + Sticky became the default (while Settings is hidden) are dropped. */
+export const COMMAND_TYPING_MODE_KEY = 'hack-game.command-typing-mode.v2'
+export const DEFAULT_COMMAND_TYPING_MODE: CommandTypingMode = 'enter-sticky'
 
 export const SOUND_ENABLED_KEY = 'hack-game.sound-enabled'
 export const DEFAULT_SOUND_ENABLED = true

@@ -219,7 +219,7 @@ function getCommandEntryHint(mode: CommandTypingMode): string {
     case 'hybrid':
       return '<Hold SHIFT / Press ENTER> open command'
     case 'enter-sticky':
-      return '<Press ENTER> open command'
+      return '<Press SHIFT / ENTER> open command'
   }
 }
 

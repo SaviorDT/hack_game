@@ -42,6 +42,7 @@ import {
     enterOpensCommandInput,
     loadCommandTypingMode,
     shiftOpensCommandInput,
+    shiftReleaseClosesCommandInput,
     type CommandTypingMode,
   DEFAULT_COMMAND_TYPING_MODE,
 } from '../application/gameSettings.ts'
@@ -730,7 +731,7 @@ export class GameScene extends Phaser.Scene {
         this.roomView.cancelExecutePose()
         this.glitchView.setMode('command')
         this.inlineCommandInputView?.setVisible(true)
-        this.enteredByShift = byShift
+        this.enteredByShift = byShift && shiftReleaseClosesCommandInput(this.commandTypingMode)
     }
 
     private readonly handleKeyUp = (event: KeyboardEvent): void => {

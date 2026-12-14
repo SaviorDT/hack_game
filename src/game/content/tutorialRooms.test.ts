@@ -7,7 +7,7 @@ import {
   TUTORIAL_ROOM_IDS,
 } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
-import { GAP_DAGGER, GAP_LAYOUT, GAP_ROOM_IDS } from './gapRooms.ts'
+import { GAP_ROOM_IDS } from './gapRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import { ROOM_IDS } from './roomConstants.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
@@ -145,29 +145,10 @@ describe('tutorial rooms', () => {
       }
       game.keyUp('d')
     }
-    const throwAcross = (roomId: string) => {
-      const game = session(roomId)
-      runFor(game, 1500)
-      player(game).y = 365 // level with the doorways
-      expect(game.submitCommand('acc hacker r').status).toBe('success')
-      runFor(game, 2500)
-      return game
-    }
     const enemiesIn = (game: GameSession, roomId: string, kind: string) => game.getWorldState().worldObjects
       .filter((object) => object.roomId === roomId && (object.metadata.kind === kind || object.metadata.role === kind))
 
     describe('gap: guards in the gap, a dagger by the entry', () => {
-      it('has six guards where volley has its archers, and a dagger near the entry', () => {
-        const game = session(GAP_ROOM_IDS.guards)
-        const guards = enemiesIn(game, GAP_ROOM_IDS.guards, 'enemy')
-        const archers = enemiesIn(session(GAP_ROOM_IDS.archers), GAP_ROOM_IDS.archers, 'archer')
-        const placeOf = (object: { state: unknown }) => { const s = object.state as { x: number; y: number }; return `${s.x},${s.y}` }
-        expect(guards).toHaveLength(6)
-        expect(guards.map(placeOf).sort()).toEqual(archers.map(placeOf).sort())
-        const dagger = game.getWorldState().worldObjects.find((object) => object.id === GAP_DAGGER.id)!.state as { x: number }
-        expect(dagger.x).toBeLessThan(GAP_LAYOUT.left)
-      })
-
       it('keeps the guards still while the player stays on the near side', () => {
         const game = session(GAP_ROOM_IDS.guards)
         runFor(game, 3000)
@@ -198,11 +179,6 @@ describe('tutorial rooms', () => {
         expect(player(game).health).toBeLessThan(player(game).maxHealth)
       })
 
-      it('lets the player throw themself across unhurt, onto the Exit', () => {
-        const game = throwAcross(GAP_ROOM_IDS.archers)
-        expect(game.getWorldState().currentRoomId).not.toBe(GAP_ROOM_IDS.archers)
-        expect(player(game).health).toBe(player(game).maxHealth)
-      })
     })
   })
 

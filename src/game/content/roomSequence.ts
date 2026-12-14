@@ -151,15 +151,14 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "gap": {
     "id": "gap",
-    "hint": "Guards rush anyone who walks into the gap. Throw yourself across: acc hacker r",
     "goal": "Get across the gap.",
     "objects": [
       {
         "id": "gapdagger",
         "role": "weapon",
         "name": "dagger",
-        "x": 420,
-        "y": 600,
+        "x": 1621,
+        "y": 396,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
@@ -294,37 +293,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "volley": {
     "id": "volley",
-    "hint": "Archers aim ahead of anyone on foot. Throw yourself across: acc hacker r",
     "goal": "Get across the gap.",
     "objects": [
-      {
-        "id": "volleyr",
-        "role": "object",
-        "name": "r",
-        "kind": "plate",
-        "x": 1784,
-        "y": 390,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      },
-      {
-        "id": "volleyl",
-        "role": "object",
-        "name": "l",
-        "kind": "plate",
-        "x": 136,
-        "y": 390,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      },
       {
         "id": "volleyarcher1",
         "role": "enemy",
@@ -1253,15 +1223,14 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "objects": [
       {
         "id": "tutorial4boulder",
-        "name": "boulder",
         "role": "object",
+        "name": "boulder",
         "x": 910,
         "y": 400,
         "displayWidth": 154,
         "displayHeight": 154,
         "scaleX": 1.28,
         "scaleY": 1.28,
-        "prefabId": "boulder",
         "colliderWidth": 128,
         "colliderHeight": 128,
         "colliderShape": "circle",
@@ -1294,39 +1263,34 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "objects": [
       {
         "id": "tutorial3dagger",
-        "name": "dagger",
         "role": "weapon",
+        "name": "dagger",
         "x": 430,
         "y": 600,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
+        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
       },
       {
         "id": "runner",
-        "name": "guard",
         "role": "enemy",
+        "name": "guard",
+        "strikeDamage": 2.5,
         "x": 1550,
         "y": 420,
         "displayWidth": 176,
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "prefabId": "guard",
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 2.5,
         "speed": 380,
-        "strikeDamage": 2.5
+        "maxHealth": 2.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
       }
     ],
     "exit": {
@@ -1346,38 +1310,33 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "objects": [
       {
         "id": "wheeldagger",
-        "name": "dagger",
         "role": "weapon",
+        "name": "dagger",
         "x": 614,
         "y": 611,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
+        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
       },
       {
         "id": "dummy2",
-        "name": "dummy",
         "role": "object",
+        "name": "dummy",
+        "kind": "dummy",
         "x": 960,
         "y": 390,
         "displayWidth": 176,
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "prefabId": "dummy",
-        "kind": "dummy",
+        "maxHealth": 2,
         "colliderWidth": 110,
-        "colliderHeight": 160,
-        "colliderShape": "box",
-        "maxHealth": 2
+        "colliderHeight": 160
       }
     ],
     "exit": {

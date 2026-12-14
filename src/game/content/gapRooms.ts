@@ -44,9 +44,6 @@ export const GAP_DAGGER = { id: `${GAP_ROOM_IDS.guards}dagger`, x: 420, y: 600 }
 const gapPlates = (roomId: string) =>
   ARENA_PLATES.filter(({ name }) => name === 'l' || name === 'r').map(({ name, x, y }) => plate(`${roomId}${name}`, x, y, name))
 
-export const GAP_HINT = 'Guards rush anyone who walks into the gap. Throw yourself across: acc hacker r'
-export const VOLLEY_HINT = 'Archers aim ahead of anyone on foot. Throw yourself across: acc hacker r'
-
 function gapWall(left: number): ReturnType<typeof wallFromEdges>[] {
   const right = left + GAP_LAYOUT.wallWidth
   return [wallFromEdges(left, 80, right, GAP_LAYOUT.doorTop), wallFromEdges(left, GAP_LAYOUT.doorBottom, right, 700)]
@@ -61,7 +58,6 @@ const GAP_WALLS = [...gapWall(GAP_LAYOUT.left), ...gapWall(GAP_LAYOUT.right - GA
  */
 export const GAP_DEFINITION: RoomDefinition = {
   id: GAP_ROOM_IDS.guards,
-  hint: GAP_HINT,
   goal: 'Get across the gap.',
   walls: GAP_WALLS,
   objects: [
@@ -78,7 +74,6 @@ export const GAP_DEFINITION: RoomDefinition = {
  */
 export const VOLLEY_DEFINITION: RoomDefinition = {
   id: GAP_ROOM_IDS.archers,
-  hint: VOLLEY_HINT,
   goal: 'Get across the gap.',
   walls: GAP_WALLS,
   objects: [

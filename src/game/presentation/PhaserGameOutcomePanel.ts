@@ -51,14 +51,14 @@ export class PhaserGameOutcomePanel {
     this.gameOverPanel = this.createPanel(
       scene,
       'G A M E   O V E R',
-      'The guard caught you before you reached the exit.',
+      'Process terminated. Connection lost.',
       100,
     )
     this.createMenuButtons(scene)
     this.congratulationsPanel = this.createPanel(
       scene,
       'CONGRATULATIONS',
-      'The dummy is defeated. You reached end.',
+      'System breached. You escaped the facility.',
     )
   }
 

@@ -193,7 +193,7 @@ describe('InlineCommandInputView', () => {
     expect(onSubmit).toHaveBeenCalledWith('ls')
   })
 
-  it('preserves browser typed characters while pressing shift', () => {
+  it('converts typed characters while pressing shift to lower case and digits', () => {
     const { view, dispatchKeydown, onSubmit } = setupView()
     const keyGate = vi.fn(() => true)
     view.setKeyGate(keyGate)
@@ -209,9 +209,9 @@ describe('InlineCommandInputView', () => {
     dispatchKeydown({ key: 'M', shiftKey: true })
     dispatchKeydown({ key: '@', code: 'Digit2', shiftKey: true })
 
-    expect(view.getValue()).toBe('mv room@')
+    expect(view.getValue()).toBe('mv room2')
     view.submit()
-    expect(onSubmit).toHaveBeenCalledWith('mv room@')
+    expect(onSubmit).toHaveBeenCalledWith('mv room2')
   })
 
   it('normalizes shifted number row symbols and physical digit codes', () => {

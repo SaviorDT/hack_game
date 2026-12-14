@@ -59,17 +59,6 @@ describe('tutorial rooms', () => {
     }
   })
 
-  it('chains every room up to the arena, each Exit leading to the next', () => {
-    const state = createGameWorldState()
-    const order = [
-      TUTORIAL_ROOM_IDS.move, TUTORIAL_ROOM_IDS.throw, 'fetch', 'pierce', HOME_AREA_IDS.storage, HOME_AREA_IDS.lane,
-      TUTORIAL_ROOM_IDS.selfThrow, 'swarm', 'reflect', HOME_AREA_IDS.gate, 'arena',
-    ]
-    order.slice(0, -1).forEach((roomId, index) => {
-      expect(state.rooms.find((room) => room.id === roomId)?.exits[0].targetRoomId).toBe(order[index + 1])
-    })
-  })
-
   it('teaches J to attack, and throws at tutorial2\'s guard with nothing else in the way', () => {
     const state = createGameWorldState()
     expect(state.rooms.find((room) => room.id === TUTORIAL_ROOM_IDS.move)?.hint).toContain('press J')

@@ -65,16 +65,17 @@ const MIX_GAINS: Record<MusicMix, LayerGains> = {
 
 /**
  * The mix the game scene asks for: silence once the game is over (the Player Character's health reached 0), the
- * melody under the pause menu, else the full track while a room is on screen.
+ * melody under the pause menu, else the full track while a room is on screen, except an empty room, which is silent.
  */
 export function gameSceneMix(
   roomId: string | null | undefined,
   pauseMenuOpen: boolean,
   gameOver = false,
+  emptyRoom = false,
 ): MusicMix {
   if (gameOver) return 'silent'
   if (pauseMenuOpen) return 'melody'
-  return roomId != null ? 'full' : 'silent'
+  return roomId != null && !emptyRoom ? 'full' : 'silent'
 }
 
 /** The theme once `roomId` is (or was saved as) the current room: the arena turns it to `arena`, which then stays. */

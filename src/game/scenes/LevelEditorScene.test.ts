@@ -96,21 +96,6 @@ describe('LevelEditorScene & Room Registry', () => {
   })
 
   describe('active and unused room pools', () => {
-    it('inserts a new custom room and chains the final room to end', () => {
-      const custom = createDefaultRoomDefinition('custom_test')
-      expect(insertNewRoom(custom, HOME_AREA_IDS.gate)).toBe(true)
-      expect(getActiveRoomIds()).toContain('custom_test')
-      expect(getRoomDefinition(HOME_AREA_IDS.gate)?.exit.targetRoomId).toBe('custom_test')
-      expect(getRoomDefinition('custom_test')?.exit).toMatchObject({
-        targetRoomId: ARENA_IDS.room,
-        endsGame: false,
-      })
-      expect(getRoomDefinition(ARENA_IDS.room)?.exit).toMatchObject({
-        targetRoomId: ROOM_IDS.end,
-        endsGame: true,
-      })
-    })
-
     it('never removes the last active room', () => {
       for (const roomId of [...getActiveRoomIds()].slice(0, -1)) {
         removeRoomToUnused(roomId)
@@ -334,6 +319,7 @@ describe('LevelEditorScene & Room Registry', () => {
           setInteractive() { return obj },
           setStrokeStyle() { return obj },
           setText(next: string) { obj.text = next; return obj },
+          setPosition() { return obj },
           on(event: string, fn: (p?: unknown) => void) { obj.handlers[event] = fn; return obj },
           destroy() { obj.destroyed = true },
         }

@@ -60,7 +60,8 @@ function hydrateRoomContentSnapshot(): void {
       id: roomId,
       ...(snapshot.hint ? { hint: snapshot.hint } : {}),
       goal: snapshot.goal,
-      objects: [...snapshot.objects],
+      // The Player Character is added by the game, so a saved copy here would make a second one.
+      objects: snapshot.objects.filter((object) => object.role !== 'player' && object.id !== 'player'),
       ...(snapshot.walls ? { walls: snapshot.walls } : {}),
       exit: snapshot.exit,
     })

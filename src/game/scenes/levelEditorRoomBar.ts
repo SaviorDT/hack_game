@@ -20,6 +20,10 @@ import {
   getRoomContentSnapshot,
 } from '../content/roomRegistry.ts'
 import { generateRoomSequenceSource } from '../content/roomSequenceSerializer.ts'
+import { ROOM_LAYOUT } from '../content/roomConstants.ts'
+
+/** Both rows sit between the editor title (y = 16) and the room view (y = 80). */
+const ROW_Y = [38, 59] as const
 
 export interface LevelEditorRoomBarScene {
   add: Phaser.GameObjects.GameObjectFactory
@@ -35,6 +39,7 @@ export class LevelEditorRoomBar {
   private readonly scene: LevelEditorRoomBarScene
   private objects: Phaser.GameObjects.GameObject[] = []
   private modalObjects: Phaser.GameObjects.GameObject[] = []
+  private cursor: { x: number; row: 0 | 1 } = { x: ROOM_LAYOUT.left, row: 0 }
 
   constructor(scene: LevelEditorRoomBarScene) {
     this.scene = scene
@@ -42,78 +47,76 @@ export class LevelEditorRoomBar {
 
   public build(): void {
     this.destroy()
-    let x = 96
-    this.objects.push(this.text(x, 47, 'ROOM:', ACCENT_COLOR, 12))
-    x += 65
-    this.objects.push(this.button(x, '◄', '#37474f', '#d6d6d6', () => this.scene.selectPreviousRoom()))
-    x += 42
+    this.cursor = { x: ROOM_LAYOUT.left, row: 0 }
+    this.buildActiveGroup()
+    this.startSecondRow()
+    this.buildUnusedGroup()
+    this.place(this.button('SAVE SEQUENCE', '#2e7d32', TEXT_COLOR, () => void this.saveSequence(), 10), 12)
+    this.place(this.button('PREFABS', '#00838f', '#d6d6d6', () => this.scene.enterPrefabMode(), 10))
+  }
+
+  private buildActiveGroup(): void {
+    this.place(this.text('ROOM:', ACCENT_COLOR, 12), 5)
+    this.place(this.button('◄', '#37474f', '#d6d6d6', () => this.scene.selectPreviousRoom()))
 
     for (const roomId of getActiveRoomIds()) {
       const selected = roomId === this.scene.getCurrentRoomId()
-      const pill = this.button(
-        x,
+      this.place(this.button(
         roomId,
         selected ? '#0288d1' : '#263238',
         selected ? '#ffffff' : '#90a4ae',
         () => this.scene.selectRoom(roomId),
         10,
-      )
-      if (pill instanceof Object && 'width' in pill) x += pill.width + 6
-      this.objects.push(pill)
+      ))
     }
 
-    this.objects.push(this.button(x, '►', '#37474f', '#d6d6d6', () => this.scene.selectNextRoom()))
-    x += 42
-    this.objects.push(this.button(x, '+ INSERT', '#00695c', TEXT_COLOR, () => this.openInsertModal()))
-    x += 118
+    this.place(this.button('►', '#37474f', '#d6d6d6', () => this.scene.selectNextRoom()), 14)
+    this.place(this.button('+ INSERT', '#00695c', TEXT_COLOR, () => this.openInsertModal()), 14)
+    this.buildMembershipButton()
+  }
 
-    if (isActiveRoom(this.scene.getCurrentRoomId())) {
-      this.objects.push(this.button(
-        x,
-        '- REMOVE',
-        getActiveRoomIds().length <= 1 ? '#37474f' : '#b71c1c',
-        getActiveRoomIds().length <= 1 ? DIM_COLOR : TEXT_COLOR,
-        () => this.removeCurrent(),
-        10,
-      ))
-      x += 118
-    } else {
-      this.objects.push(this.button(
-        x,
-        '+ INSERT TO GAME',
-        '#2e7d32',
-        TEXT_COLOR,
-        () => this.insertCurrent(),
-        10,
-      ))
-      x += 188
+  private buildMembershipButton(): void {
+    if (!isActiveRoom(this.scene.getCurrentRoomId())) {
+      this.place(this.button('+ INSERT TO GAME', '#2e7d32', TEXT_COLOR, () => this.insertCurrent(), 10), 14)
+      return
     }
+    const last = getActiveRoomIds().length <= 1
+    this.place(this.button(
+      '- REMOVE',
+      last ? '#37474f' : '#b71c1c',
+      last ? DIM_COLOR : TEXT_COLOR,
+      () => this.removeCurrent(),
+      10,
+    ), 14)
+  }
 
-    this.objects.push(this.text(x, 47, 'UNUSED:', ACCENT_COLOR, 12))
-    x += 78
+  private buildUnusedGroup(): void {
+    this.place(this.text('UNUSED:', ACCENT_COLOR, 12))
     const unused = getUnusedRoomIds()
-    if (unused.length === 0) {
-      this.objects.push(this.text(x, 47, '(none)', DIM_COLOR, 10))
-      x += 74
-    } else {
-      for (const roomId of unused) {
-        const selected = roomId === this.scene.getCurrentRoomId()
-        const pill = this.button(
-          x,
-          roomId,
-          selected ? '#e65100' : '#37474f',
-          selected ? '#ffffff' : '#ffb74d',
-          () => this.scene.selectRoom(roomId),
-          10,
-        )
-        if ('width' in pill) x += pill.width + 6
-        this.objects.push(pill)
-      }
-    }
+    if (unused.length === 0) this.place(this.text('(none)', DIM_COLOR, 10))
 
-    this.objects.push(this.button(x + 12, 'SAVE SEQUENCE', '#2e7d32', TEXT_COLOR, () => void this.saveSequence(), 10))
-    x += 150
-    this.objects.push(this.button(x + 12, 'PREFABS', '#00838f', '#d6d6d6', () => this.scene.enterPrefabMode(), 10))
+    for (const roomId of unused) {
+      const selected = roomId === this.scene.getCurrentRoomId()
+      this.place(this.button(
+        roomId,
+        selected ? '#e65100' : '#37474f',
+        selected ? '#ffffff' : '#ffb74d',
+        () => this.scene.selectRoom(roomId),
+        10,
+      ))
+    }
+  }
+
+  /** Positions an object at the cursor, wrapping to the second row past the room's right edge. */
+  private place(object: Phaser.GameObjects.Text, gap = 6): void {
+    if (this.cursor.x + object.width > ROOM_LAYOUT.right) this.startSecondRow()
+    object.setPosition(this.cursor.x, ROW_Y[this.cursor.row])
+    this.cursor.x += object.width + gap
+    this.objects.push(object)
+  }
+
+  private startSecondRow(): void {
+    if (this.cursor.row === 0) this.cursor = { x: ROOM_LAYOUT.left, row: 1 }
   }
 
   public refresh(): void {
@@ -219,8 +222,7 @@ export class LevelEditorRoomBar {
   }
 
   private showSaveStatus(label: string, background: string): void {
-    const status = this.button(1700, label, background, TEXT_COLOR, () => undefined, 10)
-    this.objects.push(status)
+    this.place(this.button(label, background, TEXT_COLOR, () => undefined, 10))
   }
 
   private openPositionModal(
@@ -298,13 +300,11 @@ export class LevelEditorRoomBar {
   }
 
   private text(
-    x: number,
-    y: number,
     label: string,
     color: string,
     size: number,
   ): Phaser.GameObjects.Text {
-    return this.scene.add.text(x, y, label, {
+    return this.scene.add.text(0, 0, label, {
       fontFamily: FONT_FAMILY,
       fontSize: size,
       color,
@@ -312,14 +312,13 @@ export class LevelEditorRoomBar {
   }
 
   private button(
-    x: number,
     label: string,
     background: string,
     color: string,
     onClick: () => void,
     size = 12,
   ): Phaser.GameObjects.Text {
-    const object = this.scene.add.text(x, 44, label, {
+    const object = this.scene.add.text(0, 0, label, {
       fontFamily: FONT_FAMILY,
       fontSize: size,
       color,

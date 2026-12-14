@@ -14,6 +14,7 @@ import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
 import { EMPTY_ACC_PREVIEW, accFeedbackStage, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import { musicDegradeHz } from '../presentation/MusicDegrade.ts'
+import { isCurrentRoomEmpty } from '../domain/emptyRoom.ts'
 import { gameMusic, gameSceneMix, musicSwitchCue, themeAfterRoom } from '../presentation/BackgroundMusicView.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
@@ -440,13 +441,14 @@ export class GameScene extends Phaser.Scene {
 
     /**
      * The music keeps time across scenes; this scene only picks the mix (silent once the game is over, melody alone
-     * under the pause menu) and turns the theme to the arena's once the arena is entered. A cut to or from the menu
+     * under the pause menu, silent in an empty room) and turns the theme to the arena's once the arena is entered. A cut to or from the menu
      * melody lands together with its sound effect (pause opened, game started or resumed).
      */
     private syncMusic(): void {
         const { currentRoomId: roomId, outcome } = this.session.getWorldState()
         gameMusic.setTheme(themeAfterRoom(roomId, gameMusic.getTheme()))
-        const mix = gameSceneMix(roomId, this.isPaused, outcome === 'game-over')
+        const emptyRoom = isCurrentRoomEmpty(this.session.getWorldState())
+        const mix = gameSceneMix(roomId, this.isPaused, outcome === 'game-over', emptyRoom)
         const cue = musicSwitchCue(gameMusic.getMix(), mix)
         gameMusic.setMix(mix)
         // The pause menu's melody (and the game-over silence) is never degraded; `update` crushes it again on return.

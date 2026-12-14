@@ -38,6 +38,7 @@ import {
   DAGGER_TEXTURE_KEY,
   BOULDER_TEXTURE_KEY,
 } from '../presentation/PhaserRoomView.ts'
+import { DUMMY_TEXTURE_KEY } from '../presentation/enemyLook.ts'
 import { getWeaponAttackDurationMs } from '../content/weaponConstants.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import {
@@ -79,7 +80,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   arrow: 'arrow',
   crate: 'crate',
   plate: 'plate',
-  dummy: GUARD_TEXTURE_KEY,
+  dummy: DUMMY_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
   spear: 'spear',
 }

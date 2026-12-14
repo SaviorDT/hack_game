@@ -50,6 +50,8 @@ import playerImageUrl from '../../assets/game/characters/player/idle-retro.png'
 import daggerImageUrl from '../../assets/game/items/weapons/dagger-horizontal.png'
 import spearImageUrl from '../../assets/game/items/weapons/spear-horizontal.png'
 import boulderImageUrl from '../../assets/game/objects/boulder-retro.png'
+import dummyImageUrl from '../../assets/game/objects/dummy.png'
+import { DUMMY_TEXTURE_KEY, ONE_HIT_GUARD_TINT, isOneHitGuard, isPassiveGuard, looksLikeDummy } from './enemyLook.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import type { InputMode } from '../application/InputModeController.ts'
@@ -123,6 +125,7 @@ export const WORLD_OBJECT_TEXTURE_URLS = {
   [DAGGER_TEXTURE_KEY]: daggerImageUrl,
   spear: spearImageUrl,
   [BOULDER_TEXTURE_KEY]: boulderImageUrl,
+  [DUMMY_TEXTURE_KEY]: dummyImageUrl,
   archer: archerImageUrl,
   'archer-pre-attack': archerPreAttack,
   arrow: arrowImageUrl,
@@ -137,7 +140,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   arrow: 'arrow',
   crate: 'crate',
   plate: 'plate',
-  dummy: GUARD_TEXTURE_KEY,
+  dummy: DUMMY_TEXTURE_KEY,
   boss: GUARD_TEXTURE_KEY,
   blade: DAGGER_TEXTURE_KEY,
   spear: 'spear',
@@ -418,6 +421,8 @@ export class PhaserRoomView {
         spriteExt.setTint?.(DAMAGE_TINT)
       } else if (kind === 'boss') {
         spriteExt.setTint?.(BOSS_TINT)
+      } else if (isOneHitGuard(worldObject, state)) {
+        spriteExt.setTint?.(ONE_HIT_GUARD_TINT)
       } else {
         spriteExt.clearTint?.()
       }
@@ -426,7 +431,7 @@ export class PhaserRoomView {
       }
       if (kind === 'archer') {
         this.setTexturePreservingSize(sprite, !isDyingEnemy && objectState.preAttacking === true ? 'archer-pre-attack' : 'archer')
-      } else if (((role === 'player' || role === 'guard') && kind === undefined) || kind === 'boss') {
+      } else if (((role === 'player' || role === 'guard') && kind === undefined && !isPassiveGuard(worldObject)) || kind === 'boss') {
         const previous = this.lastPositionById.get(worldObject.id)
         const moving = !isDefeatedPlayer && !isDyingEnemy && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
         const step = moving ? [0, 1, 0, 2][Math.floor(state.simulationTick / 7) % 4] : 0
@@ -728,6 +733,9 @@ export class PhaserRoomView {
   }
 
   private textureKeyFor(worldObject: WorldObject): string | undefined {
+    if (looksLikeDummy(worldObject)) {
+      return DUMMY_TEXTURE_KEY
+    }
     const kind = worldObject.metadata.kind
     if (typeof kind === 'string' && KIND_TEXTURES[kind]) {
       return KIND_TEXTURES[kind]

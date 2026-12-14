@@ -1,5 +1,6 @@
 import { DAMAGE_KNOCKBACK_DISTANCE, DAMAGE_KNOCKBACK_DURATION_MS } from '../domain/Damage.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
+import { looksLikeDummy } from './enemyLook.ts'
 
 /** Adjustable particle settings for defeated enemy shatter bursts. */
 export const ENEMY_DEATH_PARTICLE_CONFIG = {
@@ -97,7 +98,7 @@ export function resolveEnemyDeathProfile(worldObject: WorldObject): EnemyDeathPr
       shatterShake: DEATH_CAMERA_SHAKE_CONFIG.bossShatter,
     }
   }
-  const paletteKey = kind === 'archer' ? 'archer' : kind === 'dummy' ? 'dummy' : 'guard'
+  const paletteKey = kind === 'archer' ? 'archer' : looksLikeDummy(worldObject) ? 'dummy' : 'guard'
   return {
     knockbackMs: ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs,
     knockbackDistance: ENEMY_DEATH_TIMING_CONFIG.standardKnockbackDistance,

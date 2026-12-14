@@ -654,6 +654,11 @@ export class GameScene extends Phaser.Scene {
         return typeable
     }
 
+    /** While true, letter keys belong to the command input rather than to hotkeys. */
+    public isTypingCommand(): boolean {
+        return this.session.inputMode === 'command'
+    }
+
     /** Room Reset requested from the pause menu; same guard and effect as pressing R. */
     public resetRoomFromMenu(): void {
         if (this.canResetRoom()) this.resetRoom()

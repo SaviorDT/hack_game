@@ -7,6 +7,7 @@ import { SpeedEditorScene } from './scenes/SpeedEditorScene.ts'
 import { BehaviorTreeEditorScene } from './scenes/BehaviorTreeEditorScene.ts'
 import { MusicLoaderScene } from './scenes/MusicLoaderScene.ts'
 import { SceneManager } from './scenes/SceneManager.ts'
+import { keepEscapeInFullscreen } from './presentation/fullscreenEscapeLock.ts'
 
 const SCENE_WIDTH = 1920
 const SCENE_HEIGHT = 1080
@@ -23,6 +24,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
+      fullscreenTarget: parent,
     },
     scene: [TitleScene, GameScene, PauseScene, LevelEditorScene, SpeedEditorScene, BehaviorTreeEditorScene,
       // Last, so it never counts as the active scene ahead of a visible one.
@@ -30,6 +32,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
   })
 
   new SceneManager(game)
+  keepEscapeInFullscreen()
 
   return game
 }

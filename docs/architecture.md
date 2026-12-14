@@ -7,7 +7,7 @@ Architecture specification for the command-driven RTS game and initial room (Vit
 ## Architectural Decisions
 
 - **Phaser Scene**: `GameScene` owns the Phaser runtime scene, hosting in-view command input and feedback.
-- **Viewport Scaling**: 1920×1080 scene with Phaser `FIT` scaling, centered with dark letterboxing; no browser fullscreen.
+- **Viewport Scaling**: 1920×1080 scene with Phaser `FIT` scaling, centered with dark letterboxing. **F** and **F11** toggle fullscreen on `#app` (`SceneManager` intercepts both and calls `scale.toggleFullscreen()`), ignoring key repeat and Ctrl/Meta/Alt. F is left alone while `GameScene.isTypingCommand()` (Command Mode); F11 works there too. `presentation/fullscreenEscapeLock.ts` locks Escape with the Keyboard Lock API while fullscreen, so Esc reaches the game (pause) and only holding it leaves fullscreen. The lock needs a Chromium browser and a secure context (HTTPS or localhost); elsewhere the first Esc leaves fullscreen.
 - **Authoritative Model**: Domain state is authoritative in TypeScript; Phaser objects strictly render domain state.
 - **Virtual Hierarchy**: Virtual paths (`Room`, `WorldObject`) are domain metaphors; no OS filesystem or host shell access.
 - **Command Whitelist**: Only registered virtual command executors run, one per line (no pipes, chaining, or scripting).

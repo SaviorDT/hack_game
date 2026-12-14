@@ -220,6 +220,15 @@ export class SceneManager {
     }
   }
 
+  // F11 types nothing, so unlike F it also works while a command is being typed.
+  private isFullscreenHotkey(event: KeyboardEvent): boolean {
+    const key = event.key.toLowerCase()
+    if ((key !== 'f' && key !== 'f11') || event.ctrlKey || event.metaKey || event.altKey) return false
+    if (key === 'f11') return true
+    const activeScene = this.getActiveScene() as { isTypingCommand?: () => boolean } | undefined
+    return !activeScene?.isTypingCommand?.()
+  }
+
   public handleKeyDown = (event: KeyboardEvent): boolean => {
     const key = event.key.toUpperCase()
     const activeKey = this.getActiveSceneKey()
@@ -231,6 +240,14 @@ export class SceneManager {
         event.stopImmediatePropagation()
       }
       this.toggleCommandEditor()
+      return true
+    }
+
+    if (this.isFullscreenHotkey(event)) {
+      event.preventDefault?.()
+      event.stopImmediatePropagation?.()
+      // A held key is still swallowed, so F11 never falls through to the browser.
+      if (!event.repeat) this.game?.scale.toggleFullscreen()
       return true
     }
 

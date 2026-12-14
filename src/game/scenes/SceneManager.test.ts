@@ -358,5 +358,57 @@ describe('SceneManager', () => {
       expect(mockGame.registry.remove).toHaveBeenCalledWith('sceneManager')
     })
   })
-})
 
+  describe('fullscreen hotkey (F)', () => {
+    function setup(sceneExtras?: Record<string, unknown>) {
+      const game = createMockGame(createMockScene('game', sceneExtras))
+      const toggleFullscreen = vi.fn()
+      Object.assign(game, { scale: { toggleFullscreen } })
+      return { manager: new SceneManager(game), toggleFullscreen }
+    }
+
+    it.each(['f', 'F'])('toggles fullscreen on %s', (key) => {
+      const { manager, toggleFullscreen } = setup()
+      const event = createMockKeyboardEvent(key)
+
+      expect(manager.handleKeyDown(event)).toBe(true)
+      expect(toggleFullscreen).toHaveBeenCalledOnce()
+      expect(event.stopImmediatePropagation).toHaveBeenCalled()
+    })
+
+    it('leaves F to the command input while a command is being typed', () => {
+      const { manager, toggleFullscreen } = setup({ isTypingCommand: () => true })
+
+      expect(manager.handleKeyDown(createMockKeyboardEvent('f'))).toBe(false)
+      expect(toggleFullscreen).not.toHaveBeenCalled()
+    })
+
+    it.each(['ctrlKey', 'metaKey', 'altKey'])('ignores F and F11 with %s', (flag) => {
+      const { manager, toggleFullscreen } = setup()
+
+      for (const key of ['f', 'F11']) {
+        const event = Object.assign(createMockKeyboardEvent(key), { [flag]: true })
+        expect(manager.handleKeyDown(event)).toBe(false)
+      }
+      expect(toggleFullscreen).not.toHaveBeenCalled()
+    })
+
+    it('toggles fullscreen on F11, even while a command is being typed', () => {
+      const { manager, toggleFullscreen } = setup({ isTypingCommand: () => true })
+      const event = createMockKeyboardEvent('F11')
+
+      expect(manager.handleKeyDown(event)).toBe(true)
+      expect(event.preventDefault).toHaveBeenCalled()
+      expect(toggleFullscreen).toHaveBeenCalledOnce()
+    })
+
+    it.each(['f', 'F11'])('swallows a held %s without toggling again', (key) => {
+      const { manager, toggleFullscreen } = setup()
+      const event = Object.assign(createMockKeyboardEvent(key), { repeat: true })
+
+      expect(manager.handleKeyDown(event)).toBe(true)
+      expect(event.preventDefault).toHaveBeenCalled()
+      expect(toggleFullscreen).not.toHaveBeenCalled()
+    })
+  })
+})

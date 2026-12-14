@@ -351,6 +351,7 @@ export function getHelpLines(
     ...recordedCommandHelp,
     '  SPACE / P / ESC      Open pause menu',
     '  R                    Reset current room',
+    '  F / F11              Fullscreen',
   ]
 }
 

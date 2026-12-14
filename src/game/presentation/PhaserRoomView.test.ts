@@ -228,6 +228,24 @@ describe('PhaserRoomView', () => {
     expect([image.displayWidth, image.displayHeight]).toEqual(size)
   })
 
+  it('redraws the room theme on travel but not on ordinary animation frames', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, graphics } = createMockScene()
+    const state = createInitialWorldState()
+    view.mount(mockScene, state)
+    const clear = vi.spyOn(graphics[0], 'clear')
+    view.update(state)
+    expect(clear).not.toHaveBeenCalled()
+    state.currentRoomId = 'arena'
+    view.update(state)
+    expect(clear).toHaveBeenCalledTimes(1)
+    view.update(state)
+    expect(clear).toHaveBeenCalledTimes(1)
+    state.currentRoomId = 'storage'
+    view.update(state)
+    expect(clear).toHaveBeenCalledTimes(2)
+  })
+
   it('shows pre-attack sprites for guard, boss, and archer when preAttacking is true', () => {
     const view = new PhaserRoomView()
     const { mockScene, images } = createMockScene()
@@ -259,8 +277,8 @@ describe('PhaserRoomView', () => {
 
     expect(guardImg.texture.key).toBe('guard-pre-attack')
     expect(archImg.texture.key).toBe('archer-pre-attack')
-    expect(bossImg.texture.key).toBe('guard-pre-attack')
-    expect(bossImg.tint).toBe(0xff8080)
+    expect(bossImg.texture.key).toBe('boss-pre-attack')
+    expect(bossImg.tint).toBeUndefined()
 
     stateFor('guard_a').preAttacking = false
     stateFor('guard_a').attackSequence = 1
@@ -271,7 +289,7 @@ describe('PhaserRoomView', () => {
 
     expect(guardImg.texture.key).toBe('guard-attack')
     expect(archImg.texture.key).toBe('archer')
-    expect(bossImg.texture.key).toBe('guard-attack')
+    expect(bossImg.texture.key).toBe('boss-attack')
     expect([guardImg.displayWidth, guardImg.displayHeight]).toEqual(guardSize)
     expect([archImg.displayWidth, archImg.displayHeight]).toEqual(archSize)
     expect([bossImg.displayWidth, bossImg.displayHeight]).toEqual(bossSize)

@@ -1,3 +1,4 @@
+import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture } from './bossLook.ts'
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
 import guardRecover from '../../assets/game/characters/guard/recover.png'
@@ -107,6 +108,7 @@ import {
 } from '../content/weaponConstants.ts'
 
 export const WORLD_OBJECT_TEXTURE_URLS = {
+  ...BOSS_TEXTURE_URLS,
   'guard-attack': guardAttack,
   'guard-pre-attack': guardPreAttack,
   'guard-recover': guardRecover,
@@ -141,13 +143,10 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   crate: 'crate',
   plate: 'plate',
   dummy: DUMMY_TEXTURE_KEY,
-  boss: GUARD_TEXTURE_KEY,
+  boss: BOSS_TEXTURE_KEY,
   blade: DAGGER_TEXTURE_KEY,
   spear: 'spear',
 }
-
-/** A Boss is drawn with the guard sprite, tinted red. */
-const BOSS_TINT = 0xff8080
 
 interface DisplayState {
   x?: unknown
@@ -174,6 +173,7 @@ interface DisplayState {
   holdOffsetY?: unknown
   weaponAttackDistance?: unknown
   angle?: unknown
+  bossMode?: unknown
   preAttacking?: unknown
 }
 
@@ -201,6 +201,7 @@ export class PhaserRoomView {
   private doorKey = ''
   private wallGraphics: Phaser.GameObjects.Graphics | undefined
   /** The room whose walls are drawn. */
+  private backdropRoomId: string | null | undefined
   private wallRoomId: string | null | undefined
   private scene: Phaser.Scene | undefined
   private readonly combatFeedback = new CombatFeedback()
@@ -212,7 +213,7 @@ export class PhaserRoomView {
 
     this.roomFrame = scene.add.graphics().setDepth(0)
     this.combatParticles = scene.add.graphics().setDepth(5)
-    drawRoomBackdrop(this.roomFrame)
+    this.backdropRoomId = undefined
 
     this.scene = scene
     this.doorFrame = scene.add.graphics().setDepth(1)
@@ -314,6 +315,11 @@ export class PhaserRoomView {
       this.combatParticles?.fillStyle(particle.color, 1 - t).fillRect(px, py, particle.size, particle.size)
     }
     this.drawThrownWeaponTrails(state, positionOf)
+    if (this.roomFrame && this.backdropRoomId !== state.currentRoomId) {
+      this.roomFrame.clear()
+      drawRoomBackdrop(this.roomFrame, state.currentRoomId)
+      this.backdropRoomId = state.currentRoomId
+    }
     const currentRoom = state.rooms.find((room) => room.id === state.currentRoomId)
     this.roomTitle?.setText(currentRoom ? ROOM_NAMES[currentRoom.id] ?? currentRoom.id : 'NO ROOM')
     this.drawDoors(state)
@@ -419,8 +425,6 @@ export class PhaserRoomView {
         spriteExt.setTint?.(Math.floor(state.simulationTick / 2) % 2 === 0 ? 0xffffff : DAMAGE_TINT)
       } else if (damageAge !== undefined && damageAge < DAMAGE_RED_DURATION_MS) {
         spriteExt.setTint?.(DAMAGE_TINT)
-      } else if (kind === 'boss') {
-        spriteExt.setTint?.(BOSS_TINT)
       } else if (isOneHitGuard(worldObject, state)) {
         spriteExt.setTint?.(ONE_HIT_GUARD_TINT)
       } else {
@@ -453,7 +457,9 @@ export class PhaserRoomView {
                 ? (attackAge < 110 ? 'guard-attack' : 'guard-recover')
                 : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
                 : `${role}-step-${step === 1 ? 'a' : 'b'}`
-        this.setTexturePreservingSize(sprite, texture)
+        this.setTexturePreservingSize(sprite, kind === 'boss'
+          ? bossTexture(texture, objectState.preAttacking ? 'retreat' : objectState.bossMode, isDyingEnemy)
+          : texture)
         this.lastPositionById.set(worldObject.id, { x, y })
       }
       // Anchor the horizontal texture at its grip, mirroring the grip with facing.

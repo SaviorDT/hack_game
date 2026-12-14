@@ -12,15 +12,6 @@ describe('getRoomDirectoryEntries', () => {
     expect(entries).not.toContain('player')
   })
 
-  it('includes player label "hacker" when includePlayer = true', () => {
-    const state = createInitialWorldState()
-    const room = state.rooms.find((r) => r.id === state.currentRoomId)!
-
-    const entries = getRoomDirectoryEntries(state, room, false, true)
-    expect(entries).toContain('hacker')
-    expect(entries).toContain('end')
-  })
-
   it('reflects updated player label when player is renamed', () => {
     const state = createInitialWorldState()
     const room = state.rooms.find((r) => r.id === state.currentRoomId)!

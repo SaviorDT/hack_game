@@ -26,7 +26,7 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
     objects: [crate('storagecrate', 520, 260), crate('storagecrate2', 760, 600, 'crate2'), plate('storageplate', 1500, 560)],
     exit: {
       targetRoomId: HOME_AREA_IDS.yard,
-      label: HOME_AREA_IDS.yard,
+      label: 'next',
       requires: { kind: 'pressed', plateIds: ['storageplate'] },
     },
   },
@@ -45,7 +45,7 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
     objects: [spear('yardspear', 430, 600), crate('yardcrate', 830, 420), archer('yardarcher', 1620, 420)],
     exit: {
       targetRoomId: HOME_AREA_IDS.lane,
-      label: HOME_AREA_IDS.lane,
+      label: 'next',
       requires: { kind: 'defeat', objectIds: ['yardarcher'] },
     },
   },
@@ -66,7 +66,7 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
     ],
     exit: {
       targetRoomId: HOME_AREA_IDS.gate,
-      label: HOME_AREA_IDS.gate,
+      label: 'next',
       requires: { kind: 'pressed', plateIds: ['laneplate'] },
     },
   },
@@ -92,7 +92,7 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.flyAround,
-      label: TUTORIAL_ROOM_IDS.flyAround,
+      label: 'next',
       requires: [
         { kind: 'pressed', plateIds: ['gateplate'] },
         { kind: 'defeat', objectIds: ['gateguard', 'gateguard_b'] },

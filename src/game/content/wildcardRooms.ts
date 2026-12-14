@@ -33,7 +33,7 @@ export const SWARM_DEFINITION: RoomDefinition = {
   ]),
   exit: {
     targetRoomId: WILDCARD_ROOM_IDS.nest,
-    label: WILDCARD_ROOM_IDS.nest,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: SWARM_ROWS.map((_, index) => swarmDummyId(index)) },
   },
 }
@@ -74,7 +74,7 @@ export const NEST_DEFINITION: RoomDefinition = {
   ],
   exit: {
     targetRoomId: WILDCARD_ROOM_IDS.reflect,
-    label: WILDCARD_ROOM_IDS.reflect,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: NEST_RATS.map(({ id }) => id) },
   },
 }
@@ -112,7 +112,7 @@ export const REFLECT_DEFINITION: RoomDefinition = {
   objects: REFLECT_ARCHERS.map(({ id, name, x, y }) => archer(id, x, y, { name })),
   exit: {
     targetRoomId: HOME_AREA_IDS.gate,
-    label: HOME_AREA_IDS.gate,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: REFLECT_ARCHERS.map(({ id }) => id) },
   },
 }

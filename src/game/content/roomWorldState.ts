@@ -436,7 +436,7 @@ export function createInitialWorldState(objects: RoomObjectConfig[] = ROOM_OBJEC
   const firstRoom: Room = {
     id: ROOM_IDS.main,
     objectIds: worldObjects.map((o) => o.id),
-    exits: [{ targetRoomId: ROOM_IDS.end, label: ROOM_NAMES[ROOM_IDS.end], ...ROOM_LAYOUT.exit, endsGame: true }],
+    exits: [{ targetRoomId: ROOM_IDS.end, label: 'next', ...ROOM_LAYOUT.exit, endsGame: true }],
     state: { name: ROOM_NAMES[ROOM_IDS.main], width: ROOM_LAYOUT.width, height: ROOM_LAYOUT.height },
     bounds: ROOM_BOUNDS,
   }

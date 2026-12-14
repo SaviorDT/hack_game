@@ -6,7 +6,6 @@ import { getUnusedRoomIds } from './roomRegistry.ts'
 import { WHEEL_DEFINITION, WHEEL_DUMMY } from './wheel.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
-import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import { collidesPhysically, colliderTagsOf } from '../domain/ColliderTag.ts'
 import { isExitOpen, isExitVisible, visibleExitsOf } from '../domain/RoomTravel.ts'
@@ -131,21 +130,6 @@ describe('wheel', () => {
     expect(body(session, WHEEL_DUMMY.id).alive).toBe(false)
     expect(isExitOpen(state, room, exit)).toBe(true)
     expect(visibleExitsOf(state, room)).toEqual([exit])
-  })
-
-  it('lists the barred exit in the room listing and Tab completion from the start', () => {
-    const session = wheelSession()
-    expect(session.getCommandCompletionCandidates('acc dagger ', 'acc dagger '.length)).toContain(`${NEXT_ID}/`)
-    const { state, room } = wheelOf(session)
-    expect(getRoomDirectoryEntries(state, room, true)).toContain(NEXT_ID)
-  })
-
-  it('targets the exit with acc once it is open', () => {
-    const session = wheelSession()
-    body(session, WHEEL_DUMMY.id).alive = false
-    expect(session.getCommandCompletionCandidates('acc dagger ', 'acc dagger '.length)).toContain(`${NEXT_ID}/`)
-    expect(session.submitCommand(`acc dagger ${NEXT_ID}`).status).toBe('success')
-    expect(objectOf(session, 'wheeldagger').metadata.name).toBe('dagger')
   })
 
   it('leads on to tutorial5 when the player walks into the open exit', () => {

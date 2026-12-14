@@ -22,7 +22,7 @@ export const FETCH_DEFINITION: RoomDefinition = {
   objects: [boulder(FETCH_BOULDER.id, FETCH_BOULDER.x, FETCH_BOULDER.y), plate(FETCH_PLATE.id, FETCH_PLATE.x, FETCH_PLATE.y)],
   exit: {
     targetRoomId: FETCH_PIERCE_IDS.pierce,
-    label: FETCH_PIERCE_IDS.pierce,
+    label: 'next',
     requires: { kind: 'pressed', plateIds: [FETCH_PLATE.id] },
   },
 }
@@ -48,7 +48,7 @@ export const PIERCE_DEFINITION: RoomDefinition = {
   ],
   exit: {
     targetRoomId: HOME_AREA_IDS.storage,
-    label: HOME_AREA_IDS.storage,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: PIERCE_DUMMIES.map(({ id }) => id) },
   },
 }

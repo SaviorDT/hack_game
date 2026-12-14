@@ -43,7 +43,7 @@ export const ARENA_DEFINITION: RoomDefinition = {
   ],
   exit: {
     targetRoomId: ROOM_IDS.end,
-    label: ROOM_IDS.end,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: [ARENA_IDS.boss] },
     endsGame: true,
   },

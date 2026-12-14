@@ -17,7 +17,7 @@ export const WHEEL_DEFINITION: RoomDefinition = {
   ],
   exit: {
     targetRoomId: TUTORIAL_ROOM_IDS.selfThrow,
-    label: TUTORIAL_ROOM_IDS.selfThrow,
+    label: 'next',
     requires: { kind: 'defeat', objectIds: [WHEEL_DUMMY.id] },
   },
 }

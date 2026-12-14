@@ -7,7 +7,7 @@
 export const DEFAULT_MV_ACCELERATION = 40000
 
 /** The top speed (px/s) of every World Object in an `acc` Throw, whatever its mass or physics values. */
-export const DEFAULT_MV_SPEED = 1500
+export const DEFAULT_MV_SPEED = 1250
 
 export interface MvConfig {
   mv_acceleration: number

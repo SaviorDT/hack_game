@@ -144,7 +144,7 @@ function getSourceRoomDefinition(roomId: string): RoomDefinition | undefined {
       hint: ROOM_HINT,
       goal: 'Reach the exit to the next room.',
       objects: [...ROOM_OBJECTS],
-      exit: { targetRoomId: ARENA_IDS.room, label: ARENA_IDS.room },
+      exit: { targetRoomId: ARENA_IDS.room, label: 'next' },
     } as RoomDefinition
   }
   return undefined
@@ -258,7 +258,7 @@ export function createDefaultRoomDefinition(id: string): RoomDefinition {
     ],
     exit: {
       targetRoomId: ROOM_IDS.end,
-      label: ROOM_IDS.end,
+      label: 'next',
       endsGame: true,
     },
   }
@@ -276,14 +276,14 @@ export function rechainActiveRoomExits(): void {
       exitOverrides.set(roomId, {
         ...currentExit,
         targetRoomId: nextId,
-        label: nextId,
+        label: 'next',
         endsGame: false,
       })
     } else {
       exitOverrides.set(roomId, {
         ...currentExit,
         targetRoomId: ROOM_IDS.end,
-        label: ROOM_IDS.end,
+        label: 'next',
         endsGame: true,
       })
     }
@@ -311,7 +311,7 @@ export function getRoomDefinition(roomId: string): EditorRoomDefinition | undefi
       title: 'room',
       hint: ROOM_HINT,
       goal: 'Reach the exit to the next room.',
-      exit: { targetRoomId: ROOM_IDS.end, label: ROOM_IDS.end, endsGame: true, ...exitOverride },
+      exit: { targetRoomId: ROOM_IDS.end, label: 'next', endsGame: true, ...exitOverride },
     }
   }
 

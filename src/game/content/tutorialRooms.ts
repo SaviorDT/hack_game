@@ -66,7 +66,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.throw,
-      label: TUTORIAL_ROOM_IDS.throw,
+      label: 'next',
       requires: { kind: 'defeat', objectIds: ['dummy'] },
     },
   },
@@ -80,7 +80,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     ],
     exit: {
       targetRoomId: FETCH_PIERCE_IDS.fetch,
-      label: FETCH_PIERCE_IDS.fetch,
+      label: 'next',
       requires: { kind: 'defeat', objectIds: ['sentry'] },
     },
   },
@@ -94,7 +94,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.mouseThrow,
-      label: TUTORIAL_ROOM_IDS.mouseThrow,
+      label: 'next',
       requires: { kind: 'defeat', objectIds: ['runner'] },
     },
   },
@@ -105,7 +105,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Get through to the far side.',
     walls: [wallFromEdges(880, 80, 940, 330), wallFromEdges(880, 470, 940, 700)],
     objects: [boulder('tutorial4boulder', 910, 400)],
-    exit: { targetRoomId: 'pierce', label: 'pierce' },
+    exit: { targetRoomId: 'pierce', label: 'next' },
   },
   FETCH_DEFINITION,
   PIERCE_DEFINITION,

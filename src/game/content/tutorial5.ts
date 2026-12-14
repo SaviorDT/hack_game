@@ -41,5 +41,5 @@ export const TUTORIAL5_DEFINITION: RoomDefinition = {
     ...TUTORIAL5_PLATES.map(({ id, name, x, y }) => plate(id, x, y, name)),
     ...TUTORIAL5_ARCHERS.map(({ id, x, y }) => archer(id, x, y)),
   ],
-  exit: { targetRoomId: 'swarm', label: 'swarm' },
+  exit: { targetRoomId: 'swarm', label: 'next' },
 }

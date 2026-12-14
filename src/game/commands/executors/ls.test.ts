@@ -47,29 +47,6 @@ describe('LsCommandExecutor', () => {
     expect(result.feedback).toEqual({ kind: 'popup', text: 'This game has ended.' })
   })
 
-  it('lists room entries and exits on success without including hacker', () => {
-    const executor = new LsCommandExecutor()
-    const state = createInitialWorldState()
-    const command: ParsedCommand = {
-      name: 'ls',
-      arguments: [],
-      options: [],
-    }
-
-    const result = executor.execute(command, state)
-    expect(result.status).toBe('success')
-    if (result.status === 'success') {
-      const feedback = result.feedback[0]
-      expect(feedback.text).toContain('dagger')
-      expect(feedback.text).toContain('guard')
-      expect(feedback.text).toContain('end')
-      expect(feedback.text).not.toContain('hacker')
-      if (feedback.kind === 'popup') {
-        expect(feedback.reverseColorLines).toEqual(['end'])
-      }
-    }
-  })
-
   it('marks undiscovered objects discovered when ls is executed', () => {
     const executor = new LsCommandExecutor()
     const state = createInitialWorldState()

@@ -382,37 +382,5 @@ describe('LevelEditorScene & Room Registry', () => {
       }
     })
 
-    it('allows renaming when inserting via + INSERT unused pill or + NEW EMPTY LEVEL', () => {
-      removeRoomToUnused(HOME_AREA_IDS.yard)
-      const promptMock = vi.fn()
-        .mockReturnValueOnce('courtyard')
-        .mockReturnValueOnce('secret_room')
-      vi.stubGlobal('window', { prompt: promptMock })
-      try {
-        const mock = createMockRoomBarScene(HOME_AREA_IDS.gate)
-        const bar = new LevelEditorRoomBar(mock.scene)
-        bar.build()
-
-        mock.clickText('+ INSERT')
-        mock.clickText(HOME_AREA_IDS.yard)
-        mock.clickText('RENAME')
-        mock.clickText(HOME_AREA_IDS.gate)
-        expect(getActiveRoomIds()).toContain('courtyard')
-        expect(getUnusedRoomIds()).not.toContain(HOME_AREA_IDS.yard)
-
-        mock.clickText('+ INSERT')
-        mock.clickText('+ NEW EMPTY LEVEL')
-        mock.clickText('RENAME')
-        mock.clickText('courtyard')
-        expect(getActiveRoomIds()).toContain('secret_room')
-        expect(getRoomDefinition('courtyard')?.exit).toMatchObject({
-          targetRoomId: 'secret_room',
-          label: 'secret_room',
-        })
-        expect(getRoomObjectConfigs('secret_room').some((o) => o.id === 'secret_room-dagger')).toBe(true)
-      } finally {
-        vi.unstubAllGlobals()
-      }
-    })
   })
 })

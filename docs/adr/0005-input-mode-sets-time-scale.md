@@ -16,3 +16,5 @@ The game has two input states: Movement Mode, where keys move the Player Charact
 ## Consequences
 
 Visual effects and animations must read the current Time Scale, or they will keep playing at full speed while the world is slowed.
+
+Update (2026-12-14): the default Command Mode Time Scale is now 0.05 and can be tuned in the editor; the decision to slow the world rather than pause it is unchanged.

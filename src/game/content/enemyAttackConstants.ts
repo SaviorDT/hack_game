@@ -1,6 +1,6 @@
 /**
  * Enemy pre-attack wind-up timing constants (in milliseconds of game time).
- * Simulation processes advance in game time, so Command Mode (0.25x) slows wind-ups too.
+ * Simulation processes advance in game time, so Command Mode (0.05x) slows wind-ups too.
  * Set any duration to 0 to disable the wind-up delay for that enemy attack.
  * Human-adjustable parameters for combat feel tuning.
  */

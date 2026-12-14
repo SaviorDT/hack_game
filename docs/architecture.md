@@ -40,7 +40,7 @@ Architecture specification for the command-driven RTS game and initial room (Vit
 | Mode | Time Scale | Player Control | Combat & Actions |
 |---|:---:|---|---|
 | **Movement** | 1.00 | WASD (responsive physics, turning left/right) | J: attack (auto-pickup on contact), Space / P: pause |
-| **Command** | 0.25 | Disabled (or latched direction) | Ignored |
+| **Command** | 0.05 | Disabled (or latched direction) | Ignored |
 
 - **Shell Entry & Exit**:
   - In **Hold Shift mode** (`'hold-shift'`): Holding Shift while in Movement Mode opens the inline command prompt (`$ `) under the player. Releasing Shift executes the command (if non-empty) and closes the prompt, returning to Movement Mode. Releasing Shift without typing anything cancels and clears the prompt. Enter also submits.
@@ -56,7 +56,7 @@ Architecture specification for the command-driven RTS game and initial room (Vit
   - When enabled, the Pause Scene main menu displays a `RECORDED COMMANDS` panel showing current slot assignments without a footer legend.
 - **Latched Movement**: Holding Shift while holding movement keys latches velocity until collision, room exit, or release/submission; latched keys are suppressed from typing input.
 - **Prompt**: Displays `$ ` (current room is displayed in the HUD header).
-- **Time Dilation Visual Feedback (Cyber Glitch Shader & Camera Isolation)**: Entering Command Mode activates the WebGL camera filter (`TimeDilationGlitchView`, registered as `FilterGlitch` via `GlitchFilterRenderNode`), applying horizontal block displacement and RGB chromatic aberration over the scene while time is dilated to 0.25x. To ensure the UI remains 100% crisp and legible while typing, `GameScene` uses a dual-camera architecture:
+- **Time Dilation Visual Feedback (Cyber Glitch Shader & Camera Isolation)**: Entering Command Mode activates the WebGL camera filter (`TimeDilationGlitchView`, registered as `FilterGlitch` via `GlitchFilterRenderNode`), applying horizontal block displacement and RGB chromatic aberration over the scene while time is dilated to 0.05x. To ensure the UI remains 100% crisp and legible while typing, `GameScene` uses a dual-camera architecture:
   - **World Camera (`mainCamera`)**: Renders the game background, room walls, and world object sprites with the glitch filter applied. It ignores all UI containers and tactical overlays.
   - **UI Camera (`uiCamera`)**: Dedicated overlay camera with transparent background that renders registered UI containers (`PhaserGameHud`, `InlineCommandInputView`, `MacroIndicatorView`, `PhaserGameOutcomePanel`, `CommandEditorOverlay`) and tactical room overlays (`labelById` entity name labels, `doorLabels`, and `roomTitle`) with zero filters applied during normal gameplay and Command Mode.
   - **Whole-Screen Reset Glitch**: `TimeDilationGlitchView` also mounts a secondary `GlitchFilterController` (`uiFilter`) onto `uiCamera` that stays inactive during Command Mode and activates alongside `mainCamera` only when `triggerResetGlitch()` runs on reset (pressing `R`, Pause Menu `ROOM RESET` after its `./main` + `shrinkToPoint` transition, or Game Over `RESET` after `PhaserGameOutcomePanel` shrinks over `GAME_OVER_SHRINK_MS` and restarts `GameScene` with `playResetGlitch: true`). The burst applies heavy whole-screen slice displacement (`RESET_GLITCH_SHAKE_POWER_MIN/MAX`, `RESET_GLITCH_BLOCK_SIZE_MIN/MAX`, `RESET_GLITCH_COLOR_RATE`, `RESET_GLITCH_SHAKE_SPEED`) and decays over `RESET_GLITCH_DURATION_MS` (all exported from `presentation/glitchShaderConstants.ts`).
@@ -108,7 +108,7 @@ Attacks damage the nearest character within Reach (bounding-box gap). A Dagger's
 
 #### Enemy Pre-Attack Wind-Ups & Timing (`content/enemyAttackConstants.ts`)
 
-All enemy pre-attack wind-up durations (game-time ms, slowed proportionally by Command Mode's `0.25x` time scale) are centralized in `ENEMY_PRE_ATTACK_CONFIG` in `src/game/content/enemyAttackConstants.ts` for human adjustment (`guardMeleeMs`, `archerShotMs`, `bossMeleeMs`, `bossVolleyMs`, `bossDashMs`, `behaviorTreeChargeMs`; `0` disables wind-up for that attack):
+All enemy pre-attack wind-up durations (game-time ms, slowed proportionally by Command Mode's `0.05x` time scale) are centralized in `ENEMY_PRE_ATTACK_CONFIG` in `src/game/content/enemyAttackConstants.ts` for human adjustment (`guardMeleeMs`, `archerShotMs`, `bossMeleeMs`, `bossVolleyMs`, `bossDashMs`, `behaviorTreeChargeMs`; `0` disables wind-up for that attack):
 - **Normal melee has no wind-up**: `guardMeleeMs` and `bossMeleeMs` are `0`, so a Guard, the Boss's chase melee and BT `melee_attack` (which uses `guardMeleeMs`) strike on the first tick the target is in Reach with the attack off cooldown; the swing still commits on a miss. Only the Boss's volley/retreat, the BT `charge_attack` and the Archer's bow draw keep a wind-up. Raising either constant restores the wind-up described next. The BT `charge_attack` dash strikes only once the target is within Reach.
 - **Guard (`GuardResponseProcess`) & Boss melee (`BossProcess.chase`) & BT melee (`BehaviorTreeEvaluator`)**: share `stepMeleePreAttack` (`simulation/room/MeleePreAttack.ts`), setting `preAttacking = true` and braking while counting down `preAttackRemainingMs` before committing to the strike (`commitOnMiss: true`). Knockback, defeat, or losing alert cancels wind-up via `resetMeleePreAttack`.
 - **Archer (`ArcherProcess`)**: sets `preAttacking = true` during bow draw (`archerShotMs`) before loosing an arrow; leaving `rangePx` or becoming inactive cancels the draw.
@@ -502,17 +502,17 @@ The Command Editor directly overlays the active gameplay level and reuses its li
 | `restitution` | 0.5 | - | Default bounce; a Collision uses the product of both objects' values |
 | `min_velocity` | 5 | px/s | Below this, an unpushed body rests |
 | `min_collide_move_velocity` | 50 | px/s | A resting body gaining less in a Collision stays put |
-| `commandTimeScale` | 0.25 | × | Simulation time scale during Command Mode (range 0.01 – 2.0; 25% speed by default) |
+| `commandTimeScale` | 0.05 | × | Simulation time scale during Command Mode (range 0.01 – 2.0; 5% speed by default) |
 
 ### Features & Runtime Behavior
 
 - **Gameplay Level Overlay**: Mounts directly on `GameScene` at `y = 670..1040` (depth 100), keeping the active room chamber visible above so players can observe Throws in real time.
 - **Direct Code & Session Reuse**: Calls `session.submitCommand` directly on the active room's `GameSession`, updating the live world state and streaming feedback into `PhaserCommandInputView`.
-- **Command Mode Slow Down Speed Section**: Column 2 provides a dedicated tuning section for `commandTimeScale` (default `0.25`, range `[0.01, 2.0]`). Features incremental step buttons (`-0.10`, `-0.05`, `+0.05`, `+0.10`, Shift: 5x multiplier) and click-to-prompt direct numeric entry. Dynamically synchronizes `InputModeController`, `GameSession`, and `SimulationClock`, updating HUD mode status (`CASTING / ×<scale>`), terminal heading (`COMMAND / TIME ×<scale>`), and ratio indicator (`Moving: ×1.00 · Command: ×<scale> (<percent>%)`).
+- **Command Mode Slow Down Speed Section**: Column 2 provides a dedicated tuning section for `commandTimeScale` (default `0.05`, range `[0.01, 2.0]`). Features incremental step buttons (`-0.10`, `-0.05`, `+0.05`, `+0.10`, Shift: 5x multiplier) and click-to-prompt direct numeric entry. Dynamically synchronizes `InputModeController`, `GameSession`, and `SimulationClock`, updating HUD mode status (`CASTING / ×<scale>`), terminal heading (`COMMAND / TIME ×<scale>`), and ratio indicator (`Moving: ×1.00 · Command: ×<scale> (<percent>%)`).
 - **Live MV Telemetry**: Tracks active thrown entity state (object ID, real-time speed in `px/s`, velocity vectors, target) directly from the room's live simulation ticks as commands are entered in the terminal.
 - **Step & Direct Input**: `+` / `−` step buttons (Shift for 5x multiplier) or click parameter values for prompt number input. Clamped to safe thresholds.
 - **Save Changes**: `SAVE CHANGES` button writes `mv_acceleration` to `src/game/commands/mvConstants.ts` via `/api/save-mv`, global physics defaults to `src/game/simulation/physicsConstants.ts` via `/api/save-physics`, and Command Mode Slow Down Speed to `src/game/commands/commandModeConstants.ts` via `/api/save-command-mode` (alongside `localStorage` caching), immediately syncing runtime `GAME_MV_CONFIG`, `GAME_PHYSICS_CONFIG`, and `GAME_COMMAND_MODE_CONFIG`.
-- **Reset Defaults**: Restores default values for `mv_acceleration`, the seven global physics parameters, and `commandTimeScale` (`0.25`).
+- **Reset Defaults**: Restores default values for `mv_acceleration`, the seven global physics parameters, and `commandTimeScale` (`0.05`).
 - **Navigation & Hotkeys**: **F1** toggles the Command Editor from `GameScene` or returns to the active game scene with the overlay open from any other editor; **F1** or `CLOSE (F1)` closes the overlay.
 
 ## Speed Editor

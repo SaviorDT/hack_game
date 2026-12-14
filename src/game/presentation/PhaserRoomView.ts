@@ -1,6 +1,7 @@
 import { ARCHER_SHOT_TEXTURE_URLS, archerTexture } from './archerLook.ts'
 import { isDormant } from '../domain/Dormant.ts'
 import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture, isBossAsleep } from './bossLook.ts'
+import { RAT_TEXTURE_KEY, RAT_TEXTURE_URLS, ratTexture } from './ratLook.ts'
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
 import guardRecover from '../../assets/game/characters/guard/recover.png'
@@ -112,6 +113,7 @@ import {
 export const WORLD_OBJECT_TEXTURE_URLS = {
   ...ARCHER_SHOT_TEXTURE_URLS,
   ...BOSS_TEXTURE_URLS,
+  ...RAT_TEXTURE_URLS,
   'guard-attack': guardAttack,
   'guard-pre-attack': guardPreAttack,
   'guard-recover': guardRecover,
@@ -147,6 +149,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   plate: 'plate',
   dummy: DUMMY_TEXTURE_KEY,
   boss: BOSS_TEXTURE_KEY,
+  rat: RAT_TEXTURE_KEY,
   blade: DAGGER_TEXTURE_KEY,
   spear: 'spear',
 }
@@ -178,6 +181,7 @@ interface DisplayState {
   angle?: unknown
   bossMode?: unknown
   spawnHoldMs?: unknown
+  dazedRemainingMs?: unknown
   lastShotTick?: unknown
   preAttacking?: unknown
 }
@@ -441,9 +445,17 @@ export class PhaserRoomView {
       }
       if (kind === 'archer') {
         this.setTexturePreservingSize(sprite, archerTexture(objectState, state.simulationTick, isDyingEnemy))
+      } else if (kind === 'rat') {
+        this.setTexturePreservingSize(sprite, ratTexture({
+          moving: !isDyingEnemy && this.hasMovedSinceLastFrame(worldObject.id, x, y),
+          tick: state.simulationTick,
+          attackAge: this.combatFeedback.attacks.get(worldObject.id),
+          dazed: typeof objectState.dazedRemainingMs === 'number' && objectState.dazedRemainingMs > 0,
+          dying: isDyingEnemy,
+        }))
+        this.lastPositionById.set(worldObject.id, { x, y })
       } else if (((role === 'player' || role === 'guard') && kind === undefined && !isPassiveGuard(worldObject)) || kind === 'boss') {
-        const previous = this.lastPositionById.get(worldObject.id)
-        const moving = !isDefeatedPlayer && !isDyingEnemy && previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
+        const moving = !isDefeatedPlayer && !isDyingEnemy && this.hasMovedSinceLastFrame(worldObject.id, x, y)
         const step = moving ? [0, 1, 0, 2][Math.floor(state.simulationTick / 7) % 4] : 0
         const attackAge = this.combatFeedback.attacks.get(worldObject.id)
         const isGuardOrBoss = role === 'guard' || kind === 'boss'
@@ -747,6 +759,12 @@ export class PhaserRoomView {
     for (const label of this.doorLabels.slice(exits.length)) {
       label.setVisible(false)
     }
+  }
+
+  /** Whether the object is drawn somewhere else than in the last frame, which picks a walking frame. */
+  private hasMovedSinceLastFrame(objectId: string, x: number, y: number): boolean {
+    const previous = this.lastPositionById.get(objectId)
+    return previous !== undefined && Math.hypot(x - previous.x, y - previous.y) > 0.01
   }
 
   private textureKeyFor(worldObject: WorldObject): string | undefined {

@@ -27,9 +27,9 @@ import { PICKUP_REACH, PickUpService } from '../../domain/PickUpService.ts'
 import { weaponFor } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { accelerateToward, brake, GUARD_ACCELERATION } from '../Drive.ts'
-import { pursue } from '../Pursuit.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
-import { resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
+import { closeIntoReach, resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
+import { RatProcess } from './RatProcess.ts'
 
 interface PlayerState extends CharacterState {
   speed: number | { [key: string]: number | string }
@@ -344,13 +344,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
     if (stepResult === 'idle') {
       guard.attacking = false
       guard.chasing = true
-      if (gap > reach) {
-        // Slow down to stop with the target just within reach (centre distance minus the gap still to close).
-        const stopDistance = Math.hypot(player.x - guard.x, player.y - guard.y) - (gap - reach)
-        pursue(context.state, context.worldObject, player, guard.speed, context.tickDurationMs, stopDistance)
-      } else {
-        brake(context.worldObject, guard.speed, GUARD_ACCELERATION, context.tickDurationMs)
-      }
+      closeIntoReach(context, guard, player, { reach, gap, speed: guard.speed })
       return
     }
 
@@ -387,5 +381,6 @@ export const ROOM_PROCESSES: readonly WorldObjectProcess[] = [
   new ArcherProcess(),
   new ArrowFlightProcess(),
   new BossProcess(),
+  new RatProcess(),
   new BladeProcess(),
 ]

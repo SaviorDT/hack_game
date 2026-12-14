@@ -52,8 +52,8 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   mvLimit?: number
   /** Health a guard's melee hit takes from its target; defaults to the guard-strike weapon's damage. */
   strikeDamage?: number
-  /** A special object: a pushable `crate`, a pressure `plate`, an `archer` enemy, a Target `dummy`, or a `boss`. */
-  kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear'
+  /** A special object: a pushable `crate`, a pressure `plate`, an `archer` or `rat` enemy, a Target `dummy`, or a `boss`. */
+  kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear' | 'rat'
   /** The prefab template ID this object was instantiated from. */
   prefabId?: string
 }

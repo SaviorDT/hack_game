@@ -247,6 +247,27 @@ describe('PhaserRoomView', () => {
     expect(clear).toHaveBeenCalledTimes(2)
   })
 
+  it('draws a rat with its own frames, lunging when it bites and slumped while dazed', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const state = createInitialWorldState([
+      { id: 'player', role: 'player', x: 250, y: 420, displayWidth: 94, displayHeight: 94, maxHealth: 100 },
+      { id: 'rat1', role: 'enemy', kind: 'rat', x: 1000, y: 420, displayWidth: 96, displayHeight: 96, maxHealth: 30 },
+    ])
+    view.mount(mockScene, state)
+    const ratObject = state.worldObjects.find(o => o.id === 'rat1')!
+    const ratImg = images[state.worldObjects.indexOf(ratObject)]
+    expect(ratImg.texture.key).toBe('rat')
+
+    ;(ratObject.state as { attackSequence?: number }).attackSequence = 1
+    view.update(state)
+    expect(ratImg.texture.key).toBe('rat-attack')
+
+    ;(ratObject.state as { dazedRemainingMs?: number }).dazedRemainingMs = 500
+    view.update(state)
+    expect(ratImg.texture.key).toBe('rat-dazed')
+  })
+
   it('shows pre-attack sprites for guard, boss, and archer when preAttacking is true', () => {
     const view = new PhaserRoomView()
     const { mockScene, images } = createMockScene()

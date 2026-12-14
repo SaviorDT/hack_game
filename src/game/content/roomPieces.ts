@@ -10,6 +10,7 @@ import {
 import { ROOM_LAYOUT } from './roomConstants.ts'
 import { createRoomObjects } from './roomWorldState.ts'
 import { BOSS_CONFIG } from './bossConstants.ts'
+import { RAT_CONFIG } from './ratConstants.ts'
 
 /** Building blocks for rooms beyond room: object presets and turning room definitions into Rooms. */
 
@@ -64,6 +65,10 @@ export const plate = (id: string, x: number, y: number, name = 'plate'): RoomObj
 /** An archer: stands where it is and shoots arrows at the player. */
 export const archer = (id: string, x: number, y: number, extra: Partial<RoomObjectConfig> = {}): RoomObjectConfig =>
   createPieceFromPrefab('archer', id, x, y, { name: 'archer', mass: STANDS_FIRM, ...extra })
+
+/** A Rat: a small Hostile that scurries about at random and only chases and bites a player close to it. */
+export const rat = (id: string, x: number, y: number, extra: Partial<RoomObjectConfig> = {}): RoomObjectConfig =>
+  createPieceFromPrefab('rat', id, x, y, { name: 'rat', strikeDamage: RAT_CONFIG.strikeDamage, ...extra })
 
 /** A Boss: a guard one and a half times as big that alternates between chasing, a fan of Blades and a dash. */
 export const boss = (id: string, x: number, y: number, extra: Partial<RoomObjectConfig> = {}): RoomObjectConfig =>

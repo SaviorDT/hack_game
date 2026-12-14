@@ -40,6 +40,14 @@ _Avoid_: Switch, button
 A hostile Character that stands still and shoots arrows at the Player Character.
 _Avoid_: Ranged guard
 
+**Rat**:
+A small hostile Character that scurries about the Room at random and only faces, chases and bites the Player Character inside a small circle around it. A Rat that lands from a Throw stands Dazed for a moment.
+_Avoid_: Mouse, vermin, swarm (when referring to the Character)
+
+**Dazed**:
+Said of a Rat that has just landed from a Throw: for a short game time it skids to a stop and does nothing of its own, so a pile of thrown Rats stays where it landed.
+_Avoid_: Stunned (that names the Boss's `recover` after a dash)
+
 **Arrow**:
 A projectile shot by an Archer that stops at the first Wall, Obstacle or Character it reaches and hurts a Character it hits. While it flies it is named like `arrow2`, so the player can list it and name it as the source of `acc`, which sends it at a new target; it then passes through the Player Character instead of its Archer. A landed arrow cannot be named.
 _Avoid_: Bullet
@@ -49,7 +57,7 @@ A projectile a Boss launches. It is named like `dagger3` or `shiv7`, so the play
 _Avoid_: Dagger (that is the Weapon the player picks up), Knife, Arrow (an Archer's projectile)
 
 **Tutorial Room**:
-One of the Rooms before the arena that teaches one mechanic (tutorial1 to tutorial5, fetch, pierce, wheel, swarm and reflect). Most have a Locked Exit until the player has used it.
+One of the Rooms before the arena that teaches one mechanic (tutorial1 to tutorial5, fetch, pierce, wheel, swarm, nest and reflect). Most have a Locked Exit until the player has used it.
 _Avoid_: Level, demo (when referring to these rooms in the game)
 
 **World Object**:
@@ -81,7 +89,7 @@ Said of a World Object that is in its Room but not yet in play: it is not shown,
 _Avoid_: Inactive, disabled, hidden (that names an object kept out of Commands for good)
 
 **Hostile**:
-A Character that opposes the Player Character, such as a Guard, an Archer or a Boss. A Hostile never attacks another Hostile in melee; its Arrows still hurt any Character they hit, except other Archers, which an Archer's Arrow passes through until the player throws it.
+A Character that opposes the Player Character, such as a Guard, an Archer, a Rat or a Boss. A Hostile never attacks another Hostile in melee; its Arrows still hurt any Character they hit, except other Archers, which an Archer's Arrow passes through until the player throws it.
 _Avoid_: Enemy (when referring to the glossary term), faction
 
 **Weapon**:

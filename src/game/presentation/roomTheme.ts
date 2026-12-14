@@ -27,6 +27,6 @@ export type RoomThemeName = keyof typeof ROOM_THEMES
 export function roomThemeName(roomId: string | null | undefined): RoomThemeName {
   if (roomId === 'arena') return 'arena'
   if (roomId === 'storage') return 'storage'
-  if (roomId?.startsWith('tutorial') || ['fetch', 'pierce', 'swarm', 'reflect', 'wheel'].includes(roomId ?? '')) return 'training'
+  if (roomId?.startsWith('tutorial') || ['fetch', 'pierce', 'swarm', 'nest', 'reflect', 'wheel'].includes(roomId ?? '')) return 'training'
   return 'dungeon'
 }

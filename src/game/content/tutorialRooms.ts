@@ -7,7 +7,7 @@ import { ARENA_DEFINITION } from './arena.ts'
 import { WHEEL_DEFINITION } from './wheel.ts'
 import { FETCH_DEFINITION, FETCH_PIERCE_IDS, PIERCE_DEFINITION } from './fetchAndPierce.ts'
 import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
-import { REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
+import { NEST_DEFINITION, REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
 import { boulder, buildRooms, dagger, guard, ROOM_ENTRY, STANDS_FIRM, type RoomDefinition } from './roomPieces.ts'
@@ -111,6 +111,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
   PIERCE_DEFINITION,
   WHEEL_DEFINITION,
   SWARM_DEFINITION,
+  NEST_DEFINITION,
   REFLECT_DEFINITION,
 ]
 

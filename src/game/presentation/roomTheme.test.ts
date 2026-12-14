@@ -10,7 +10,7 @@ describe('room themes', () => {
   })
 
   it('gives the active training rooms a shared theme and distinct destination rooms', () => {
-    for (const roomId of ACTIVE_ROOM_IDS.filter(id => id.startsWith('tutorial') || ['fetch', 'pierce', 'swarm', 'reflect'].includes(id))) {
+    for (const roomId of ACTIVE_ROOM_IDS.filter(id => id.startsWith('tutorial') || ['fetch', 'pierce', 'swarm', 'nest', 'reflect'].includes(id))) {
       expect(roomThemeName(roomId)).toBe('training')
     }
     expect(roomThemeName('storage')).toBe('storage')

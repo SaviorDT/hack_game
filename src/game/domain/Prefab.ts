@@ -134,6 +134,23 @@ export const DEFAULT_PREFABS: readonly PrefabDefinition[] = [
     mass: 1000,
   },
   {
+    id: "rat",
+    name: "Rat",
+    role: "enemy",
+    kind: "rat",
+    displayWidth: 48,
+    displayHeight: 48,
+    scaleX: 1,
+    scaleY: 1,
+    speed: 260,
+    maxHealth: 30,
+    colliderWidth: 32,
+    colliderHeight: 22,
+    colliderShape: "box",
+    drag: 3,
+    restitution: 0,
+  },
+  {
     id: "dummy",
     name: "Target Dummy",
     role: "object",
@@ -178,6 +195,7 @@ export function inferPrefabId(obj: RoomObjectConfig): string {
   if (obj.kind === 'crate') return 'crate'
   if (obj.kind === 'plate') return 'plate'
   if (obj.kind === 'archer') return 'archer'
+  if (obj.kind === 'rat') return 'rat'
   if (obj.kind === 'spear') return 'spear'
   // The Boss has no prefab: guard prefab edits must not resize or re-health it.
   if (obj.kind === 'boss') return 'boss'

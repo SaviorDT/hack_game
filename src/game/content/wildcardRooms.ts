@@ -1,12 +1,13 @@
 import { wallFromEdges } from '../domain/Room.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
-import { archer, dagger, targetDummy, type RoomDefinition } from './roomPieces.ts'
+import { archer, dagger, plate, rat, targetDummy, type RoomDefinition } from './roomPieces.ts'
 
 /**
- * The two rooms that teach the Wildcard before the arena: swarm (throw many things with one name pattern) and
- * reflect (send flying arrows back), which is what returning the warden's Blades takes.
+ * The rooms that teach the Wildcard before the arena: swarm (throw many things with one name pattern), nest (throw
+ * many enemies to one place, then one dagger through them all) and reflect (send flying arrows back), which is what
+ * returning the warden's Blades takes.
  */
-export const WILDCARD_ROOM_IDS = { swarm: 'swarm', reflect: 'reflect' } as const
+export const WILDCARD_ROOM_IDS = { swarm: 'swarm', nest: 'nest', reflect: 'reflect' } as const
 
 /** Each knife lies just behind a dummy, as seen from the left, so a knife pulled to the player cuts through it. */
 /** Three rows, all below the hint banner. */
@@ -31,9 +32,50 @@ export const SWARM_DEFINITION: RoomDefinition = {
     dagger(swarmKnifeId(index), SWARM_KNIFE_X, y, { name: `knife${index + 1}` }),
   ]),
   exit: {
+    targetRoomId: WILDCARD_ROOM_IDS.nest,
+    label: WILDCARD_ROOM_IDS.nest,
+    requires: { kind: 'defeat', objectIds: SWARM_ROWS.map((_, index) => swarmDummyId(index)) },
+  },
+}
+
+/** Six rats in two loose rows of three over the right of the room, away from the entrance. */
+export const NEST_RATS = [
+  { id: 'nestrat1', name: 'rat1', x: 1150, y: 260 },
+  { id: 'nestrat2', name: 'rat2', x: 1400, y: 300 },
+  { id: 'nestrat3', name: 'rat3', x: 1650, y: 240 },
+  { id: 'nestrat4', name: 'rat4', x: 1150, y: 580 },
+  { id: 'nestrat5', name: 'rat5', x: 1400, y: 540 },
+  { id: 'nestrat6', name: 'rat6', x: 1650, y: 600 },
+] as const
+export const NEST_DAGGER_ID = 'nestdagger'
+export const NEST_DAGGER_POSITION = { x: 420, y: 420 } as const
+/**
+ * The plate the rats are herded onto: by the right wall, below the Exit. Thrown rats stop at the first rat in their
+ * way, so the pile grows from the plate towards where they came from; with nothing beyond the plate, the pile lies
+ * between the player and the plate, where the dagger thrown at `a` passes through it.
+ */
+export const NEST_PLATE_ID = 'nestplatea'
+export const NEST_PLATE_POSITION = { x: 1720, y: 520 } as const
+export const NEST_HINT = 'Round them up, then strike once: acc rat* a, then acc dagger a'
+
+/**
+ * nest: teaches combining the Wildcard with a piercing Throw. Six rats scurry about at random, too quick to chase
+ * down one by one. `acc rat* a` throws them all at the plate `a`, where they pile up against each other and stand
+ * dazed, and `acc dagger a` sends the only dagger through the pile.
+ */
+export const NEST_DEFINITION: RoomDefinition = {
+  id: WILDCARD_ROOM_IDS.nest,
+  hint: NEST_HINT,
+  goal: 'Defeat all six rats.',
+  objects: [
+    dagger(NEST_DAGGER_ID, NEST_DAGGER_POSITION.x, NEST_DAGGER_POSITION.y),
+    plate(NEST_PLATE_ID, NEST_PLATE_POSITION.x, NEST_PLATE_POSITION.y, 'a'),
+    ...NEST_RATS.map(({ id, name, x, y }) => rat(id, x, y, { name })),
+  ],
+  exit: {
     targetRoomId: WILDCARD_ROOM_IDS.reflect,
     label: WILDCARD_ROOM_IDS.reflect,
-    requires: { kind: 'defeat', objectIds: SWARM_ROWS.map((_, index) => swarmDummyId(index)) },
+    requires: { kind: 'defeat', objectIds: NEST_RATS.map(({ id }) => id) },
   },
 }
 

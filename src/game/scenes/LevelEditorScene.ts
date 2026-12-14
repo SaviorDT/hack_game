@@ -40,6 +40,7 @@ import {
 } from '../presentation/PhaserRoomView.ts'
 import { DUMMY_TEXTURE_KEY } from '../presentation/enemyLook.ts'
 import { BOSS_TEXTURE_KEY } from '../presentation/bossLook.ts'
+import { RAT_TEXTURE_KEY } from '../presentation/ratLook.ts'
 import { getWeaponAttackDurationMs } from '../content/weaponConstants.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import {
@@ -83,6 +84,7 @@ const KIND_TEXTURES: Readonly<Record<string, string>> = {
   plate: 'plate',
   dummy: DUMMY_TEXTURE_KEY,
   boss: BOSS_TEXTURE_KEY,
+  rat: RAT_TEXTURE_KEY,
   spear: 'spear',
 }
 

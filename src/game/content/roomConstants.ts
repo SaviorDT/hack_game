@@ -24,6 +24,7 @@ export const PROCESS_IDS = {
   arrow: 'arrow-flight',
   boss: 'boss-attacks',
   blade: 'blade-flight',
+  rat: 'rat-wander',
 } as const
 
 export const ROOM_LAYOUT = {

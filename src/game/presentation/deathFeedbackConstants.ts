@@ -68,6 +68,7 @@ const DEATH_PARTICLE_PALETTES = {
   guard: [0xe3595b, 0xa82f40, 0x7f8c8d, 0x4a5568, 0xd6d6d6],
   archer: [0xe3595b, 0xa82f40, 0x4e7a51, 0x7ca66c, 0x364f3b],
   dummy: [0xe3595b, 0xa82f40, 0x8b7d6b, 0xd6d6d6],
+  rat: [0xe3595b, 0xa82f40, 0x7d6b5b, 0x57483c, 0xd9899a],
   boss: [0x595963, 0x92919b, 0x682439, 0xc3a66b, 0xffbd32],
 } as const
 
@@ -98,7 +99,7 @@ export function resolveEnemyDeathProfile(worldObject: WorldObject): EnemyDeathPr
       shatterShake: DEATH_CAMERA_SHAKE_CONFIG.bossShatter,
     }
   }
-  const paletteKey = kind === 'archer' ? 'archer' : looksLikeDummy(worldObject) ? 'dummy' : 'guard'
+  const paletteKey = kind === 'archer' || kind === 'rat' ? kind : looksLikeDummy(worldObject) ? 'dummy' : 'guard'
   return {
     knockbackMs: ENEMY_DEATH_TIMING_CONFIG.standardKnockbackMs,
     knockbackDistance: ENEMY_DEATH_TIMING_CONFIG.standardKnockbackDistance,

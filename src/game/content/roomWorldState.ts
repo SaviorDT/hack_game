@@ -272,6 +272,9 @@ function enemyProcessId(obj: RoomObjectConfig): string {
   if (obj.kind === 'archer') {
     return PROCESS_IDS.archer
   }
+  if (obj.kind === 'rat') {
+    return PROCESS_IDS.rat
+  }
   return obj.kind === 'boss' ? PROCESS_IDS.boss : PROCESS_IDS.guard
 }
 

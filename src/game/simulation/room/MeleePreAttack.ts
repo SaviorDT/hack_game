@@ -5,6 +5,7 @@ import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import type { WorldState } from '../../domain/WorldState.ts'
 import { brake, GUARD_ACCELERATION } from '../Drive.ts'
+import { pursue } from '../Pursuit.ts'
 
 export type MeleePreAttackActor = CharacterCombatState & {
   speed: number
@@ -89,4 +90,22 @@ export function stepMeleePreAttack(
   }
 
   return 'idle'
+}
+
+/**
+ * Walks a melee attacker up to its target, slowing to stop with the target just within `reach` (the centre distance
+ * minus the gap still to close); once in reach it brakes.
+ */
+export function closeIntoReach(
+  context: MeleePreAttackTickContext,
+  actor: Pick<CharacterCombatState, 'x' | 'y'>,
+  target: Pick<CharacterCombatState, 'x' | 'y'>,
+  params: Pick<MeleePreAttackParams, 'reach' | 'gap' | 'speed'>,
+): void {
+  if (params.gap > params.reach) {
+    const stopDistance = Math.hypot(target.x - actor.x, target.y - actor.y) - (params.gap - params.reach)
+    pursue(context.state, context.worldObject, target, params.speed, context.tickDurationMs, stopDistance)
+  } else {
+    brake(context.worldObject, params.speed, GUARD_ACCELERATION, context.tickDurationMs)
+  }
 }

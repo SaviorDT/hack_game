@@ -1,4 +1,5 @@
 import { BLADE_NAME_RULES, BLADES_PER_WAVE, BOSS_CONFIG } from '../../content/bossConstants.ts'
+import { isDormant } from '../../domain/Dormant.ts'
 import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import type { CharacterCombatState } from '../../domain/CharacterState.ts'
@@ -104,7 +105,11 @@ export class BossProcess implements WorldObjectProcess {
   }
 
   tick(context: ProcessTickContext): void {
-    if (context.worldObject.roomId !== context.state.currentRoomId || context.state.outcome !== 'playing') {
+    if (
+      context.worldObject.roomId !== context.state.currentRoomId ||
+      context.state.outcome !== 'playing' ||
+      isDormant(context.worldObject)
+    ) {
       return
     }
     const boss = stateOf<BossState>(context.worldObject)

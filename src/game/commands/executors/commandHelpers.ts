@@ -1,4 +1,5 @@
 import type { WorldObject } from '../../domain/WorldObject.ts'
+import { isDormant } from '../../domain/Dormant.ts'
 import type { WorldState } from '../../domain/WorldState.ts'
 import { isDestroyed } from '../../domain/MvLimit.ts'
 
@@ -12,6 +13,7 @@ export function findObjectInRoom(state: WorldState, label: string): WorldObject 
       obj.roomId === state.currentRoomId &&
       currentRoom.objectIds.includes(obj.id) &&
       obj.metadata.hidden !== true &&
+      !isDormant(obj) &&
       !isDestroyed(obj),
   )
 

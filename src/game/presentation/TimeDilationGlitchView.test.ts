@@ -373,4 +373,27 @@ describe('TimeDilationGlitchView', () => {
     expect(removeUiFilterMock).toHaveBeenCalledWith(uiFilter)
     expect(view.getUiFilter()).toBeUndefined()
   })
+
+  it('glitches the world camera only on triggerWorldGlitch, weaker at a lower strength', () => {
+    const { mockScene, mockUiCamera, tweensList } = setupMockScene()
+    const view = new TimeDilationGlitchView()
+    view.mount(mockScene, mockUiCamera)
+    const worldFilter = view.getFilter()!
+    const uiFilter = view.getUiFilter()!
+
+    view.triggerWorldGlitch(0.4)
+    expect(worldFilter.active).toBe(true)
+    expect(uiFilter.active).toBe(false)
+    const smallPower = worldFilter.shakePowerMax
+    expect(smallPower).toBeGreaterThan(0)
+    expect(smallPower).toBeLessThan(RESET_GLITCH_SHAKE_POWER_MAX)
+
+    view.triggerWorldGlitch(1)
+    expect(worldFilter.shakePowerMax).toBeGreaterThan(smallPower)
+    expect(uiFilter.active).toBe(false)
+
+    tweensList.at(-1)?.onComplete?.()
+    expect(worldFilter.active).toBe(false)
+    expect(view.getResetGlitchFactor()).toBe(0)
+  })
 })

@@ -29,6 +29,10 @@ export type SoundId =
   | 'victory'
   | 'pauseOpen'
   | 'gameStart'
+  | 'bossAlarm'
+  | 'bossType'
+  | 'bossGlitchSmall'
+  | 'bossGlitchBig'
 
 export interface ToneStep {
   readonly wave: OscillatorType
@@ -266,5 +270,38 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { wave: 'square', startHz: 1760, offsetSec: 0.13, durationSec: 0.09, gain: 0.38 },
     ],
     noises: [{ offsetSec: 0, durationSec: 0.03, gain: 0.12 }],
+  },
+  /** Boss Intro opens: a two-tone alarm warble, crushed so it aliases like a broken siren. */
+  bossAlarm: {
+    tones: [
+      { wave: 'square', startHz: 880, offsetSec: 0, durationSec: 0.12, gain: 0.34 },
+      { wave: 'square', startHz: 587, offsetSec: 0.13, durationSec: 0.12, gain: 0.34 },
+      { wave: 'square', startHz: 880, offsetSec: 0.26, durationSec: 0.12, gain: 0.34 },
+      { wave: 'square', startHz: 587, endHz: 440, offsetSec: 0.39, durationSec: 0.2, gain: 0.36 },
+    ],
+    crushes: [{ startHz: 1760, endHz: 1174, holdHz: 3100, offsetSec: 0, durationSec: 0.58, gain: 0.16 }],
+  },
+  /** One heavy letter of the Boss's name: a deep thock under a noise snap and a short crushed hit. */
+  bossType: {
+    tones: [
+      { wave: 'triangle', startHz: 90, endHz: 45, offsetSec: 0, durationSec: 0.16, gain: 0.8 },
+      { wave: 'square', startHz: 110, endHz: 55, offsetSec: 0, durationSec: 0.08, gain: 0.3 },
+    ],
+    noises: [{ offsetSec: 0, durationSec: 0.05, gain: 0.4 }],
+    crushes: [{ startHz: 420, endHz: 140, holdHz: 1500, offsetSec: 0, durationSec: 0.09, gain: 0.25 }],
+  },
+  /** A small Boss Intro glitch: a short aliasing sweep. */
+  bossGlitchSmall: {
+    crushes: [{ startHz: 2600, endHz: 700, holdHz: 2300, offsetSec: 0, durationSec: 0.12, gain: 0.32 }],
+    noises: [{ offsetSec: 0, durationSec: 0.05, gain: 0.18 }],
+  },
+  /** The big Boss Intro glitch: a long crushed sweep and noise burst over a sub-bass drop. */
+  bossGlitchBig: {
+    tones: [{ wave: 'sawtooth', startHz: 110, endHz: 30, offsetSec: 0, durationSec: 0.45, gain: 0.7 }],
+    noises: [{ offsetSec: 0, durationSec: 0.22, gain: 0.5 }],
+    crushes: [
+      { startHz: 4200, endHz: 300, holdHz: 2600, offsetSec: 0, durationSec: 0.32, gain: 0.38 },
+      { startHz: 900, endHz: 3800, holdHz: 1900, offsetSec: 0.08, durationSec: 0.22, gain: 0.26 },
+    ],
   },
 }

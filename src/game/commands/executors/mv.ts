@@ -1,4 +1,5 @@
 import type { ParsedCommand } from '../ParsedCommand.ts'
+import { isDormant } from '../../domain/Dormant.ts'
 import type { CommandResult } from '../CommandResult.ts'
 import type { WorldState } from '../../domain/WorldState.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
@@ -50,6 +51,7 @@ export class MvCommandExecutor implements CommandExecutor {
         obj.roomId === state.currentRoomId &&
         currentRoom.objectIds.includes(obj.id) &&
         obj.metadata.hidden !== true &&
+        !isDormant(obj) &&
         !isDestroyed(obj) &&
         matcher.test(displayName(obj)),
       )

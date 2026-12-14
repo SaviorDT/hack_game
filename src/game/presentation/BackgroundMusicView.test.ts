@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ARENA_IDS } from '../content/arena.ts'
 import {
+  ARENA_BGM_GUITAR_SECONDS,
+  arenaPlayheadForGuitarIn,
   ARENA_BGM_KEY,
   ARENA_BGM_MELODY_KEY,
   ARENA_BGM_VOLUME_SCALE,
@@ -185,6 +187,33 @@ describe('BackgroundMusicView', () => {
     expect(arenaSeek).toBeGreaterThan(0)
     expect(arenaMelody.play).toHaveBeenLastCalledWith(arenaMelody.addMarker.mock.calls[0][0].name, { seek: arenaSeek })
     expect(full.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('cues the arena theme so its guitar comes in after the lead-in, both layers in step', () => {
+    const { scene, arenaFull, arenaMelody } = fakeScene()
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    view.setTheme('arena')
+    view.cueArenaGuitarIn(3000)
+    expect(arenaFull.stop).toHaveBeenCalled()
+    const seek = playSeek(arenaFull, 1)
+    expect(seek).toBeCloseTo(arenaPlayheadForGuitarIn(3000))
+    expect(seek! + 3).toBeCloseTo(ARENA_BGM_GUITAR_SECONDS)
+    expect(arenaMelody.play).toHaveBeenLastCalledWith(arenaMelody.addMarker.mock.calls[0][0].name, { seek })
+  })
+
+  it('leaves the main theme alone when cued for the arena guitar', () => {
+    const { scene, full } = fakeScene()
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    view.cueArenaGuitarIn(3000)
+    expect(full.stop).not.toHaveBeenCalled()
+    expect(full.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('never puts the arena playhead before the start of the track', () => {
+    expect(arenaPlayheadForGuitarIn(ARENA_BGM_GUITAR_SECONDS * 1000 + 5000)).toBe(0)
+    expect(arenaPlayheadForGuitarIn(0)).toBeCloseTo(ARENA_BGM_GUITAR_SECONDS)
   })
 
   it('does not start until both layers are loaded', () => {

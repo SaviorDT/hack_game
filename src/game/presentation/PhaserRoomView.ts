@@ -1,4 +1,5 @@
 import { ARCHER_SHOT_TEXTURE_URLS, archerTexture } from './archerLook.ts'
+import { isDormant } from '../domain/Dormant.ts'
 import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture } from './bossLook.ts'
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
@@ -338,7 +339,8 @@ export class PhaserRoomView {
       const label = this.labelById.get(worldObject.id)
 
       const objectState = displayState(worldObject)
-      const inCurrentRoom = worldObject.roomId === state.currentRoomId
+      // A dormant object (a Boss before its intro) is not drawn.
+      const inCurrentRoom = worldObject.roomId === state.currentRoomId && !isDormant(worldObject)
       const alive = objectState.alive !== false
       const equipped =
         objectState.equippedBy !== null &&

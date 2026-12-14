@@ -135,16 +135,29 @@ export class TimeDilationGlitchView {
 
   /** Triggers a whole-screen (world + UI) reset glitch burst decaying over RESET_GLITCH_DURATION_MS. */
   triggerResetGlitch(): void {
-    if (!this.filter && !this.uiFilter) return
+    this.startResetBurst(true, 1)
+  }
+
+  /**
+   * The reset glitch burst on the world camera only, starting at `strength` (0 to 1) of the full burst: what the
+   * main camera draws (the room, and anything fixed to it such as the Boss Intro letterbox) tears, the UI does not.
+   */
+  triggerWorldGlitch(strength: number): void {
+    this.startResetBurst(false, Math.min(1, Math.max(0, strength)))
+  }
+
+  private startResetBurst(includeUi: boolean, strength: number): void {
+    const controllers = includeUi ? [this.filter, this.uiFilter] : [this.filter]
+    if (!controllers.some(Boolean)) return
     this.fadeTween?.stop()
     this.fadeTween = undefined
     this.impulseTween?.stop()
     this.impulseTween = undefined
     this.resetGlitchTween?.stop()
     this.impulseFactor = 0
-    this.resetGlitchFactor = 1.0
+    this.resetGlitchFactor = strength
 
-    for (const controller of [this.filter, this.uiFilter]) {
+    for (const controller of controllers) {
       if (!controller) continue
       controller.active = true
       controller.shakePower = 1.0

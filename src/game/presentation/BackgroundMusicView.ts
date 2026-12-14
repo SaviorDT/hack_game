@@ -28,6 +28,16 @@ export const ARENA_BGM_MELODY_VOLUME_SCALE = 0.42
 export const BGM_RESTART_SECONDS = 10.55
 /** Seconds into the arena theme where `restart` starts it: where its lead melody comes in after the intro. Tunable. */
 export const ARENA_BGM_RESTART_SECONDS = 18
+/**
+ * Seconds into the arena theme where its main dirty guitar comes in. When the Boss Intro starts, the arena theme jumps
+ * to `leadIn` before this point, so the guitar lands right as the intro ends. Tunable.
+ */
+export const ARENA_BGM_GUITAR_SECONDS = 18
+
+/** Where to put the arena theme's playhead so its guitar comes in `leadInMs` from now (never before the start). */
+export function arenaPlayheadForGuitarIn(leadInMs: number): number {
+  return Math.max(0, ARENA_BGM_GUITAR_SECONDS - leadInMs / 1000)
+}
 
 /** Which layers are audible: the full mix (play), the melody alone (menus) or neither. */
 export type MusicMix = 'full' | 'melody' | 'silent'
@@ -189,10 +199,21 @@ export class BackgroundMusicView {
    * still wrap to the very beginning.
    */
   restart(): void {
+    this.playFrom(RESTART_SECONDS[this.theme])
+  }
+
+  /** Arena theme only: moves its playhead so the main guitar comes in `leadInMs` from now (the Boss Intro's end). */
+  cueArenaGuitarIn(leadInMs: number): void {
+    if (this.theme !== 'arena') return
+    this.playFrom(arenaPlayheadForGuitarIn(leadInMs))
+  }
+
+  /** Plays the current theme's two layers from `seconds` in, in step, in the current mix. */
+  private playFrom(seconds: number): void {
     const pair = this.sounds[this.theme]
     pair?.full.stop()
     pair?.melody.stop()
-    this.startTheme(RESTART_SECONDS[this.theme])
+    this.startTheme(seconds)
   }
 
   /** Degrades every layer to `hz` samples a second (command mode), or plays them clean when `undefined`. */

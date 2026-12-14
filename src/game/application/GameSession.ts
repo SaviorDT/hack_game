@@ -1,4 +1,5 @@
 import type { CommandContext } from '../commands/CommandContext.ts'
+import { setDormant } from '../domain/Dormant.ts'
 import type { CommandSubmissionService } from '../commands/CommandSubmissionService.ts'
 import type { CommandResult } from '../commands/CommandResult.ts'
 import type { SaveRepository } from '../persistence/SaveRepository.ts'
@@ -130,6 +131,11 @@ export class GameSession {
     this.applyMoveIntent()
     const gameDeltaMs = this.dependencies.simulationClock.toGameDelta(realDeltaMs)
     this.dependencies.simulationEngine.advance(this.dependencies.worldState, gameDeltaMs)
+  }
+
+  /** Makes a World Object dormant (out of play and not drawn), or brings it back into play. */
+  setDormant(objectId: string, dormant: boolean): void {
+    setDormant(this.dependencies.worldState, objectId, dormant)
   }
 
   getRenderPosition(objectId: string): RenderPosition | undefined {

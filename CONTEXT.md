@@ -72,6 +72,14 @@ _Avoid_: Enemy sprite (when referring to the character)
 A Hostile that guards the Exit of the last Room and alternates between several attacks of its own. It is not a Guard: it has its own attacks and is defeated to open the Exit. It can be the target of `acc` but never its source.
 _Avoid_: Guard (a Guard has no attack pattern of its own), final enemy
 
+**Boss Intro**:
+The short pause and warning shown when the player walks into a Boss's Room through its doorway, before the Boss appears and starts to act. A Room Reset or a loaded save does not show it.
+_Avoid_: Cutscene
+
+**Dormant**:
+Said of a World Object that is in its Room but not yet in play: it is not shown, does not act or Collide, cannot be attacked and cannot be named in a Command. A Boss is Dormant from the moment the player walks into its Room until its Boss Intro reveals it.
+_Avoid_: Inactive, disabled, hidden (that names an object kept out of Commands for good)
+
 **Hostile**:
 A Character that opposes the Player Character, such as a Guard, an Archer or a Boss. A Hostile never attacks another Hostile in melee; its Arrows still hurt any Character they hit, except other Archers, which an Archer's Arrow passes through until the player throws it.
 _Avoid_: Enemy (when referring to the glossary term), faction

@@ -1,4 +1,5 @@
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
+import { isDormant } from '../domain/Dormant.ts'
 import { isDestroyed } from '../domain/MvLimit.ts'
 import type { Room } from '../domain/Room.ts'
 import { visibleExitsOf } from '../domain/RoomTravel.ts'
@@ -14,7 +15,7 @@ export function getRoomDirectoryEntries(
 
   for (const objectId of room.objectIds) {
     const worldObject = state.worldObjects.find((candidate) => candidate.id === objectId)
-    if (!worldObject || worldObject.metadata.hidden === true || (!includePlayer && (worldObject.metadata.role === 'player' || worldObject.id === 'player'))) {
+    if (!worldObject || worldObject.metadata.hidden === true || isDormant(worldObject) || (!includePlayer && (worldObject.metadata.role === 'player' || worldObject.id === 'player'))) {
       continue
     }
 

@@ -1,4 +1,5 @@
 import { ShapeCollisionWorld, boxFromState } from './CollisionWorld.ts'
+import { isDormant } from './Dormant.ts'
 import type { CollisionWorld } from './CollisionWorld.ts'
 import { CHARACTER_ROLES, isHostileRole } from './CharacterState.ts'
 import type { CharacterCombatState } from './CharacterState.ts'
@@ -71,6 +72,7 @@ export class CombatService {
           worldObject.roomId === state.currentRoomId &&
           CHARACTER_ROLES.includes(String(worldObject.metadata.role)) &&
           characterState(worldObject).alive &&
+          !isDormant(worldObject) &&
           // A Hostile Character never attacks another Hostile Character.
           !(attackerIsHostile && isHostileRole(worldObject.metadata.role)),
       )

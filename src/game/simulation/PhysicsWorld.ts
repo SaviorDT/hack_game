@@ -1,4 +1,5 @@
 import { collidesPhysically, colliderTagsOf, isSolidTagged } from '../domain/ColliderTag.ts'
+import { isDormant } from '../domain/Dormant.ts'
 import { ShapeCollisionWorld, boxFromState, contactOf, isCircle, type Box, type Bounds, type CollisionWorld } from '../domain/CollisionWorld.ts'
 import { resolveCollision } from '../domain/CollisionResponse.ts'
 import { resolvePhysicsAttr, velocityDecay, type PhysicsAttr } from '../domain/PhysicsAttr.ts'
@@ -155,6 +156,7 @@ export class PhysicsWorld {
         !bodyState ||
         object.roomId !== state.currentRoomId ||
         bodyState.alive === false ||
+        isDormant(object) ||
         (bodyState.equippedBy && !bodyState.thrown)
       ) {
         continue

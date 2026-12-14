@@ -25,6 +25,8 @@ import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
 import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
 import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
 import { beginRoomScroll, type RoomScrollTransition } from '../presentation/RoomScrollTransition.ts'
+import { BossIntroSequence } from './bossIntroSequence.ts'
+import { bossIntroDurationMs } from '../presentation/bossIntroTimeline.ts'
 import { RoomAmbienceView } from '../presentation/RoomAmbienceView.ts'
 import type { TutorialHudContext } from '../presentation/StagedTutorialPrompts.ts'
 import {
@@ -50,6 +52,13 @@ import {
 
 /** The colour behind the room, around its walls. */
 const WORLD_BACKGROUND_COLOR = '#0b141d'
+/** Keys still handled while the Boss Intro plays: pausing, and movement held through to the fight. */
+const BOSS_INTRO_PASSTHROUGH_KEYS: ReadonlySet<string> = new Set([
+    ' ',
+    'space',
+    'p',
+    ...Object.values(INPUT_BINDINGS.movement).flat(),
+])
 /** Whether `acc` accepts `$mouse`; shared by the command and its Throw Glitch preview. */
 const ALLOW_MOUSE_TARGET = false
 
@@ -94,6 +103,19 @@ export class GameScene extends Phaser.Scene {
     private isPaused = false
     private cursorVisible: boolean | undefined
     private roomScroll: RoomScrollTransition | undefined
+    /** Walking into a Boss's Room: dormant Boss, a short delay, then the Boss Intro (the game stands still). */
+    private readonly bossIntro = new BossIntroSequence({
+        scene: this,
+        setDormant: (objectId, dormant) => this.session.setDormant(objectId, dormant),
+        bossDisplay: (objectId) => this.roomView.getObjectDisplay(objectId),
+        mainCamera: () => this.cameras?.main,
+        glitch: (strength) => this.glitchView.triggerWorldGlitch(strength),
+        // Command Mode is forced to end as the intro starts; that frame still runs, so every view follows.
+        onIntroStart: () => {
+            this.closeCommandInput()
+            gameMusic.cueArenaGuitarIn(bossIntroDurationMs())
+        },
+    })
 
     constructor() {
         super({ key: 'game' })
@@ -240,6 +262,7 @@ export class GameScene extends Phaser.Scene {
             this.cursorVisible = undefined
             this.roomScroll?.finish()
             this.roomScroll = undefined
+            this.bossIntro.cancel()
             this.ambienceView.destroy()
             this.events.off(
                 Phaser.Scenes?.Events?.ADDED_TO_SCENE ?? 'addedtoscene',
@@ -274,10 +297,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     update(_time: number, delta: number): void {
-        // While the camera scrolls to the next room the game stands still.
+        // While the camera scrolls to the next room, or the Boss Intro plays, the game stands still.
         if (this.roomScroll) {
             if (!this.roomScroll.update(delta)) return
             this.roomScroll = undefined
+            this.bossIntro.onRoomScrollEnded()
+        }
+        if (this.bossIntro.update(delta)) {
+            this.glitchView.update(delta)
+            return
         }
         this.session.update(delta)
         this.glitchView.setMode(this.session.inputMode)
@@ -287,6 +315,8 @@ export class GameScene extends Phaser.Scene {
         let scrollFromRoomId: string | undefined
         const playerFrom = this.playerPosition
         if (worldState.currentRoomId !== this.lastRoomId) {
+            // Leaving before the intro brings the Boss back into play, so the save below never holds it dormant.
+            this.bossIntro.cancel()
             scrollFromRoomId = this.lastRoomId ?? undefined
             this.lastRoomId = worldState.currentRoomId
             this.savedTutorialRoomId = this.session.getSavedCurrentRoomId()
@@ -346,6 +376,7 @@ export class GameScene extends Phaser.Scene {
                 playerFrom,
                 backgroundColor: WORLD_BACKGROUND_COLOR,
             })
+            if (this.roomScroll) this.bossIntro.onRoomScrollStarted(worldState, scrollFromRoomId)
         }
         this.outcomePanel?.update(worldState, this.roomView.isGameOverReady(worldState))
         this.syncCursorVisibility()
@@ -365,13 +396,17 @@ export class GameScene extends Phaser.Scene {
             this.slotHoldStartedRoomId = undefined
             this.slotHoldRecorded = false
             this.macroIndicatorView.cancelHoldProgress()
-            if (this.session.inputMode === 'command') {
-                this.session.enterMovementMode()
-                this.inlineCommandInputView?.clearInput()
-                this.inlineCommandInputView?.setVisible(false)
-                this.enteredByShift = false
-            }
+            this.closeCommandInput()
         }
+    }
+
+    /** Leaves Command Mode, clearing and hiding the Command Input. */
+    private closeCommandInput(): void {
+        if (this.session.inputMode !== 'command') return
+        this.session.enterMovementMode()
+        this.inlineCommandInputView?.clearInput()
+        this.inlineCommandInputView?.setVisible(false)
+        this.enteredByShift = false
     }
 
     public isCommandEditorOpen(): boolean {
@@ -518,6 +553,12 @@ export class GameScene extends Phaser.Scene {
             return false
         }
 
+        // During the Boss Intro only pausing and the movement keys (held for when it ends) get through.
+        if (this.bossIntro.isPlaying() && !BOSS_INTRO_PASSTHROUGH_KEYS.has(key)) {
+            event.preventDefault()
+            return false
+        }
+
         if (this.session.inputMode === 'movement') {
             this.roomView.cancelExecutePose()
             const unlocks = getTutorialFeatureUnlocks(
@@ -619,12 +660,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     private canResetRoom(): boolean {
-        return this.session.getWorldState().outcome === 'playing' && !this.isCommandEditorOpen()
+        return this.session.getWorldState().outcome === 'playing' && !this.isCommandEditorOpen() && !this.bossIntro.isPlaying()
     }
 
     // Room Reset: back to the Save Slot's record (written on entering the room), without
     // rewriting it. With no record yet, this is a fresh start like the RESET choice.
     private resetRoom(): void {
+        this.bossIntro.cancel()
         gameMusic.restart()
         if (!this.session.loadSavedState()) {
             this.scene.restart({

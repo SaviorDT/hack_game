@@ -379,3 +379,25 @@ describe('boss chase timer', () => {
     expect(pickNextAttack(-max, () => 0, max)).toBe('retreat')
   })
 })
+
+describe('dormant warden (before its Boss Intro)', () => {
+  it('stays put, is left out of ls and acc, and acts again once woken', () => {
+    const session = arenaSession()
+    const warden = body(session, ARENA_IDS.boss)
+    const start = { x: warden.x, y: warden.y }
+    session.setDormant(ARENA_IDS.boss, true)
+
+    for (let tick = 0; tick < 60; tick += 1) session.update(SIMULATION_TICK_MS)
+    expect({ x: warden.x, y: warden.y }).toEqual(start)
+    expect(warden.health).toBe(warden.maxHealth)
+    const state = session.getWorldState()
+    const arena = state.rooms.find((room) => room.id === ARENA_IDS.room)!
+    expect(getRoomDirectoryEntries(state, arena, true).join(' ')).not.toContain(ARENA_IDS.boss)
+    expect(session.submitCommand(`acc excalibur ${ARENA_IDS.boss}`).status).not.toBe('success')
+
+    session.setDormant(ARENA_IDS.boss, false)
+    expect(session.submitCommand(`acc excalibur ${ARENA_IDS.boss}`).status).toBe('success')
+    for (let tick = 0; tick < 60; tick += 1) session.update(SIMULATION_TICK_MS)
+    expect({ x: warden.x, y: warden.y }).not.toEqual(start)
+  })
+})

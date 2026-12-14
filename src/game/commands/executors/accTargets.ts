@@ -1,4 +1,5 @@
 import type { WorldState } from '../../domain/WorldState.ts'
+import { isDormant } from '../../domain/Dormant.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
 import { isDestroyed } from '../../domain/MvLimit.ts'
@@ -55,6 +56,7 @@ export function resolveAccSources(state: WorldState, label: string, targetId?: s
     obj.roomId === state.currentRoomId &&
     currentRoom?.objectIds.includes(obj.id) === true &&
     obj.metadata.hidden !== true &&
+    !isDormant(obj) &&
     !isDestroyed(obj) &&
     canBeThrown(obj) &&
     obj.id !== targetId &&

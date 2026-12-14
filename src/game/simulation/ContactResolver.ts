@@ -1,4 +1,5 @@
 import { ShapeCollisionWorld } from '../domain/CollisionWorld.ts'
+import { isDormant } from '../domain/Dormant.ts'
 import type { CollisionWorld } from '../domain/CollisionWorld.ts'
 import { colliderTagsOf, type ColliderTag, type WeaponColliderTag } from '../domain/ColliderTag.ts'
 import type { CharacterState } from '../domain/CharacterState.ts'
@@ -106,7 +107,9 @@ export class ContactResolver {
 
   resolve(state: WorldState): void {
     const context: ContactContext = { simulationTick: state.simulationTick }
-    const inRoom = state.worldObjects.filter((worldObject) => worldObject.roomId === state.currentRoomId)
+    const inRoom = state.worldObjects.filter(
+      (worldObject) => worldObject.roomId === state.currentRoomId && !isDormant(worldObject),
+    )
 
     for (const actor of inRoom) {
       const actorBody = bodyOf(actor)

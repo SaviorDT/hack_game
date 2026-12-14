@@ -262,22 +262,11 @@ describe('PauseScene', () => {
       for (let i = 0; i < 3; i += 1) handleKeyDown(key('ArrowDown'))
     }
 
-    it('resumes on Escape in the main menu, like Space', () => {
+    it('ignores Escape in the main menu and does not resume', () => {
       const { scene, handleKeyDown } = setupScene()
       const resumeSpy = vi.spyOn(scene, 'resumeGame')
-      handleKeyDown(key('Escape'))
-      expect(resumeSpy).toHaveBeenCalledTimes(1)
-    })
-
-    it('ignores Escape in the return-to-title confirmation', () => {
-      const { scene, handleKeyDown } = setupScene()
-      const resumeSpy = vi.spyOn(scene, 'resumeGame')
-      selectTitle(handleKeyDown)
-      handleKeyDown(key('Enter'))
-      expect(scene.isInConfirm()).toBe(true)
       handleKeyDown(key('Escape'))
       expect(resumeSpy).not.toHaveBeenCalled()
-      expect(scene.isInConfirm()).toBe(true)
     })
 
     it('returns from the help subscreen on Enter', () => {
@@ -384,13 +373,6 @@ describe('PauseScene', () => {
     handleKeyDown3({ key: 'P', preventDefault: preventDefault3 } as unknown as KeyboardEvent)
     expect(resumeSpy3).toHaveBeenCalledTimes(1)
     expect(preventDefault3).toHaveBeenCalled()
-
-    const { scene: scene4, handleKeyDown: handleKeyDown4 } = setupScene()
-    const resumeSpy4 = vi.spyOn(scene4, 'resumeGame')
-    const preventDefault4 = vi.fn()
-    handleKeyDown4({ key: 'Escape', preventDefault: preventDefault4 } as unknown as KeyboardEvent)
-    expect(resumeSpy4).toHaveBeenCalledTimes(1)
-    expect(preventDefault4).toHaveBeenCalled()
   })
 
   it('resumes on Space or P even when a non-RESUME item is selected', () => {
@@ -432,13 +414,13 @@ describe('PauseScene', () => {
     expect(resumeSpy).not.toHaveBeenCalled()
   })
 
-  it('displays navigation hint including SPACE/P/ESC RESUME in main menu', () => {
+  it('displays navigation hint including SPACE/P RESUME in main menu', () => {
     const scene = new PauseScene()
     const textSpy = vi.spyOn(scene.add, 'text')
     scene.create()
 
     const navPrompt = textSpy.mock.calls.find(
-      call => call[1] === 860 && typeof call[2] === 'string' && call[2].includes('<SPACE/P/ESC> RESUME'),
+      call => call[1] === 860 && typeof call[2] === 'string' && call[2].includes('<SPACE/P> RESUME'),
     )
     expect(navPrompt).toBeDefined()
     expect((navPrompt?.[3] as any)?.color).toBe('#505050')
@@ -455,7 +437,7 @@ describe('PauseScene', () => {
 
   it('displays SPACE / P in help screen', () => {
     const lines = getHelpLines('hold-shift', getTutorialFeatureUnlocks('tutorial3'))
-    expect(lines.some((line) => line.includes('SPACE / P / ESC') && line.includes('Open pause menu'))).toBe(true)
+    expect(lines.some((line) => line.includes('SPACE / P') && line.includes('Open pause menu'))).toBe(true)
   })
 
   it('separates typing tips from general shortcuts in help screen', () => {

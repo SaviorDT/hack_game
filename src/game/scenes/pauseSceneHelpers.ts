@@ -349,7 +349,7 @@ export function getHelpLines(
     '',
     '-- SHORTCUTS --',
     ...recordedCommandHelp,
-    '  SPACE / P / ESC      Open pause menu',
+    '  SPACE / P            Open pause menu',
     '  R                    Reset current room',
   ]
 }

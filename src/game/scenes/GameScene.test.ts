@@ -237,16 +237,6 @@ describe('GameScene key handling', () => {
     expect(result).toBe(false)
   })
 
-  it('opens the pause menu on Escape in movement mode', () => {
-    const { scene, handleKeyDown } = setupScene()
-    const openPause = vi.spyOn(scene, 'openPause').mockImplementation(() => {})
-    const preventDefault = vi.fn()
-    const result = handleKeyDown({ key: 'Escape', repeat: false, preventDefault } as unknown as KeyboardEvent)
-    expect(openPause).toHaveBeenCalledTimes(1)
-    expect(preventDefault).toHaveBeenCalled()
-    expect(result).toBe(false)
-  })
-
   it('allows Space to pass through to command input when in command mode', () => {
     const { scene, session, handleKeyDown } = setupScene()
     const openPause = vi.spyOn(scene, 'openPause').mockImplementation(() => {})

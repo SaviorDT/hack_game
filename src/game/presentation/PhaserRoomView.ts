@@ -1,6 +1,6 @@
 import { ARCHER_SHOT_TEXTURE_URLS, archerTexture } from './archerLook.ts'
 import { isDormant } from '../domain/Dormant.ts'
-import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture } from './bossLook.ts'
+import { BOSS_TEXTURE_KEY, BOSS_TEXTURE_URLS, bossTexture, isBossAsleep } from './bossLook.ts'
 import guardAttack from '../../assets/game/characters/guard/attack.png'
 import guardPreAttack from '../../assets/game/characters/guard/pre-attack.png'
 import guardRecover from '../../assets/game/characters/guard/recover.png'
@@ -177,6 +177,7 @@ interface DisplayState {
   weaponAttackDistance?: unknown
   angle?: unknown
   bossMode?: unknown
+  spawnHoldMs?: unknown
   lastShotTick?: unknown
   preAttacking?: unknown
 }
@@ -463,7 +464,12 @@ export class PhaserRoomView {
                 : step === 0 ? (role === 'player' ? PLAYER_TEXTURE_KEY : GUARD_TEXTURE_KEY)
                 : `${role}-step-${step === 1 ? 'a' : 'b'}`
         this.setTexturePreservingSize(sprite, kind === 'boss'
-          ? bossTexture(texture, objectState.preAttacking ? 'retreat' : objectState.bossMode, isDyingEnemy)
+          ? bossTexture(
+              texture,
+              objectState.preAttacking ? 'retreat' : objectState.bossMode,
+              isDyingEnemy,
+              isBossAsleep(objectState.spawnHoldMs),
+            )
           : texture)
         this.lastPositionById.set(worldObject.id, { x, y })
       }

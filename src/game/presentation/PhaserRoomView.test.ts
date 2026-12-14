@@ -274,6 +274,8 @@ describe('PhaserRoomView', () => {
     stateFor('guard_a').preAttacking = true
     stateFor('arch').preAttacking = true
     stateFor('warden').preAttacking = true
+    // Awake: past the eyeless part of its spawn hold.
+    ;(stateFor('warden') as { spawnHoldMs?: number }).spawnHoldMs = 0
     view.update(state)
 
     expect(guardImg.texture.key).toBe('guard-pre-attack')

@@ -3,6 +3,13 @@ import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 /** Tuning for the Boss and its Blades. Times are game time, so Command Mode slows them too. */
 export const BOSS_CONFIG = {
   maxHealth: 300,
+  /**
+   * How long the Boss stands still once it comes into play: when its Boss Intro ends, and when the arena is entered
+   * again or restarted (a Room Reset or a game-over retry). Tunable.
+   */
+  spawnHoldMs: 1100,
+  /** Within the spawn hold, how long the Boss shows its idle frame with its eye dark before the eye lights up. Keep it below `spawnHoldMs`. Tunable. */
+  wakeMs: 600,
   /** Top speed while chasing. */
   chaseSpeed: 200,
   /** Health a melee hit takes from its target. */

@@ -27,12 +27,12 @@ export const ARENA_BGM_MELODY_VOLUME_SCALE = 0.42
 /** Seconds into the main theme where `restart` starts it: where its lead melody comes in. Tunable. */
 export const BGM_RESTART_SECONDS = 10.55
 /** Seconds into the arena theme where `restart` starts it: where its lead melody comes in after the intro. Tunable. */
-export const ARENA_BGM_RESTART_SECONDS = 18
+export const ARENA_BGM_RESTART_SECONDS = 18.5
 /**
  * Seconds into the arena theme where its main dirty guitar comes in. When the Boss Intro starts, the arena theme jumps
  * to `leadIn` before this point, so the guitar lands right as the intro ends. Tunable.
  */
-export const ARENA_BGM_GUITAR_SECONDS = 18
+export const ARENA_BGM_GUITAR_SECONDS = 18.5
 
 /** Where to put the arena theme's playhead so its guitar comes in `leadInMs` from now (never before the start). */
 export function arenaPlayheadForGuitarIn(leadInMs: number): number {

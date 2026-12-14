@@ -37,9 +37,11 @@ interface Body {
   preAttacking?: boolean
   chaseRemainingMs?: number | null
   phaseDiff?: number
+  spawnHoldMs?: number
 }
 
-function arenaSession(): GameSession {
+/** An arena session; the Boss skips its stand-still on coming into play unless `keepSpawnHold` is set. */
+function arenaSession({ keepSpawnHold = false } = {}): GameSession {
   const session = createRoomSession({
     movementBindings: bindings,
     storage: memoryStorage,
@@ -48,6 +50,7 @@ function arenaSession(): GameSession {
   // The player outlasts the Blades, so these tests look at the Boss.
   const player = body(session, 'player')
   player.health = player.maxHealth = 100_000
+  if (!keepSpawnHold) body(session, ARENA_IDS.boss).spawnHoldMs = 0
   return session
 }
 
@@ -380,6 +383,45 @@ describe('boss chase timer', () => {
   })
 })
 
+describe('boss spawn hold', () => {
+  function bossDistanceToPlayer(session: GameSession): number {
+    const boss = body(session, ARENA_IDS.boss)
+    const player = body(session, 'player')
+    return Math.hypot(player.x - boss.x, player.y - boss.y)
+  }
+
+  it('stands still for a moment on coming into play, then chases', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession({ keepSpawnHold: true })
+    const boss = body(session, ARENA_IDS.boss)
+    const start = { x: boss.x, y: boss.y }
+    expect(BOSS_CONFIG.spawnHoldMs).toBeGreaterThan(0)
+
+    runFor(session, BOSS_CONFIG.spawnHoldMs - 100)
+    expect({ x: boss.x, y: boss.y }).toEqual(start)
+    expect(boss.preAttacking ?? false).toBe(false)
+
+    const before = bossDistanceToPlayer(session)
+    runFor(session, 1100)
+    expect(bossDistanceToPlayer(session)).toBeLessThan(before - 100)
+  })
+
+  it('stands still again once woken from dormant', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    session.setDormant(ARENA_IDS.boss, true)
+    runFor(session, 100)
+    session.setDormant(ARENA_IDS.boss, false)
+    const start = { x: boss.x, y: boss.y }
+
+    runFor(session, BOSS_CONFIG.spawnHoldMs - 100)
+    expect({ x: boss.x, y: boss.y }).toEqual(start)
+    runFor(session, 1100)
+    expect({ x: boss.x, y: boss.y }).not.toEqual(start)
+  })
+})
+
 describe('dormant warden (before its Boss Intro)', () => {
   it('stays put, is left out of ls and acc, and acts again once woken', () => {
     const session = arenaSession()
@@ -397,7 +439,8 @@ describe('dormant warden (before its Boss Intro)', () => {
 
     session.setDormant(ARENA_IDS.boss, false)
     expect(session.submitCommand(`acc excalibur ${ARENA_IDS.boss}`).status).toBe('success')
-    for (let tick = 0; tick < 60; tick += 1) session.update(SIMULATION_TICK_MS)
+    // Woken, it first stands still for its spawn hold.
+    runFor(session, BOSS_CONFIG.spawnHoldMs + 1000)
     expect({ x: warden.x, y: warden.y }).not.toEqual(start)
   })
 })

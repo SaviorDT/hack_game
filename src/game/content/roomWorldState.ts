@@ -254,6 +254,8 @@ function bossStartState(bossId: string) {
     bladeIds: bladeIdsFor(bossId),
     bossMode: 'chase',
     bossModeElapsedMs: 0,
+    /** The Boss stands still this long once it comes into play. */
+    spawnHoldMs: BOSS_CONFIG.spawnHoldMs as number,
     /** Rolled on the Boss's first chasing tick. */
     chaseRemainingMs: null as number | null,
     phaseDiff: 0,

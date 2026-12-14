@@ -31,6 +31,8 @@ type BossState = CharacterCombatState & {
   bossMode: BossMode
   /** Game time spent in the current mode. */
   bossModeElapsedMs: number
+  /** Game time left standing still after coming into play; re-armed while out of play (saves may lack it). */
+  spawnHoldMs?: number
   /** Chase time left before the next attack; unset until rolled on the first chasing tick (saves may lack it). */
   chaseRemainingMs?: number | null
   /** Retreat-and-dash starts minus volley starts, kept within ±`BOSS_CONFIG.maxPhaseDiff`. */
@@ -105,14 +107,15 @@ export class BossProcess implements WorldObjectProcess {
   }
 
   tick(context: ProcessTickContext): void {
-    if (
-      context.worldObject.roomId !== context.state.currentRoomId ||
-      context.state.outcome !== 'playing' ||
-      isDormant(context.worldObject)
-    ) {
+    if (context.state.outcome !== 'playing') {
       return
     }
     const boss = stateOf<BossState>(context.worldObject)
+    if (context.worldObject.roomId !== context.state.currentRoomId || isDormant(context.worldObject)) {
+      // Out of play (another room, or dormant before its Boss Intro): it will stand still again on coming in.
+      boss.spawnHoldMs = BOSS_CONFIG.spawnHoldMs
+      return
+    }
     const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
     const player = playerObject ? stateOf<CharacterCombatState>(playerObject) : undefined
     if (!boss.alive || !player?.alive || (boss.knockbackMs ?? 0) > 0) {
@@ -120,6 +123,9 @@ export class BossProcess implements WorldObjectProcess {
       return
     }
     boss.facing = player.x < boss.x ? 'left' : 'right'
+    if (this.holdsStill(context, boss)) {
+      return
+    }
     boss.bossModeElapsedMs += context.tickDurationMs
     switch (boss.bossMode) {
       case 'chase':
@@ -133,6 +139,17 @@ export class BossProcess implements WorldObjectProcess {
       case 'recover':
         return this.recover(context, boss)
     }
+  }
+
+  /** Counts down the stand-still after coming into play, braking meanwhile; true while it lasts. */
+  private holdsStill(context: ProcessTickContext, boss: BossState): boolean {
+    if ((boss.spawnHoldMs ?? 0) <= 0) {
+      return false
+    }
+    boss.spawnHoldMs = (boss.spawnHoldMs ?? 0) - context.tickDurationMs
+    resetMeleePreAttack(boss)
+    brake(context.worldObject, boss.speed, GUARD_ACCELERATION, context.tickDurationMs)
+    return true
   }
 
   private enter(boss: BossState, mode: BossMode): void {

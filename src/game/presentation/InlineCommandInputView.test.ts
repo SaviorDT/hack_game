@@ -7,7 +7,7 @@ import {
 import { COLOR_DIM } from './uiTheme.ts'
 
 describe('InlineCommandInputView', () => {
-  function setupView(completionProvider?: CommandCompletionProvider) {
+  function setupView(completionProvider?: CommandCompletionProvider, historyProvider?: () => readonly string[]) {
     const keydownListeners: ((event: KeyboardEvent) => void)[] = []
     const texts: {
       x: number
@@ -126,7 +126,7 @@ describe('InlineCommandInputView', () => {
     }[] = []
     const onSubmit = vi.fn()
     const view = new InlineCommandInputView()
-    view.mount(mockScene, onSubmit, completionProvider)
+    view.mount(mockScene, onSubmit, completionProvider, historyProvider)
 
     const dispatchKeydown = (event: Partial<KeyboardEvent>) => {
       const e = {
@@ -145,6 +145,19 @@ describe('InlineCommandInputView', () => {
 
     return { view, onSubmit, dispatchKeydown, timers, texts, rectangles }
   }
+
+  it('skips back-to-back duplicate commands when recalling history', () => {
+    const { view, dispatchKeydown } = setupView(undefined, () => ['mv room', 'acc', 'acc'])
+    view.setKeyGate(() => true)
+    view.setVisible(true)
+
+    dispatchKeydown({ key: 'ArrowUp' })
+    expect(view.getValue()).toBe('acc')
+    dispatchKeydown({ key: 'ArrowUp' })
+    expect(view.getValue()).toBe('mv room')
+    dispatchKeydown({ key: 'ArrowDown' })
+    expect(view.getValue()).toBe('acc')
+  })
 
   it('calls keyGate on keydown even when not visible (for movement/mode triggers)', () => {
     const { view, dispatchKeydown } = setupView()

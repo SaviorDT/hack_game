@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { collapseRepeatedCommands } from '../commands/CommandHistory.ts'
 import { gameSoundEngine, type SoundPlayer } from './SoundEngine.ts'
 import {
   COLOR_DIM,
@@ -433,7 +434,7 @@ export class InlineCommandInputView {
   }
 
   private navigateHistory(direction: -1 | 1): void {
-    const history = this.historyProvider?.() ?? []
+    const history = collapseRepeatedCommands(this.historyProvider?.() ?? [])
     if (history.length === 0) {
       return
     }

@@ -32,6 +32,7 @@ const BANNER_PADDING_X = 30
 const HINT_TEXT_X = BANNER_LEFT + BANNER_PADDING_X
 const TUTORIAL_MOVE_PROMPT = '<W A S D> Move'
 const TUTORIAL_ATTACK_PROMPT = '<J> Attack'
+const HELP_POPUP_TEXT = 'try <space> for more info'
 
 type TutorialPromptStage = 'move' | 'attack' | 'complete' | null
 type HintBanner = TutorialPromptBanner
@@ -70,6 +71,9 @@ export class PhaserGameHud {
   private readonly hintBanner: HintBanner
   private readonly movePromptBanner: HintBanner
   private readonly attackPromptBanner: HintBanner
+  private readonly helpPopup: HintBanner
+  /** The Room hint and tutorial prompts, hidden as one while the help pop-up takes their place. */
+  private readonly promptLayer: Phaser.GameObjects.Container
   private readonly popupMaskGraphics: Phaser.GameObjects.Graphics
   private readonly popupGeometryMask: Phaser.Display.Masks.GeometryMask
   private readonly stagedTutorialPrompts: StagedTutorialPrompts
@@ -102,6 +106,7 @@ export class PhaserGameHud {
       (text, value) => this.typeText(text, value),
       () => this.clearTypingTimer(),
     )
+    this.helpPopup = createHintBanner(scene, HELP_POPUP_TEXT)
     this.popupMaskGraphics = scene.make.graphics({})
       .fillStyle(0xffffff, 1)
       .fillRect(BANNER_LEFT, BANNER_TOP, BANNER_WIDTH, BANNER_HEIGHT)
@@ -109,13 +114,13 @@ export class PhaserGameHud {
     this.applyPopupMask(this.movePromptBanner.container)
     this.applyPopupMask(this.attackPromptBanner.container)
 
-    this.root.add([
-      this.roomText,
-      navigation,
+    this.promptLayer = scene.add.container(0, 0)
+    this.promptLayer.add([
       this.hintBanner.container,
       this.movePromptBanner.container,
       this.attackPromptBanner.container,
     ])
+    this.root.add([this.roomText, navigation, this.promptLayer, this.helpPopup.container])
   }
 
   private applyPopupMask(container: Phaser.GameObjects.Container): void {
@@ -299,6 +304,11 @@ export class PhaserGameHud {
     this.fadeTween = undefined
     this.tutorialPromptStage = undefined
     this.hideTutorialBanners()
+  }
+
+  setHelpPopupVisible(visible: boolean): void {
+    this.helpPopup.container.setVisible(visible)
+    this.promptLayer.setVisible(!visible)
   }
 
   getRoot(): Phaser.GameObjects.Container {

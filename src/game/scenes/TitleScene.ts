@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { clearDeathHelp } from '../application/DeathHelpTracker.ts'
 import {
   loadCommandTypingMode,
   loadSoundEnabled,
@@ -273,6 +274,7 @@ export class TitleScene extends Phaser.Scene {
             } else {
               // A game from the beginning (START or NEW GAME) is the only way back to the main theme.
               gameMusic.setTheme('main')
+              clearDeathHelp()
               this.scene.start('game')
             }
           },

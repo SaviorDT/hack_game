@@ -326,6 +326,10 @@ Once ready, `PhaserGameOutcomePanel` shows the `[RESET]` and `[TITLE]` choices b
 - **Default selection**: `[RESET]`.
 - **Effect**: `[RESET]` restarts the scene with `resumeFromSave: true` (and `commandPromptsUnlocked: true`, which lets Tutorial2 show its command prompts) and falls back to a fresh room start when no usable save exists. `[TITLE]` starts `TitleScene` directly and leaves the Save Slot untouched.
 
+### Death Help Pop-up
+
+`DeathHelpTracker` (`application/DeathHelpTracker.ts`, Phaser-free) counts Player Character deaths per Room. `GameScene.update` passes it the World State each frame, and it counts a death once, as `outcome` turns to `game-over`. From a Room's third death (`DEATHS_BEFORE_HELP`), `PhaserGameHud` shows `try <space> for more info` in the top banner position while that Room is being played (not during Game Over), hiding the Room hint and tutorial prompts until it closes. `GameScene.openPause` dismisses it, and it is not offered again for that Room. The counts and pending offers are stored in `localStorage` (`hack-game.death-help`), apart from the Save Slot snapshot so Save Points never overwrite them; they survive RESET, resume and page reloads, and only starting a New Game from `TitleScene` clears them.
+
 ### Enemy Death Feedback
 
 When a hostile enemy (`guard`, `archer`, `boss`) or Target Dummy (`dummy`) transitions from `alive: true` to `alive: false` in the current room, `CombatFeedback` and `PhaserRoomView` play a game-time-synchronized death sequence (centralized in `presentation/deathFeedbackConstants.ts`, reusing `ShapeCollisionWorld`-resolved knockback via `stepDeathKnockback`):

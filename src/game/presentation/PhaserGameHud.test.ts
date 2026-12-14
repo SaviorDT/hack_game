@@ -234,11 +234,29 @@ describe('PhaserGameHud', () => {
     } as unknown as WorldState
   }
 
+  it('shows the help pop-up in place of the other banners', () => {
+    const { mockScene } = setupMockScene()
+    const hud = new PhaserGameHud(mockScene)
+    const { helpPopup, promptLayer } = hud as unknown as {
+      helpPopup: { container: { setVisible: unknown } }
+      promptLayer: { setVisible: unknown }
+    }
+    const showPopup = vi.fn()
+    const showPrompts = vi.fn()
+    helpPopup.container.setVisible = showPopup
+    promptLayer.setVisible = showPrompts
+
+    hud.setHelpPopupVisible(true)
+
+    expect(showPopup).toHaveBeenCalledWith(true)
+    expect(showPrompts).toHaveBeenCalledWith(false)
+  })
+
   it('creates UI elements with terminal font and color palette matching main UI', () => {
     const { mockScene, createdTexts, createdRects } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)
 
-    expect(createdTexts.length).toBe(5)
+    expect(createdTexts.length).toBe(6)
     const [roomText, navText, hintText] = createdTexts
 
     // All texts use TERMINAL_FONT
@@ -257,7 +275,7 @@ describe('PhaserGameHud', () => {
     expect(hintText.obj.setAlign).toHaveBeenCalledWith('left')
 
     // Hint panel rectangle styling
-    expect(createdRects.length).toBe(3)
+    expect(createdRects.length).toBe(4)
     const hintPanel = createdRects[0]
     expect(hintPanel.fill).toBe(PANEL_BG)
     expect(hintPanel.alpha).toBe(PANEL_BG_ALPHA)

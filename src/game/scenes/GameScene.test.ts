@@ -32,6 +32,7 @@ vi.mock('../presentation/PhaserGameHud.ts', () => ({
     update = vi.fn()
     destroy = vi.fn()
     getRoot = vi.fn()
+    setHelpPopupVisible = vi.fn()
   },
 }))
 
@@ -802,6 +803,15 @@ describe('GameScene key handling', () => {
 
       scene.openPause()
       expect(cancelSpy).toHaveBeenCalled()
+    })
+
+    it('closes the death help pop-up when the pause menu opens', () => {
+      const { scene, session } = setupScene()
+      Object.assign(scene, { scene: { isActive: () => false, launch: vi.fn(), pause: vi.fn() } })
+      const dismiss = vi.spyOn((scene as any).deathHelp, 'dismiss')
+
+      scene.openPause()
+      expect(dismiss).toHaveBeenCalledWith(session.getWorldState().currentRoomId)
     })
 
     it('cancels hold progress on blur while holding slot key', () => {

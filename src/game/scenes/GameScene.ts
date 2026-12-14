@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { PhaserGameHud } from '../presentation/PhaserGameHud.ts'
 import type { MousePoint } from '../commands/CommandContext.ts'
 import type { GameSession } from '../application/GameSession.ts'
+import { DeathHelpTracker } from '../application/DeathHelpTracker.ts'
 import { createRoomSession } from '../content/createRoomSession.ts'
 import { ROOM_OBJECTS } from '../content/room.ts'
 import { createGameWorldState, getTutorialFeatureUnlocks } from '../content/tutorialRooms.ts'
@@ -83,6 +84,8 @@ export class GameScene extends Phaser.Scene {
     private playResetGlitch = false
     /** tutorial2 holds its command prompts back until the first RESET from Game Over. */
     private commandPromptsUnlocked = false
+    /** Reloaded from storage on each create; only New Game (TitleScene) clears it. */
+    private deathHelp = new DeathHelpTracker()
     private commandTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
     private customCommandTypingMode?: CommandTypingMode
     private enteredByShift = false
@@ -150,6 +153,7 @@ export class GameScene extends Phaser.Scene {
 
     create(): void {
         this.isPaused = false
+        this.deathHelp = new DeathHelpTracker()
         this.cursorVisible = undefined
         this.commandTypingMode = this.customCommandTypingMode ?? loadCommandTypingMode()
         this.tutorial3RecordedSlot = undefined
@@ -391,6 +395,8 @@ export class GameScene extends Phaser.Scene {
             this.commandTypingMode,
             this.getTutorialHudContext(),
         )
+        this.deathHelp.observe(worldState)
+        this.hud?.setHelpPopupVisible(this.deathHelp.isHelpVisible(worldState))
         this.commandEditor?.update(delta)
         this.errorFloatView.update(delta)
 
@@ -460,6 +466,8 @@ export class GameScene extends Phaser.Scene {
 
     public openPause(): void {
         if (this.scene.isActive('pause')) return
+        this.deathHelp.dismiss(this.session.getWorldState().currentRoomId)
+        this.hud?.setHelpPopupVisible(false)
         this.session.releaseAllKeys()
         // Shift is no longer tracked while paused, so a Shift-opened prompt stays open until Enter.
         this.enteredByShift = false

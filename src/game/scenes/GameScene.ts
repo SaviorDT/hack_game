@@ -57,6 +57,7 @@ const BOSS_INTRO_PASSTHROUGH_KEYS: ReadonlySet<string> = new Set([
     ' ',
     'space',
     'p',
+    'escape',
     ...Object.values(INPUT_BINDINGS.movement).flat(),
 ])
 /** Whether `acc` accepts `$mouse`; shared by the command and its Throw Glitch preview. */
@@ -567,7 +568,7 @@ export class GameScene extends Phaser.Scene {
                 { allowRecordedCommands: this.allowRecordedCommands },
             )
 
-            if ((key === ' ' || key === 'space' || key === 'p') && !this.outcomePanel?.menuActive) {
+            if ((key === ' ' || key === 'space' || key === 'p' || key === 'escape') && !this.outcomePanel?.menuActive) {
                 event.preventDefault()
                 if (!event.repeat) {
                     this.openPause()

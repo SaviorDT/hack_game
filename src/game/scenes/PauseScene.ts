@@ -152,7 +152,7 @@ export class PauseScene extends Phaser.Scene {
     this.buildTitleConfirm()
 
     this.mainMenuContainer.add(this.add.text(960, 860,
-      '<W A S D> <ARROWS> SELECT    <ENTER> CONFIRM    <SPACE/P> RESUME', {
+      '<W A S D> <ARROWS> SELECT    <ENTER> CONFIRM    <SPACE/P/ESC> RESUME', {
       fontFamily: TERMINAL_FONT,
       fontSize: '14px',
       color: COLOR_DIM,
@@ -455,7 +455,7 @@ export class PauseScene extends Phaser.Scene {
       this.handleConfirmKey(key, event)
       return
     }
-    if (key === ' ' || key === 'SPACE' || key === 'P') {
+    if (key === ' ' || key === 'SPACE' || key === 'P' || key === 'ESCAPE') {
       event.preventDefault()
       if (!event.repeat) {
         this.resumeWithAnimation()

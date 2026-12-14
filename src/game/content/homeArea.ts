@@ -86,8 +86,8 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
       boulder('gateboulder', 570, 630),
       plate('gateplate', 1560, 600),
       // Different speeds, so the guards arrive one after the other rather than together.
-      guard('gateguard', 1450, 300, { speed: 190, maxHealth: 60 }),
-      guard('gateguard_b', 1480, 470, { name: 'guard_b', speed: 120, maxHealth: 60 }),
+      guard('gateguard', 1450, 300, { speed: 190 }),
+      guard('gateguard_b', 1480, 470, { name: 'guard_b', speed: 120 }),
       archer('gatearcher', 1700, 200),
     ],
     exit: {

@@ -102,11 +102,11 @@ describe('home area', () => {
   it('yard: the archer shoots and pillars stop arrows; a crate pushed up to the archer shields a spear', () => {
     const session = gameIn(HOME_AREA_IDS.yard)
     runFor(session, 2500)
-    expect(body(session, 'player').health).toBe(100) // the entrance is behind the middle pillar
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth) // the entrance is behind the middle pillar
     walk(session, { x: 520, y: 250 }, { x: 760, y: 150 })
     // The first arrow may lead the player past where they stopped (archers aim ahead of a walker); the next one hits.
     runFor(session, 3000)
-    expect(body(session, 'player').health!).toBeLessThan(100) // out in the open you get hit
+    expect(body(session, 'player').health!).toBeLessThan(body(session, 'player').maxHealth!) // out in the open you get hit
     // Arrows would otherwise kill the player on the way: keep them alive for the route.
     body(session, 'player').health = 100000
 
@@ -121,7 +121,7 @@ describe('home area', () => {
     walk(session, { x: 560, y: 480 }, { x: 760, y: 480 }, { x: 900, y: 500 }, { x: 1150, y: 500 }, { x: 1150, y: 420 })
 
     // Each stab knocks the archer back, so put the crate right in front of it again, step in behind and stab.
-    body(session, 'player').health = 100
+    body(session, 'player').health = body(session, 'player').maxHealth
     for (let stab = 0; stab < 10 && body(session, 'yardarcher').alive !== false; stab++) {
       const archer = body(session, 'yardarcher')
       const mouse = { x: archer.x - 55 - 42, y: archer.y }
@@ -134,7 +134,7 @@ describe('home area', () => {
       runFor(session, 650)
     }
     expect(body(session, 'yardarcher').alive).toBe(false)
-    expect(body(session, 'player').health).toBe(100) // the crate took every arrow
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth) // the crate took every arrow
     expect(exitOpen(session)).toBe(true)
   })
 
@@ -180,8 +180,8 @@ describe('home area', () => {
     Object.assign(body(session, 'player'), { x: archer.x - 700, y: archer.y + 300 })
     Object.assign(guard, { x: archer.x - 300, y: archer.y + 300 * (300 / 700) })
     runFor(session, 2500)
-    expect(body(session, 'gateguard').health!).toBeLessThan(60)
-    expect(body(session, 'player').health).toBe(100)
+    expect(body(session, 'gateguard').health!).toBeLessThan(body(session, 'gateguard').maxHealth!)
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
   })
 
   it('keeps arrows that are not flying out of tab completion and acc', () => {

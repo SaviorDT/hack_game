@@ -90,7 +90,7 @@ describe('fetch', () => {
     expect(session.submitCommand('acc boulder hacker').status).toBe('success')
     runFor(session, 2500)
     expect(body(session, FETCH_BOULDER.id).x).toBeLessThan(900)
-    expect(body(session, 'player').health).toBe(100)
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
     walkTo(session, 700, 420)
     expect(session.submitCommand('acc boulder plate').status).toBe('success')
     runFor(session, 2500)

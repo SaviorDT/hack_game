@@ -16,11 +16,15 @@ export class WeaponDefinition {
   }
 }
 
-export const UNARMED = new WeaponDefinition('unarmed', 10, 500, 5)
-export const DAGGER = new WeaponDefinition('dagger', 35, 500, 10)
-/** Reaches past an 80 px crate to the Character behind it, but hits for less than a dagger. */
-export const SPEAR = new WeaponDefinition('spear', 20, 600, 120)
-export const GUARD_STRIKE = new WeaponDefinition('guard-strike', 40, 1000, 35)
+/** Strike Damage of every held Weapon, whatever it is; a Throw hurts more (`WEAPON_IMPACT_DAMAGE`). */
+export const HELD_WEAPON_STRIKE_DAMAGE = 1
+
+/** A bare-handed hit: half a held Weapon's. */
+export const UNARMED = new WeaponDefinition('unarmed', 0.5, 500, 5)
+export const DAGGER = new WeaponDefinition('dagger', HELD_WEAPON_STRIKE_DAMAGE, 500, 10)
+/** Reaches past an 80 px crate to the Character behind it, but strikes more slowly than a dagger. */
+export const SPEAR = new WeaponDefinition('spear', HELD_WEAPON_STRIKE_DAMAGE, 600, 120)
+export const GUARD_STRIKE = new WeaponDefinition('guard-strike', 2.5, 1000, 35)
 
 const WEAPONS_BY_ID: ReadonlyMap<string, WeaponDefinition> = new Map(
   [UNARMED, DAGGER, SPEAR, GUARD_STRIKE].map((weapon) => [weapon.id, weapon]),

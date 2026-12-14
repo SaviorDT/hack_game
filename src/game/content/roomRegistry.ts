@@ -4,7 +4,7 @@ import type { RoomExit } from '../domain/Room.ts'
 import { ARENA_DEFINITION, ARENA_IDS } from './arena.ts'
 import { HOME_AREA_ROOMS } from './homeArea.ts'
 import { ROOM_OBJECTS, type RoomObjectConfig } from './room.ts'
-import { ROOM_IDS } from './roomConstants.ts'
+import { MAX_HEALTH, ROOM_IDS } from './roomConstants.ts'
 import { ROOM_ENTRY, type RoomDefinition } from './roomPieces.ts'
 import { TUTORIAL_ROOMS, TUTORIAL_ROOM_IDS, ROOM_HINT } from './tutorialRooms.ts'
 import { TUTORIAL5_DEFINITION } from './tutorial5.ts'
@@ -399,7 +399,7 @@ export function getRoomObjectConfigs(roomId: string): RoomObjectConfig[] {
           displayHeight: 125,
           scaleX: 0.71,
           scaleY: 0.71,
-          maxHealth: 100,
+          maxHealth: MAX_HEALTH,
         }
     return [playerObj, ...defObjects]
   }

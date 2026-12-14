@@ -768,7 +768,7 @@ export class LevelEditorScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
     spawnDummyBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.()
-      this.spawnWorldObject('object', { kind: 'dummy', name: 'dummy', maxHealth: 1000, colliderWidth: 110, colliderHeight: 160 })
+      this.spawnWorldObject('object', { kind: 'dummy', name: 'dummy', colliderWidth: 110, colliderHeight: 160 })
     })
 
     items.push(spawnGuardBtn, spawnDaggerBtn, spawnCrateBtn, spawnBoulderBtn, spawnDummyBtn)

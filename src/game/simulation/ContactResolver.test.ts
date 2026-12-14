@@ -275,9 +275,15 @@ describe('engine without a contact resolver', () => {
 })
 
 describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
+  /** Enough to live through two hits, so repeated Impact Damage can be counted. */
+  const DUMMY_HEALTH = 3 * HIT
+
   function setupTarget() {
     const { state, dagger, resolver, body } = setup()
-    const [dummyObject] = createRoomObjects([targetDummy('testdummy', dagger.x, dagger.y)], ROOM_IDS.main)
+    const [dummyObject] = createRoomObjects(
+      [targetDummy('testdummy', dagger.x, dagger.y, { maxHealth: DUMMY_HEALTH })],
+      ROOM_IDS.main,
+    )
     state.worldObjects.push(dummyObject)
     state.rooms = state.rooms.map((room) =>
       room.id === ROOM_IDS.main ? { ...room, objectIds: [...room.objectIds, dummyObject.id] } : room,
@@ -289,7 +295,7 @@ describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
     const { state, dagger, resolver, dummy } = setupTarget()
     fly(dagger, 400)
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(1000 - HIT, 9)
+    expect(dummy.health).toBeCloseTo(DUMMY_HEALTH - HIT, 9)
     expect(dummy.alive).toBe(true)
   })
 
@@ -299,10 +305,10 @@ describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
     resolver.resolve(state)
     state.simulationTick += cooldownTicks - 1
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(1000 - HIT, 9)
+    expect(dummy.health).toBeCloseTo(DUMMY_HEALTH - HIT, 9)
     state.simulationTick += 1
     resolver.resolve(state)
-    expect(dummy.health).toBeCloseTo(1000 - 2 * HIT, 9)
+    expect(dummy.health).toBeCloseTo(DUMMY_HEALTH - 2 * HIT, 9)
   })
 
   it('defeats it at 0 Health and then leaves it alone', () => {
@@ -320,6 +326,6 @@ describe('ContactResolver: thrown weapon touching a Target Dummy', () => {
   it('is not hurt by a weapon that is not in flight', () => {
     const { state, resolver, dummy } = setupTarget()
     resolver.resolve(state)
-    expect(dummy.health).toBe(1000)
+    expect(dummy.health).toBe(DUMMY_HEALTH)
   })
 })

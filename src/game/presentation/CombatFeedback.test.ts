@@ -315,13 +315,13 @@ describe('CombatFeedback', () => {
     const guardObj = state.worldObjects.find((o) => o.id === 'guard_a')!
 
     // Non-lethal hit on an enemy does not induce hit camera shake
-    applyDamage(guardObj, 10, { fromX: 0, fromY: 0 })
+    applyDamage(guardObj, 1, { fromX: 0, fromY: 0 })
     state.simulationTick += 1
     feedback.update(state)
     expect(feedback.consumeCameraShakes()).toHaveLength(0)
 
     // Hit on player induces playerHit camera shake
-    applyDamage(playerObj, 10, { fromX: 500, fromY: 0 })
+    applyDamage(playerObj, 1, { fromX: 500, fromY: 0 })
     state.simulationTick += 1
     feedback.update(state)
     const shakes = feedback.consumeCameraShakes()

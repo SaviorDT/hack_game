@@ -2,7 +2,7 @@ import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 
 /** Tuning for the Boss and its Blades. Times are game time, so Command Mode slows them too. */
 export const BOSS_CONFIG = {
-  maxHealth: 4000,
+  maxHealth: 15,
   /**
    * How long the Boss stands still once it comes into play: when its Boss Intro ends, and when the arena is entered
    * again or restarted (a Room Reset or a game-over retry). Tunable.
@@ -13,7 +13,7 @@ export const BOSS_CONFIG = {
   /** Top speed while chasing. */
   chaseSpeed: 200,
   /** Health a melee hit takes from its target. */
-  strikeDamage: 40,
+  strikeDamage: 2,
   /** Melee wind-up while chasing before swinging (ms). */
   meleeWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs,
   /**
@@ -34,8 +34,8 @@ export const BOSS_CONFIG = {
   bladeSpeed: 500,
   /** Blades start this far from the Boss's centre, along their direction. */
   bladeSpawnDistance: 40,
-  /** Health a Blade takes from a target it touches in flight, whatever its speed: about a quarter of a dagger's 35. */
-  bladeImpactDamage: 8.5,
+  /** Health a Blade (a thrown knife) takes from a target it touches in flight, whatever its speed. */
+  bladeImpactDamage: 1,
   bladeSize: { width: 24, height: 24 },
   bladeDisplaySize: 56,
   /** Retreat: back away from the player, then dash. */
@@ -44,8 +44,8 @@ export const BOSS_CONFIG = {
   dashSpeed: 800,
   /** How fast the dash reaches its speed, px/s². */
   dashAcceleration: 12000,
-  /** Touching the player during a dash deals this much. */
-  dashDamage: 999,
+  /** Touching the player during a dash deals this much: all of the hacker's Health. */
+  dashDamage: 5,
   /** A dash ends once the Boss is this much slower than its dash speed (a wall or Obstacle stopped it). */
   dashStalledShare: 0.5,
   /** A dash is not judged stalled before it has had this long to get up to speed. */

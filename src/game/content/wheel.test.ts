@@ -63,7 +63,7 @@ describe('wheel', () => {
     expect(body(session, 'wheeldagger')).toMatchObject({ mvLimit: -1 })
   })
 
-  it('has a Target Dummy with 1000 Health that nothing collides with', () => {
+  it('has a Target Dummy with full Health that nothing collides with', () => {
     const session = wheelSession()
     const dummy = objectOf(session, WHEEL_DUMMY.id)
     expect(colliderTagsOf(dummy)).toEqual([{ class: 'target' }])
@@ -86,14 +86,14 @@ describe('wheel', () => {
     expect(player.x).toBeGreaterThan(dummy.x)
   })
 
-  it('hurts the dummy and destroys the thrown dagger when it hits the dummy', () => {
+  it('defeats the dummy with one Throw and destroys the thrown dagger when it hits the dummy', () => {
     const session = wheelSession()
     const dagger = body(session, 'wheeldagger')
     const dummy = body(session, WHEEL_DUMMY.id)
     expect(session.submitCommand('acc dagger dummy').status).toBe('success')
     runFor(session, 1500)
-    expect(dummy.health!).toBeLessThan(1000)
-    expect(dummy.alive).toBe(true)
+    expect(dummy.health).toBe(0)
+    expect(dummy.alive).toBe(false)
     expect(dagger.alive).toBe(false)
   })
 

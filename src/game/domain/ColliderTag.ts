@@ -1,8 +1,8 @@
 import type { JsonValue } from './JsonValue.ts'
 import type { WorldObject } from './WorldObject.ts'
 
-/** The Impact Damage of a thrown Weapon, whatever its speed: as much as a dagger's Strike Damage. */
-export const WEAPON_IMPACT_DAMAGE = 35
+/** The Impact Damage of a thrown Weapon, whatever its speed: two and a half times a held Weapon's Strike Damage. */
+export const WEAPON_IMPACT_DAMAGE = 2.5
 
 export type WeaponColliderTag = {
   readonly class: 'weapon'

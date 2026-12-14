@@ -800,15 +800,16 @@ describe('PhaserRoomView', () => {
     expect(daggerLabel.color).toBe(TEXT_COLOR)
     expect(boulderLabel.color).toBe(TEXT_COLOR)
 
-    playerState.health = 50
+    const playerMaxHealth = playerState.maxHealth as number
+    playerState.health = playerMaxHealth / 2
     view.update(state)
-    expect(hackerLabel.color).toBe(nameTagColorForHealth(50, 100))
+    expect(hackerLabel.color).toBe(nameTagColorForHealth(playerMaxHealth / 2, playerMaxHealth))
     expect(hackerLabel.color).not.toBe(NAME_TAG_FULL_HEALTH_COLOR)
     expect(daggerLabel.color).toBe(TEXT_COLOR)
 
     playerState.health = 1
     view.update(state)
-    expect(hackerLabel.color).toBe(nameTagColorForHealth(1, 100))
+    expect(hackerLabel.color).toBe(nameTagColorForHealth(1, playerMaxHealth))
     expect(nameTagColorForHealth(0, 100)).toBe(NAME_TAG_LOW_HEALTH_COLOR)
     expect(daggerLabel.color).toBe(TEXT_COLOR)
   })
@@ -953,12 +954,12 @@ describe('PhaserRoomView', () => {
     const player = state.worldObjects.find((o) => o.id === 'player')!
     const guard = state.worldObjects.find((o) => o.id === 'guard_a')!
 
-    applyDamage(guard, 10, { fromX: 0, fromY: 0 })
+    applyDamage(guard, 1, { fromX: 0, fromY: 0 })
     state.simulationTick += 1
     view.update(state)
     expect(shakeCalls).toHaveLength(0)
 
-    applyDamage(player, 10, { fromX: 500, fromY: 0 })
+    applyDamage(player, 1, { fromX: 500, fromY: 0 })
     state.simulationTick += 1
     view.update(state)
     expect(shakeCalls).toHaveLength(1)

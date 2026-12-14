@@ -54,6 +54,9 @@ const STATUS_COLORS = {
   NONE: 0x444444,
 }
 
+/** Health the preview's DMG and HEAL buttons take from or give to the previewed enemy: a held Weapon's strike. */
+const PREVIEW_HEALTH_STEP = 1
+
 // Panel geometry matching LevelEditor and SpeedEditor
 const PANEL_X = 96
 const PANEL_Y = 720
@@ -691,12 +694,12 @@ export class BehaviorTreeEditorScene extends Phaser.Scene {
     const dmgBtn = this.createButton(
       1295,
       196,
-      'DMG BOSS (-25)',
+      `DMG BOSS (-${PREVIEW_HEALTH_STEP})`,
       '#c62828',
       '#ffffff',
       () => {
-        this.sessionBundle.damageBoss(25)
-        this.showStatus('Damaged Boss by 25 HP.')
+        this.sessionBundle.damageBoss(PREVIEW_HEALTH_STEP)
+        this.showStatus(`Damaged Boss by ${PREVIEW_HEALTH_STEP} HP.`)
       },
       125,
       28,
@@ -704,12 +707,12 @@ export class BehaviorTreeEditorScene extends Phaser.Scene {
     const healBtn = this.createButton(
       1435,
       196,
-      'HEAL BOSS (+25)',
+      `HEAL BOSS (+${PREVIEW_HEALTH_STEP})`,
       '#2e7d32',
       '#ffffff',
       () => {
-        this.sessionBundle.healBoss(25)
-        this.showStatus('Healed Boss by 25 HP.')
+        this.sessionBundle.healBoss(PREVIEW_HEALTH_STEP)
+        this.showStatus(`Healed Boss by ${PREVIEW_HEALTH_STEP} HP.`)
       },
       125,
       28,

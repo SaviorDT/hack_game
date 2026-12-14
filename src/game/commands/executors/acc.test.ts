@@ -169,7 +169,7 @@ describe('AccCommandExecutor', () => {
     for (let i = 0; i < 30; i++) engine.advance(state, 16.67)
 
     expect(daggerState.immuneId).toBe(WORLD_OBJECT_IDS.player)
-    expect(playerState.health).toBe(100)
+    expect(playerState.health).toBe(playerState.maxHealth)
     expect(playerState.damageSequence).toBeUndefined()
   })
 

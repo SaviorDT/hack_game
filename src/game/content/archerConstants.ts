@@ -18,7 +18,7 @@ export const ARCHER_CONFIG = {
    */
   leadsWalkingTarget: true,
   /** Health an arrow takes from the Character it hits. */
-  arrowDamage: 35,
+  arrowDamage: 2,
   /** An arrow's collider, pointing along its flight. */
   arrowSize: { width: 28, height: 10 },
 } as const

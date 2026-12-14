@@ -2,11 +2,11 @@ import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { dagger, targetDummy, type RoomDefinition } from './roomPieces.ts'
 
 /** Where wheel's Target Dummy stands. */
-export const WHEEL_DUMMY = { id: 'dummy2', x: 960, y: 390, maxHealth: 200 } as const
+export const WHEEL_DUMMY = { id: 'dummy2', x: 960, y: 390, maxHealth: 2 } as const
 
 /**
  * wheel: a dagger on the left and a Target Dummy in the middle of the room, so the player can circle it and pull
- * the dagger through it again and again (each pass up to 50). Defeating the dummy opens the Exit on the right wall.
+ * the dagger through it. Defeating the dummy opens the Exit on the right wall.
  */
 export const WHEEL_DEFINITION: RoomDefinition = {
   id: TUTORIAL_ROOM_IDS.flyAround,

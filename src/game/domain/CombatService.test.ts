@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BasicWorldObject } from './BasicWorldObject.ts'
 import { CombatService } from './CombatService.ts'
-import { DAGGER, SPEAR, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
+import { DAGGER, HELD_WEAPON_STRIKE_DAMAGE, SPEAR, UNARMED, weaponFor, weaponIdForKind } from './WeaponDefinition.ts'
 import { getMutableWorldObjectState } from './WorldObjectState.ts'
 import { GAME_WEAPON_CONFIG } from '../content/weaponConstants.ts'
 import type { CharacterState } from './CharacterState.ts'
@@ -105,8 +105,8 @@ describe('attack', () => {
 
     const result = combat.attack(worldOf(player, guard), 'player')
 
-    expect(result).toEqual({ status: 'hit', targetId: 'guard', damage: 10 })
-    expect(stateOf(guard).health).toBe(90)
+    expect(result).toEqual({ status: 'hit', targetId: 'guard', damage: UNARMED.damage })
+    expect(stateOf(guard).health).toBe(100 - UNARMED.damage)
   })
 
   it('misses a character beyond the weapon reach', () => {
@@ -124,9 +124,9 @@ describe('attack', () => {
     expect(combat.attack(worldOf(player, guard), 'player')).toEqual({
       status: 'hit',
       targetId: 'guard',
-      damage: 35,
+      damage: DAGGER.damage,
     })
-    expect(stateOf(guard).health).toBe(65)
+    expect(stateOf(guard).health).toBe(100 - DAGGER.damage)
   })
 
   it('extends dagger damage reach by the equipped weapon attack distance', () => {
@@ -161,13 +161,13 @@ describe('attack', () => {
 
     combat.attack(worldOf(player, far, near), 'player')
 
-    expect(stateOf(near).health).toBe(65)
+    expect(stateOf(near).health).toBe(100 - DAGGER.damage)
     expect(stateOf(far).health).toBe(100)
   })
 
   it('defeats a character whose health reaches zero and keeps health at zero', () => {
     const player = character('player', 'player', 0, { weaponId: 'dagger' })
-    const guard = character('guard', 'guard', SIZE + 1, { health: 20 })
+    const guard = character('guard', 'guard', SIZE + 1, { health: DAGGER.damage / 2 })
 
     combat.attack(worldOf(player, guard), 'player')
 
@@ -226,7 +226,7 @@ describe('attack cooldown', () => {
 
     combat.advanceCooldowns(state, 1)
     expect(combat.attack(state, 'player')).toMatchObject({ status: 'hit' })
-    expect(stateOf(guard).health).toBe(80)
+    expect(stateOf(guard).health).toBe(100 - 2 * UNARMED.damage)
   })
 
   it('uses the cooldown of the weapon that made the attack', () => {
@@ -268,11 +268,12 @@ describe('spear', () => {
   /** An 80 px crate sits between the player and the archer: their boxes are 80 px apart. */
   const CRATE_GAP = 80
 
-  it('reaches further than a dagger but hits for less', () => {
+  it('reaches further than a dagger and strikes like every held Weapon', () => {
     expect(weaponFor('spear')).toBe(SPEAR)
     expect(SPEAR.reach).toBeGreaterThan(CRATE_GAP)
     expect(SPEAR.reach).toBeGreaterThan(DAGGER.reach)
-    expect(SPEAR.damage).toBeLessThan(DAGGER.damage)
+    expect(SPEAR.damage).toBe(HELD_WEAPON_STRIKE_DAMAGE)
+    expect(DAGGER.damage).toBe(HELD_WEAPON_STRIKE_DAMAGE)
   })
 
   it('stabs a Character across a crate-sized gap, where a dagger misses', () => {

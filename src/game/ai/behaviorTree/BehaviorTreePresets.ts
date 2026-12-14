@@ -307,8 +307,8 @@ export const TANK_BOSS_TREE: BehaviorTreeDef = {
               {
                 id: 'tank-act-heal',
                 type: 'heal',
-                name: 'Repair Chassis (+20 HP)',
-                params: { healAmount: 20 },
+                name: 'Repair Chassis (+1 HP)',
+                params: { healAmount: 1 },
               },
             ],
           },

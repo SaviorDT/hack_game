@@ -44,6 +44,8 @@ import { ROOM_IDS } from '../content/roomConstants.ts'
 import { TUTORIAL_ROOM_IDS } from '../content/tutorialRooms.ts'
 import { HOME_AREA_IDS } from '../content/homeArea.ts'
 import { ARENA_IDS } from '../content/arena.ts'
+import { BOSS_CONFIG } from '../content/bossConstants.ts'
+import { WHEEL_DUMMY } from '../content/wheel.ts'
 import { wouldOverlapAnyEditorObject } from './levelEditorHistory.ts'
 import { LevelEditorScene } from './LevelEditorScene.ts'
 import { SceneManager } from './SceneManager.ts'
@@ -163,7 +165,7 @@ describe('LevelEditorScene & Room Registry', () => {
 
       const moved = objects.map((o) => (o.kind === 'boss' ? { ...o, x: 900 } : o))
       setRoomObjectConfigs(ARENA_IDS.room, moved)
-      expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')).toMatchObject({ x: 900, maxHealth: 4000, strikeDamage: 40 })
+      expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')).toMatchObject({ x: 900, maxHealth: BOSS_CONFIG.maxHealth, strikeDamage: BOSS_CONFIG.strikeDamage })
 
       resetAllRooms()
       expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')?.x).not.toBe(900)
@@ -172,7 +174,7 @@ describe('LevelEditorScene & Room Registry', () => {
     it('serves wheel from its definition: a dagger and a Target Dummy, and an Exit on the right wall', () => {
       const objects = getRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround)
       expect(objects.map((o) => o.kind ?? o.role).sort()).toEqual(['dummy', 'weapon'])
-      expect(objects.find((o) => o.kind === 'dummy')?.maxHealth).toBe(200)
+      expect(objects.find((o) => o.kind === 'dummy')?.maxHealth).toBe(WHEEL_DUMMY.maxHealth)
       expect(getRoomDefinition(TUTORIAL_ROOM_IDS.flyAround)?.exit).toMatchObject({ targetRoomId: TUTORIAL_ROOM_IDS.selfThrow })
 
       setRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround, [])

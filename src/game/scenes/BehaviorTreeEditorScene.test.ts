@@ -16,6 +16,7 @@ import {
 } from '../ai/behaviorTree/BehaviorTreeModel.ts'
 import { createAiEditorSession } from './aiEditorSession.ts'
 import { WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
+import { BOSS_CONFIG } from '../content/bossConstants.ts'
 
 describe('BehaviorTreeEditorScene Logic & Presets', () => {
   it('provides all required built-in enemy and boss presets', () => {
@@ -36,8 +37,8 @@ describe('BehaviorTreeEditorScene Logic & Presets', () => {
     const bossObj = sessionBundle.worldState.worldObjects.find((o) => o.id === WORLD_OBJECT_IDS.guard)!
     const bState = bossObj.state as { health: number; maxHealth: number }
 
-    // Initially Boss is at 150/150 HP (Phase 1)
-    expect(bState.health).toBe(150)
+    // Initially Boss is at full HP (Phase 1)
+    expect(bState.health).toBe(BOSS_CONFIG.maxHealth)
     sessionBundle.step(33.333)
 
     let statuses = sessionBundle.getNodeStatuses()
@@ -47,9 +48,9 @@ describe('BehaviorTreeEditorScene Logic & Presets', () => {
     // Phase 1 sequence should run
     expect(statuses.get('boss-phase1-seq')).toBeDefined()
 
-    // Now damage boss into Phase 2 (HP = 60 / 150 = 40% < 50%)
-    sessionBundle.damageBoss(90)
-    expect(bState.health).toBe(60)
+    // Now damage boss into Phase 2 (40% of its HP left, < 50%)
+    sessionBundle.damageBoss(BOSS_CONFIG.maxHealth * 0.6)
+    expect(bState.health).toBeCloseTo(BOSS_CONFIG.maxHealth * 0.4, 9)
 
     sessionBundle.step(33.333)
     statuses = sessionBundle.getNodeStatuses()

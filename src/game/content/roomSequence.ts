@@ -46,7 +46,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "maxSpeed": 500,
           "movementMode": "acceleration"
         },
-        "maxHealth": 100,
+        "maxHealth": 5,
         "colliderWidth": 50,
         "colliderHeight": 71
       },
@@ -82,7 +82,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 60,
+        "maxHealth": 2.5,
         "speed": 0,
         "passive": true,
         "mass": 1000
@@ -124,18 +124,18 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "sentry",
         "role": "enemy",
         "name": "guard",
-        "strikeDamage": 100,
+        "strikeDamage": 2.5,
+        "chaseStartX": 960,
         "x": 1500,
         "y": 420,
         "displayWidth": 176,
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 30,
+        "speed": 210,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
+        "colliderHeight": 160
       }
     ],
     "exit": {
@@ -224,7 +224,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 30
+        "maxHealth": 2
       },
       {
         "id": "piercedummy2",
@@ -241,7 +241,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 30
+        "maxHealth": 2
       },
       {
         "id": "piercedummy3",
@@ -258,7 +258,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 30
+        "maxHealth": 2
       },
       {
         "id": "piercedagger",
@@ -415,7 +415,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 0.6,
         "scaleY": 0.6,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 66,
         "colliderHeight": 96,
         "mass": 1000
@@ -506,7 +506,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "maxHealth": 30,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -536,7 +536,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "maxHealth": 30,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -566,7 +566,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "maxHealth": 30,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -639,7 +639,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat1",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1150,
         "y": 260,
         "displayWidth": 48,
@@ -647,7 +647,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -658,7 +658,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat2",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1399,
         "y": 237,
         "displayWidth": 48,
@@ -666,7 +666,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -677,7 +677,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat3",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1650,
         "y": 240,
         "displayWidth": 48,
@@ -685,7 +685,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -696,7 +696,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat4",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1150,
         "y": 580,
         "displayWidth": 48,
@@ -704,7 +704,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -715,7 +715,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat5",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1404,
         "y": 582,
         "displayWidth": 48,
@@ -723,7 +723,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -734,7 +734,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "role": "enemy",
         "name": "rat6",
         "kind": "rat",
-        "strikeDamage": 15,
+        "strikeDamage": 1,
         "x": 1650,
         "y": 600,
         "displayWidth": 48,
@@ -742,7 +742,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 260,
-        "maxHealth": 30,
+        "maxHealth": 1,
         "colliderWidth": 32,
         "colliderHeight": 22,
         "drag": 3,
@@ -782,7 +782,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 110,
         "colliderHeight": 160,
         "mass": 1000
@@ -799,7 +799,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 110,
         "colliderHeight": 160,
         "mass": 1000
@@ -816,7 +816,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 110,
         "colliderHeight": 160,
         "mass": 1000
@@ -943,7 +943,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 190,
-        "maxHealth": 60,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -958,7 +958,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 120,
-        "maxHealth": 60,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -974,7 +974,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 110,
         "colliderHeight": 160,
         "mass": 1000
@@ -1042,7 +1042,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "maxSpeed": 500,
           "movementMode": "acceleration"
         },
-        "maxHealth": 100,
+        "maxHealth": 5,
         "colliderWidth": 50,
         "colliderHeight": 71
       }
@@ -1070,15 +1070,14 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
-        "holdOffsetY": 26,
-        "strikeDamage": 400
+        "holdOffsetY": 26
       },
       {
         "id": "warden",
         "role": "enemy",
         "name": "warden",
         "kind": "boss",
-        "strikeDamage": 40,
+        "strikeDamage": 2,
         "x": 1500,
         "y": 365,
         "displayWidth": 264,
@@ -1086,7 +1085,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 200,
-        "maxHealth": 4000,
+        "maxHealth": 15,
         "colliderWidth": 165,
         "colliderHeight": 240,
         "mass": 1000
@@ -1238,7 +1237,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "maxSpeed": 500,
           "movementMode": "acceleration"
         },
-        "maxHealth": 100,
+        "maxHealth": 5,
         "colliderWidth": 50,
         "colliderHeight": 71
       },
@@ -1355,9 +1354,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 30,
+        "maxHealth": 2.5,
         "speed": 380,
-        "strikeDamage": 100
+        "strikeDamage": 2.5
       }
     ],
     "exit": {
@@ -1408,7 +1407,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderWidth": 110,
         "colliderHeight": 160,
         "colliderShape": "box",
-        "maxHealth": 200
+        "maxHealth": 2
       }
     ],
     "exit": {
@@ -1444,7 +1443,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "maxSpeed": 500,
           "movementMode": "acceleration"
         },
-        "maxHealth": 100,
+        "maxHealth": 5,
         "colliderWidth": 50,
         "colliderHeight": 71
       },
@@ -1482,7 +1481,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "guard_a",
         "role": "enemy",
         "name": "guard_a",
-        "strikeDamage": 40,
+        "strikeDamage": 2.5,
         "x": 1558,
         "y": 422,
         "displayWidth": 176,
@@ -1490,7 +1489,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 200,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -1498,7 +1497,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "guard_b",
         "role": "enemy",
         "name": "guard_b",
-        "strikeDamage": 40,
+        "strikeDamage": 2.5,
         "x": 1277,
         "y": 205,
         "displayWidth": 176,
@@ -1506,7 +1505,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 200,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -1514,7 +1513,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "guard_c",
         "role": "enemy",
         "name": "guard_c",
-        "strikeDamage": 40,
+        "strikeDamage": 2.5,
         "x": 1221,
         "y": 563,
         "displayWidth": 176,
@@ -1522,7 +1521,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 200,
+        "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       }
@@ -1582,7 +1581,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 0,
-        "maxHealth": 100,
+        "maxHealth": 3,
         "colliderWidth": 110,
         "colliderHeight": 160,
         "mass": 1000

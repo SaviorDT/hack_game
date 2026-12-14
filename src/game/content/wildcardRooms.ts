@@ -14,7 +14,7 @@ export const WILDCARD_ROOM_IDS = { swarm: 'swarm', nest: 'nest', reflect: 'refle
 export const SWARM_ROWS = [320, 460, 600] as const
 export const SWARM_KNIFE_X = 1620
 export const SWARM_DUMMY_X = 1440
-export const SWARM_DUMMY_HEALTH = 30
+export const SWARM_DUMMY_HEALTH = 2
 export const swarmKnifeId = (index: number): string => `swarmknife${index + 1}`
 export const swarmDummyId = (index: number): string => `swarmdummy${index + 1}`
 export const SWARM_HINT = '* matches any part of a name. Pull every knife to you at once: acc knife* hacker'

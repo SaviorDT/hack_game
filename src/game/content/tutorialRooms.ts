@@ -53,6 +53,15 @@ function roomProgressIndex(roomId: string | null): number {
   return tutorialIndex < 0 ? TUTORIAL_ROOM_ORDER.length : tutorialIndex
 }
 
+/**
+ * tutorial2's guard. It has a plain guard's Health and strike: a held stab (1) does less than an `acc` Throw (fixed
+ * `WEAPON_IMPACT_DAMAGE`, 2.5), so the guard (2.5 Health) lives through a stab but not one Throw, and two guard strikes
+ * kill the hacker (5 Health). The guard is an ordinary chaser: it rushes the player once their x reaches `chaseStartX`.
+ */
+export const TUTORIAL2_GUARD = {
+  chaseStartX: ROOM_LAYOUT.rightHalfStartX,
+} as const
+
 export const TUTORIAL_ROOMS: RoomDefinition[] = [
   {
     id: TUTORIAL_ROOM_IDS.move,
@@ -62,7 +71,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the dummy, then walk into the exit.',
     objects: [
       dagger('tutorial1dagger', 640, 560),
-      guard('dummy', 1250, 420, { name: 'dummy', speed: 0, maxHealth: 60, passive: true, mass: STANDS_FIRM }),
+      guard('dummy', 1250, 420, { name: 'dummy', speed: 0, passive: true, mass: STANDS_FIRM }),
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.throw,
@@ -76,7 +85,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the guard. Try throwing the dagger with acc.',
     objects: [
       dagger('tutorial2dagger', 420, 600),
-      guard('sentry', 1500, 420, { speed: 0, maxHealth: 30, strikeDamage: 100, mass: STANDS_FIRM }),
+      guard('sentry', 1500, 420, { ...TUTORIAL2_GUARD }),
     ],
     exit: {
       targetRoomId: FETCH_PIERCE_IDS.fetch,
@@ -90,7 +99,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the fast guard.',
     objects: [
       dagger('tutorial3dagger', 430, 600),
-      guard('runner', 1550, 420, { speed: 380, maxHealth: 30, strikeDamage: 100 }),
+      guard('runner', 1550, 420, { speed: 380 }),
     ],
     exit: {
       targetRoomId: TUTORIAL_ROOM_IDS.mouseThrow,

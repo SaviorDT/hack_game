@@ -59,7 +59,7 @@ export function createDefaultNode(type: BehaviorNodeType, customId?: string): Be
     charge_attack: { chargeSpeed: 550 },
     flee: { safeDistance: 450, speedMultiplier: 1.2 },
     wait: { durationMs: 1000 },
-    heal: { healAmount: 15 },
+    heal: { healAmount: 1 },
     patrol: { speedMultiplier: 0.8 },
   }
 

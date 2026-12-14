@@ -1,6 +1,7 @@
 import { GameSession } from '../application/GameSession.ts'
 import { InputModeController } from '../application/InputModeController.ts'
-import { WORLD_OBJECT_IDS, ROOM_LAYOUT, PROCESS_IDS } from '../content/roomConstants.ts'
+import { BOSS_CONFIG } from '../content/bossConstants.ts'
+import { MAX_HEALTH, WORLD_OBJECT_IDS, ROOM_LAYOUT, PROCESS_IDS } from '../content/roomConstants.ts'
 import { createRoomCommandSubmissionService } from '../content/roomCommands.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import { ROOM_OBJECTS, type RoomObjectConfig } from '../content/room.ts'
@@ -70,7 +71,7 @@ export function createAiEditorSession(options?: {
   if (targetGuard) {
     const gState = targetGuard.state as Record<string, unknown>
     const initialGuardCfg = sourceObjects.find((o) => o.id === targetGuardId)
-    const initialMaxHp = options?.bossMaxHealth ?? (activeTree.id.includes('boss') ? 150 : (initialGuardCfg?.maxHealth ?? 100))
+    const initialMaxHp = options?.bossMaxHealth ?? (activeTree.id.includes('boss') ? BOSS_CONFIG.maxHealth : (initialGuardCfg?.maxHealth ?? MAX_HEALTH))
     gState.maxHealth = initialMaxHp
     gState.health = initialMaxHp
     if (options?.bossSpeed !== undefined) {
@@ -142,7 +143,7 @@ export function createAiEditorSession(options?: {
         const gState = guardObj.state as Record<string, unknown>
         gState.x = initialGuardCfg?.x ?? ROOM_LAYOUT.guardStart.x
         gState.y = initialGuardCfg?.y ?? ROOM_LAYOUT.guardStart.y
-        const maxHp = options?.bossMaxHealth ?? initialGuardCfg?.maxHealth ?? 100
+        const maxHp = options?.bossMaxHealth ?? initialGuardCfg?.maxHealth ?? MAX_HEALTH
         gState.health = maxHp
         gState.maxHealth = maxHp
         gState.alive = true

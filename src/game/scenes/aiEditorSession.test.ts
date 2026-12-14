@@ -51,8 +51,8 @@ describe('aiEditorSession', () => {
     // Now damage affects guard_b
     const g2 = bundle.worldState.worldObjects.find((o) => o.id === 'guard_b')!
     const initialHp = (g2.state as { health: number }).health
-    bundle.damageBoss(20)
-    expect((g2.state as { health: number }).health).toBe(initialHp - 20)
+    bundle.damageBoss(1)
+    expect((g2.state as { health: number }).health).toBe(initialHp - 1)
 
     // Switch to guard_c and step simulation
     expect(bundle.setTargetGuard('guard_c')).toBe(true)

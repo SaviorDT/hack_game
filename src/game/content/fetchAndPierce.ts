@@ -32,7 +32,7 @@ export const PIERCE_DUMMIES = [
   { id: 'piercedummy2', name: 'dummy2', x: 1060, y: 420 },
   { id: 'piercedummy3', name: 'dummy3', x: 1300, y: 420 },
 ] as const
-export const PIERCE_DUMMY_HEALTH = 30
+export const PIERCE_DUMMY_HEALTH = 2
 
 /**
  * pierce: teaches that a thrown dagger passes through what it is not aimed at and hurts it on the way. Three dummies

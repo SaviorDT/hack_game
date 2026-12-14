@@ -32,5 +32,5 @@ export const RAT_CONFIG = {
   /** Melee wind-up before the bite: the guard's, so it strikes as soon as the player is in reach. */
   preAttackMs: ENEMY_PRE_ATTACK_CONFIG.guardMeleeMs,
   /** Health a rat's bite takes; six of them make a crowd, so each bites less than a guard strikes. */
-  strikeDamage: 15,
+  strikeDamage: 1,
 } as const

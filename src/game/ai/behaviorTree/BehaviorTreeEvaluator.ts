@@ -1,5 +1,5 @@
 import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
-import { ROOM_LAYOUT, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
+import { MAX_HEALTH, ROOM_LAYOUT, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import type { CharacterCombatState, CharacterState } from '../../domain/CharacterState.ts'
 import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
@@ -229,7 +229,7 @@ export class BehaviorTreeEvaluator {
     if (!entityState.alive) return 'FAILURE'
 
     const thresholdPercent = params?.thresholdPercent ?? 50
-    const maxHealth = entityState.maxHealth || 100
+    const maxHealth = entityState.maxHealth || MAX_HEALTH
     const currentHealth = entityState.health ?? maxHealth
     const healthPercent = (currentHealth / maxHealth) * 100
 
@@ -499,11 +499,11 @@ export class BehaviorTreeEvaluator {
     const entityState = getMutableWorldObjectState<CharacterState>(context.entity)
     if (!entityState.alive) return 'FAILURE'
 
-    const maxHealth = entityState.maxHealth ?? 100
+    const maxHealth = entityState.maxHealth ?? MAX_HEALTH
     const currentHealth = entityState.health ?? maxHealth
     if (currentHealth >= maxHealth) return 'SUCCESS'
 
-    const amount = params?.healAmount ?? 10
+    const amount = params?.healAmount ?? 1
     entityState.health = Math.min(maxHealth, currentHealth + amount)
     return 'SUCCESS'
   }

@@ -417,6 +417,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
       discovered: true,
       weaponId: 'guard-strike',
       ...(obj.strikeDamage !== undefined ? { strikeDamage: obj.strikeDamage } : {}),
+      ...(obj.chaseStartX !== undefined ? { chaseStartX: obj.chaseStartX } : {}),
       attackCooldownMs: 0,
       alerted: false,
       chasing: false,

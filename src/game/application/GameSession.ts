@@ -20,7 +20,8 @@ import {
   type CommandSlotMap,
 } from './commandSlots.ts'
 
-export const SAVE_SCHEMA_VERSION = 5
+/** Raised whenever saved World State changes meaning, so older saves read as absent (6: the health remake, ADR 0023). */
+export const SAVE_SCHEMA_VERSION = 6
 
 export interface GameSessionDependencies {
   worldState: WorldState

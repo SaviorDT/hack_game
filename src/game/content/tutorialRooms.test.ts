@@ -3,6 +3,7 @@ import { createRoomSession } from './createRoomSession.ts'
 import {
   createGameWorldState,
   getTutorialFeatureUnlocks,
+  TUTORIAL2_GUARD,
   TUTORIAL_ROOM_IDS,
 } from './tutorialRooms.ts'
 import { HOME_AREA_IDS } from './homeArea.ts'
@@ -66,6 +67,66 @@ describe('tutorial rooms', () => {
     expect(tutorial2.objectIds.filter((id) => id !== 'player').sort()).toEqual(['sentry', 'tutorial2dagger'])
   })
 
+  describe('tutorial2: the guard', () => {
+    type Body = { x: number; y: number; health: number; maxHealth: number; alive: boolean }
+    const session = () => createRoomSession({
+      movementBindings: bindings,
+      storage: memoryStorage,
+      worldState: createGameWorldState(undefined, TUTORIAL_ROOM_IDS.throw),
+    })
+    const body = (s: GameSession, id: string) =>
+      s.getWorldState().worldObjects.find((o) => o.id === id)!.state as unknown as Body
+    const run = (s: GameSession, ms: number) => {
+      for (let i = 0; i < Math.round(ms / SIMULATION_TICK_MS); i++) s.update(SIMULATION_TICK_MS)
+    }
+
+    it('survives one held dagger stab', () => {
+      const s = session()
+      const guard = body(s, 'sentry')
+      const player = body(s, 'player')
+      const dagger = body(s, 'tutorial2dagger')
+      Object.assign(player, { x: dagger.x, y: dagger.y })
+      run(s, 200)
+      Object.assign(player, { x: guard.x - 85, y: guard.y })
+      s.attack()
+      run(s, 100)
+      expect(guard.health).toBeLessThan(guard.maxHealth)
+      expect(guard.alive).toBe(true)
+    })
+
+    it('dies to one acc-thrown dagger', () => {
+      const s = session()
+      expect(s.submitCommand('acc dagger guard').status).toBe('success')
+      run(s, 2000)
+      expect(body(s, 'sentry').alive).toBe(false)
+    })
+
+    it('stays put until the player reaches its chase range', () => {
+      const s = session()
+      const guard = body(s, 'sentry')
+      const startX = guard.x
+      Object.assign(body(s, 'player'), { x: TUTORIAL2_GUARD.chaseStartX - 100 })
+      run(s, 1000)
+      expect(guard.x).toBe(startX)
+    })
+
+    it('chases the player in range and kills the hacker in exactly two strikes', () => {
+      const s = session()
+      const guard = body(s, 'sentry')
+      const player = body(s, 'player')
+      Object.assign(player, { x: TUTORIAL2_GUARD.chaseStartX + 340, y: guard.y })
+      let hits = 0
+      let last = player.health
+      for (let i = 0; i < 1000 && player.alive; i++) {
+        run(s, SIMULATION_TICK_MS)
+        if (player.health < last) hits++
+        last = player.health
+      }
+      expect(hits).toBe(2)
+      expect(player.alive).toBe(false)
+    })
+  })
+
   describe('tutorial5: a gap covered by a line of archers', () => {
     const session = () => createRoomSession({
       movementBindings: { up: ['w'], down: ['s'], left: ['a'], right: ['d'] },
@@ -73,7 +134,7 @@ describe('tutorial rooms', () => {
       worldState: createGameWorldState(ROOM_OBJECTS, TUTORIAL_ROOM_IDS.selfThrow),
     })
     const player = (game: GameSession) => game.getWorldState().worldObjects.find((object) => object.id === 'player')!.state as {
-      x: number; y: number; health: number; alive: boolean
+      x: number; y: number; health: number; maxHealth: number; alive: boolean
     }
     const runFor = (game: GameSession, ms: number) => { for (let t = 0; t < ms; t += SIMULATION_TICK_MS) game.update(SIMULATION_TICK_MS) }
     const walkRight = (game: GameSession) => {
@@ -87,16 +148,16 @@ describe('tutorial rooms', () => {
     it('keeps the near side out of the archers\' aim, and the archers never hit each other', () => {
       const game = session()
       runFor(game, 5000)
-      expect(player(game).health).toBe(100)
+      expect(player(game).health).toBe(player(game).maxHealth)
       const archers = game.getWorldState().worldObjects.filter((object) => object.metadata.kind === 'archer' && object.roomId === TUTORIAL_ROOM_IDS.selfThrow)
       expect(archers).toHaveLength(6)
-      expect(archers.every((archer) => (archer.state as { health: number }).health === 100)).toBe(true)
+      expect(archers.every((archer) => { const s = archer.state as { health: number; maxHealth: number }; return s.health === s.maxHealth })).toBe(true)
     })
 
     it('punishes walking across: the archers aim ahead of a walker', () => {
       const game = session()
       walkRight(game)
-      expect(player(game).health).toBeLessThan(100)
+      expect(player(game).health).toBeLessThan(player(game).maxHealth)
     })
 
     it('lets the player throw themself across unhurt, onto the Exit to swarm', () => {
@@ -106,7 +167,7 @@ describe('tutorial rooms', () => {
       expect(game.submitCommand('acc hacker r').status).toBe('success')
       runFor(game, 2500)
       expect(game.getWorldState().currentRoomId).toBe('swarm')
-      expect(player(game).health).toBe(100)
+      expect(player(game).health).toBe(player(game).maxHealth)
     })
   })
 

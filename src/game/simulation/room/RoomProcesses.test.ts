@@ -354,7 +354,7 @@ describe('enemy pre-attack wind-up', () => {
     const engine = new TickSimulationEngine(ROOM_PROCESSES)
     engine.advance(state, DT)
     expect(guard.preAttacking).toBeFalsy()
-    expect(player.health as number).toBeLessThan(100)
+    expect(player.health as number).toBeLessThan(player.maxHealth as number)
     expect(guard.attackSequence).toBe(1)
     expect(guard.attackCooldownMs as number).toBeGreaterThan(0)
   })

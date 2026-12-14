@@ -52,6 +52,8 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   mvLimit?: number
   /** Health a guard's melee hit takes from its target; defaults to the guard-strike weapon's damage. */
   strikeDamage?: number
+  /** A plain guard chases once the player's x reaches this; defaults to the middle of the room (`ROOM_LAYOUT.rightHalfStartX`). */
+  chaseStartX?: number
   /** A special object: a pushable `crate`, a pressure `plate`, an `archer` or `rat` enemy, a Target `dummy`, or a `boss`. */
   kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear' | 'rat'
   /** The prefab template ID this object was instantiated from. */
@@ -74,7 +76,7 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
       turnaroundAcceleration: 6000,
       maxSpeed: 500,
     },
-    maxHealth: 100,
+    maxHealth: 5,
     colliderWidth: 50,
     colliderHeight: 71,
     name: "hacker",
@@ -118,11 +120,11 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleX: 1,
     scaleY: 1,
     speed: 210,
-    maxHealth: 200,
+    maxHealth: 2.5,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_a",
-    strikeDamage: 40,
+    strikeDamage: 2.5,
   },
   {
     id: "guard_b",
@@ -134,11 +136,11 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleX: 1,
     scaleY: 1,
     speed: 210,
-    maxHealth: 200,
+    maxHealth: 2.5,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_b",
-    strikeDamage: 40,
+    strikeDamage: 2.5,
   },
   {
     id: "guard_c",
@@ -150,11 +152,11 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
     scaleX: 1,
     scaleY: 1,
     speed: 210,
-    maxHealth: 200,
+    maxHealth: 2.5,
     colliderWidth: 110,
     colliderHeight: 160,
     name: "guard_c",
-    strikeDamage: 40,
+    strikeDamage: 2.5,
   },
 ] as RoomObjectConfig[]).map((obj) => {
   const prefab = DEFAULT_PREFABS.find((p) => p.id === inferPrefabId(obj))

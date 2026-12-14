@@ -95,16 +95,16 @@ describe('arena', () => {
     expect(isExitOpen(world, room, room.exits[0])).toBe(true)
   })
 
-  it('gives only Excalibur its own melee Strike Damage', () => {
+  it('lets Excalibur strike like any held Weapon, with no Strike Damage of its own', () => {
     const excalibur = ARENA_DEFINITION.objects.find((object) => object.name === 'excalibur')
-    expect(excalibur?.strikeDamage).toBe(400)
+    expect(excalibur?.strikeDamage).toBeUndefined()
   })
 
-  it('holds a Boss with 4000 Health, and a pool of Blades that is neither listed nor drawn', () => {
+  it('holds a Boss with its full Health, and a pool of Blades that is neither listed nor drawn', () => {
     const session = arenaSession()
     const boss = objectOf(session, ARENA_IDS.boss)
     expect(boss.metadata).toMatchObject({ kind: 'boss', role: 'enemy' })
-    expect(body(session, ARENA_IDS.boss)).toMatchObject({ health: 4000, maxHealth: 4000, alive: true })
+    expect(body(session, ARENA_IDS.boss)).toMatchObject({ health: BOSS_CONFIG.maxHealth, maxHealth: BOSS_CONFIG.maxHealth, alive: true })
     const blades = session.getWorldState().worldObjects.filter((worldObject) => worldObject.metadata.kind === 'blade')
     expect(blades).toHaveLength(BLADES_PER_BOSS)
     expect(blades.every((blade) => (blade.state as unknown as Body).alive === false)).toBe(true)
@@ -210,7 +210,7 @@ describe('boss volley', () => {
     const session = arenaSession()
     startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 3 * BOSS_CONFIG.waveIntervalMs)
-    expect(body(session, ARENA_IDS.boss).health).toBe(4000)
+    expect(body(session, ARENA_IDS.boss).health).toBe(BOSS_CONFIG.maxHealth)
     runFor(session, 6000)
     expect(liveBlades(session)).toHaveLength(0)
     const world = session.getWorldState()
@@ -265,7 +265,7 @@ describe('boss volley', () => {
       expect((blade.state as unknown as { immuneId: string }).immuneId).toBe('player')
     }
     runFor(session, 3000)
-    expect(body(session, ARENA_IDS.boss).health).toBeLessThan(4000)
+    expect(body(session, ARENA_IDS.boss).health).toBeLessThan(BOSS_CONFIG.maxHealth)
   })
 })
 

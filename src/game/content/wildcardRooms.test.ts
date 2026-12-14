@@ -185,8 +185,9 @@ describe('arrows and acc', () => {
     const shooter = REFLECT_ARCHERS.find(({ id }) => body(session, arrow.id).shooterId === id)!
     expect(session.submitCommand(`acc ${arrow.metadata.name} ${shooter.name}`).status).toBe('success')
     const playerHealth = body(session, 'player').health
-    for (let t = 0; t < 2000 && body(session, shooter.id).health === 100; t += SIMULATION_TICK_MS) session.update(SIMULATION_TICK_MS)
-    expect(body(session, shooter.id).health).toBe(100 - ARCHER_CONFIG.arrowDamage)
+    const shooterHealth = body(session, shooter.id).health
+    for (let t = 0; t < 2000 && body(session, shooter.id).health === shooterHealth; t += SIMULATION_TICK_MS) session.update(SIMULATION_TICK_MS)
+    expect(body(session, shooter.id).health).toBe(shooterHealth - ARCHER_CONFIG.arrowDamage)
     // Landed, it is Destroyed: neither drawn nor named until its archer looses it again.
     expect(body(session, arrow.id)).toMatchObject({ alive: false, destroyed: true })
     expect(body(session, 'player').health).toBe(playerHealth)
@@ -199,7 +200,7 @@ describe('arrows and acc', () => {
     // archer1 stands in front of the Exit: arrows thrown at the Exit beyond it strike archer1 first.
     expect(session.submitCommand('acc arrow* gate').status).toBe('success')
     runFor(session, 2000)
-    expect(body(session, 'reflectarcher1').health).toBeLessThan(100)
+    expect(body(session, 'reflectarcher1').health).toBeLessThan(body(session, 'reflectarcher1').maxHealth!)
     expect(flyingArrows(session).filter((arrow) => body(session, arrow.id).redirected)).toHaveLength(0)
   })
 })

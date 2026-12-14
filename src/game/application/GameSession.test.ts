@@ -168,7 +168,7 @@ describe('guard', () => {
     runFor(session, 2000)
 
     expect({ x: guard.x, y: guard.y }).toEqual(start)
-    expect(stateOf(session, WORLD_OBJECT_IDS.player).health).toBe(100)
+    expect(stateOf(session, WORLD_OBJECT_IDS.player).health).toBe(stateOf(session, WORLD_OBJECT_IDS.player).maxHealth)
   })
 
   it('does not discover guard when guard starts moving/chasing; only becomes discovered when attacked by player', () => {

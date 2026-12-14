@@ -172,12 +172,12 @@ describe('BehaviorTreeEvaluator', () => {
         params: { thresholdPercent: 50 },
       }
 
-      // Guard is at 100/100 HP => health ratio is 100% > 50% => FAILURE
+      // Guard is at full HP => health ratio is 100% > 50% => FAILURE
       expect(BehaviorTreeEvaluator.evaluate(cond, context)).toBe('FAILURE')
 
-      // Set health to 40
-      const guardState = context.entity.state as { health: number }
-      guardState.health = 40
+      // Set health to 40%
+      const guardState = context.entity.state as { health: number; maxHealth: number }
+      guardState.health = guardState.maxHealth * 0.4
       expect(BehaviorTreeEvaluator.evaluate(cond, context)).toBe('SUCCESS')
     })
 
@@ -263,7 +263,7 @@ describe('BehaviorTreeEvaluator', () => {
     it('strikes at once on melee_attack and sets preAttacking during charge_attack wind-up', () => {
       const { context } = makeContext()
       const guard = context.entity.state as { x: number; y: number; width: number; preAttacking?: boolean }
-      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
+      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number; maxHealth: number }
       player.x = 1200
       player.y = 365
       guard.x = 1200 + player.width / 2 + guard.width / 2 + 2
@@ -272,7 +272,7 @@ describe('BehaviorTreeEvaluator', () => {
       const meleeNode: BehaviorTreeNodeDef = { id: 'act-melee', type: 'melee_attack', name: 'Melee' }
       expect(BehaviorTreeEvaluator.evaluate(meleeNode, context)).toBe('SUCCESS')
       expect(guard.preAttacking).toBeFalsy()
-      expect(player.health).toBeLessThan(100)
+      expect(player.health).toBeLessThan(player.maxHealth)
 
       const chargeNode: BehaviorTreeNodeDef = { id: 'act-charge', type: 'charge_attack', name: 'Charge' }
       expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
@@ -282,7 +282,7 @@ describe('BehaviorTreeEvaluator', () => {
     it('keeps charging until the player is within Reach, so the hit lands', () => {
       const { context } = makeContext()
       const guard = context.entity.state as { x: number; y: number; width: number }
-      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number }
+      const player = context.state.worldObjects.find((o) => o.id === 'player')!.state as { x: number; y: number; width: number; health: number; maxHealth: number }
       player.x = 1200
       player.y = 365
       const touchingX = 1200 + player.width / 2 + guard.width / 2
@@ -295,11 +295,11 @@ describe('BehaviorTreeEvaluator', () => {
       // Just outside the guard-strike Reach: swinging here would miss.
       guard.x = touchingX + GUARD_STRIKE.reach + 2
       expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('RUNNING')
-      expect(player.health).toBe(100)
+      expect(player.health).toBe(player.maxHealth)
 
       guard.x = touchingX + GUARD_STRIKE.reach - 1
       expect(BehaviorTreeEvaluator.evaluate(chargeNode, context)).toBe('SUCCESS')
-      expect(player.health).toBeLessThan(100)
+      expect(player.health).toBeLessThan(player.maxHealth)
     })
   })
 })

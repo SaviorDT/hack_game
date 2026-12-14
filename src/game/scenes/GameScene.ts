@@ -13,6 +13,7 @@ import { TimeDilationGlitchView } from '../presentation/TimeDilationGlitchView.t
 import { ThrowGlitchView } from '../presentation/ThrowGlitchView.ts'
 import { EMPTY_ACC_PREVIEW, finishesAccArgument, resolveAccPreview, type AccPreview } from '../commands/accPreview.ts'
 import type { WorldState } from '../domain/WorldState.ts'
+import { musicDegradeHz } from '../presentation/MusicDegrade.ts'
 import { gameMusic, gameSceneMix, musicSwitchCue, themeAfterRoom } from '../presentation/BackgroundMusicView.ts'
 import { GameAudioView } from '../presentation/GameAudioView.ts'
 import { gameSoundEngine } from '../presentation/SoundEngine.ts'
@@ -232,6 +233,7 @@ export class GameScene extends Phaser.Scene {
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.isPaused = false
+            gameMusic.setSampleRate(undefined)
             this.setCursorVisible(true)
             this.cursorVisible = undefined
             this.roomScroll?.finish()
@@ -312,6 +314,7 @@ export class GameScene extends Phaser.Scene {
 
         if (this.session.isMoveInputHeld()) this.roomView.cancelExecutePose()
         const accPreview = this.resolveDraftPreview(worldState)
+        gameMusic.setSampleRate(musicDegradeHz(this.session.inputMode === 'command', accPreview))
         this.roomView.update(
             worldState,
             (objectId) => this.session.getRenderPosition(objectId),
@@ -443,6 +446,8 @@ export class GameScene extends Phaser.Scene {
         const mix = gameSceneMix(roomId, this.isPaused, outcome === 'game-over')
         const cue = musicSwitchCue(gameMusic.getMix(), mix)
         gameMusic.setMix(mix)
+        // The pause menu's melody (and the game-over silence) is never degraded; `update` crushes it again on return.
+        if (mix !== 'full') gameMusic.setSampleRate(undefined)
         if (cue) gameSoundEngine.play(cue)
     }
 

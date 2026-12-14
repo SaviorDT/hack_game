@@ -236,3 +236,34 @@ describe('BackgroundMusicView', () => {
     expect(raw.game.events.off).toHaveBeenCalledWith('step', expect.any(Function))
   })
 })
+
+describe('BackgroundMusicView sample-rate degrade', () => {
+  it('routes every Web Audio layer through one crusher on its way to the manager destination', () => {
+    const { scene, raw, full, melody, arenaFull, arenaMelody } = fakeScene()
+    const gain = { connect: vi.fn(), disconnect: vi.fn() }
+    const destination = {}
+    Object.assign(raw.sound, { context: { createGain: () => gain, sampleRate: 48000, currentTime: 0 }, destination })
+    const outputs = [full, melody, arenaFull, arenaMelody].map((sound) => {
+      const node = { connect: vi.fn(), disconnect: vi.fn() }
+      Object.assign(sound, { pannerNode: node })
+      return node
+    })
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    expect(gain.connect).toHaveBeenCalledWith(destination)
+    for (const node of outputs) {
+      expect(node.disconnect).toHaveBeenCalled()
+      expect(node.connect).toHaveBeenCalledWith(gain)
+    }
+    expect(() => view.setSampleRate(8000)).not.toThrow()
+    view.destroy()
+    expect(gain.disconnect).toHaveBeenCalled()
+  })
+
+  it('ignores the sample rate without Web Audio', () => {
+    const { scene } = fakeScene()
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    expect(() => view.setSampleRate(8000)).not.toThrow()
+  })
+})

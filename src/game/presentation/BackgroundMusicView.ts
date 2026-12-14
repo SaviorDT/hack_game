@@ -4,6 +4,7 @@ import mainMelodyUrl from '../../assets/game/audio/technovillain-melody.mp3'
 import arenaFullUrl from '../../assets/game/audio/fight-theme01.mp3'
 import arenaMelodyUrl from '../../assets/game/audio/fight-theme01-melody.mp3'
 import { ARENA_IDS } from '../content/arena.ts'
+import { SampleRateCrusher } from './MusicDegrade.ts'
 import { gameSoundEngine } from './SoundEngine.ts'
 import type { SoundId } from './soundConstants.ts'
 
@@ -101,8 +102,14 @@ interface StepEvents {
   off(event: string, fn: () => void): unknown
 }
 
-type Sound = Phaser.Sound.BaseSound & { setVolume?: (volume: number) => unknown }
+type Sound = Phaser.Sound.BaseSound & {
+  setVolume?: (volume: number) => unknown
+  /** Web Audio only: the sound's last node, wired straight to the manager's destination. */
+  pannerNode?: AudioNode | null
+  volumeNode?: AudioNode
+}
 type LayerSounds = Record<Layer, Sound>
+type WebAudioManager = { context?: BaseAudioContext; destination?: AudioNode }
 
 /**
  * Game-wide background music, in two themes of two layers each: a full track and its melody-only stem, which loop
@@ -116,6 +123,7 @@ export class BackgroundMusicView {
   private mix: MusicMix = 'silent'
   private theme: MusicTheme = 'main'
   private stepEvents: StepEvents | undefined
+  private crusher: SampleRateCrusher | undefined
   private readonly settings: AudioSettings
 
   constructor(settings: AudioSettings = gameSoundEngine) {
@@ -144,6 +152,7 @@ export class BackgroundMusicView {
       melody.addMarker?.({ name: MELODY_LOOP_MARKER, start: 0, duration: full.totalDuration, config: { loop: true, volume: 0 } })
       this.sounds[theme] = { full, melody }
     }
+    this.routeThroughCrusher(sound as unknown as WebAudioManager)
     this.startTheme()
     this.stepEvents = scene.game?.events as StepEvents | undefined
     this.stepEvents?.on('step', this.handleStep)
@@ -185,6 +194,11 @@ export class BackgroundMusicView {
     this.startTheme(RESTART_SECONDS[this.theme])
   }
 
+  /** Degrades every layer to `hz` samples a second (command mode), or plays them clean when `undefined`. */
+  setSampleRate(hz: number | undefined): void {
+    this.crusher?.setSampleRate(hz)
+  }
+
   /** Re-applies the sound setting and master volume, which can change while the music plays. */
   tick(): void {
     this.applyVolumes()
@@ -200,12 +214,29 @@ export class BackgroundMusicView {
       }
     }
     this.sounds = {}
+    this.crusher?.destroy()
+    this.crusher = undefined
     this.mix = 'silent'
     this.theme = 'main'
   }
 
   private readonly handleStep = (): void => {
     this.tick()
+  }
+
+  /** Web Audio only: sends every layer through one sample-rate crusher on its way to the manager's destination. */
+  private routeThroughCrusher(manager: WebAudioManager): void {
+    if (!manager.context || !manager.destination) return
+    this.crusher = new SampleRateCrusher(manager.context, manager.destination)
+    for (const theme of THEMES) {
+      for (const layer of LAYERS) {
+        const sound = this.sounds[theme]?.[layer]
+        const output = sound?.pannerNode ?? sound?.volumeNode
+        if (!output) continue
+        output.disconnect()
+        output.connect(this.crusher.input)
+      }
+    }
   }
 
   /** Starts the current theme's two layers in the same tick, both `seek` seconds in. */

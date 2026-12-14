@@ -100,6 +100,8 @@ export function inferPrefabId(obj: RoomObjectConfig): string {
   if (obj.kind === 'plate') return 'plate'
   if (obj.kind === 'archer') return 'archer'
   if (obj.kind === 'spear') return 'spear'
+  // The Boss has no prefab: guard prefab edits must not resize or re-health it.
+  if (obj.kind === 'boss') return 'boss'
   if (obj.role === 'weapon') return 'dagger'
   if (obj.role === 'player' || obj.id === 'player') return 'player'
   if (

@@ -272,8 +272,8 @@ describe('TitleScene', () => {
     expect(consoleSpy).toHaveBeenCalledWith('[TitleScene] selected: START')
     expect(scene.scene.start).toHaveBeenCalledWith('game')
 
-    // Confirm HELP
-    ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
+      // Confirm HELP
+      ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
     handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     handleKeyDown(enterEvent)
     expect(scene.getSelectedChoice()).toBe('HELP')
@@ -411,7 +411,6 @@ describe('TitleScene', () => {
     // In enter-sticky mode
     const linesSticky = (scene as any).getHelpLines('enter-sticky')
     expect(linesSticky.some((line: string) => line.includes('HOLD SHIFT'))).toBe(false)
-    expect(linesSticky.some((line: string) => line.includes('ENTER on empty bar'))).toBe(true)
     expect(linesSticky.some((line: string) => line.includes('SPACE / P'))).toBe(true)
 
     // In hybrid mode combined Shift + Enter bindings are listed

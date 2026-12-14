@@ -199,7 +199,7 @@ The Prefab system (`domain/Prefab.ts`, `content/prefabRegistry.ts`, `scenes/pref
 
 - **In-Level Preview**: Prefab Mode operates directly within `LevelEditorScene`. Instead of an isolated stage, the active open room remains fully visible as the preview canvas.
 - **Instance Synchronization**: Modifying any template property (dimensions, collider dimensions, collider shape, health, speed, physics attributes) or dragging the scale/collider handle on any instance in the room simultaneously updates all sibling instances of that prefab in the open room in real time.
-- **Cross-Room Propagation**: `propagatePrefabChanges` updates matching instances across all rooms in `roomRegistry` (`room`, `tutorialRooms`, `homeArea`), preserving individual instance coordinates (`x`, `y`), `id`, `roomId`, and custom names.
+- **Cross-Room Propagation**: `propagatePrefabChanges` updates matching instances across all rooms in `roomRegistry` (`room`, `tutorialRooms`, `homeArea`), preserving individual instance coordinates (`x`, `y`), `id`, `roomId`, and custom names. Instances are matched by `inferPrefabId`; a Boss (`kind: 'boss'`) maps to `boss`, which has no prefab, so guard prefab edits never resize or re-health the warden.
 - **Persistence to Disk**: Prefab modifications are serialized and saved directly to `src/game/domain/Prefab.ts` (`DEFAULT_PREFABS`) via `/api/save-prefabs` using the `[SAVE PREFABS]` banner button or automatically when invoking `SAVE TO ROOM.TS` in `LevelEditorScene`.
 - **Access via Buttons**: Entered from `LevelEditorScene` via the `[PREFABS]` toolbar button or the `[PREFAB: <NAME>]` button in the inspector when an instance is selected; exited via `[EXIT PREFAB]`.
 
@@ -669,7 +669,7 @@ The theme is sticky. `themeAfterRoom(roomId, current)` turns it to `arena` when 
 
 ### Warden artwork
 
-`presentation/bossLook.ts` registers six dedicated Warden frames (idle, two walk steps, anticipation, strike and recovery) from `assets/game/characters/boss/`. `PhaserRoomView` retains its existing character animation cadence but resolves Boss textures separately: retreat/pre-attack uses anticipation, volley/dash uses strike, and recovery uses the recovery pose. Death always retains the Warden idle silhouette, including during overload flashes. Normal Boss rendering no longer applies a red tint; the dark iron, brass and burgundy palette is baked into the artwork and reflected in its shatter particles. Display size, horizontal mirroring, collision geometry, attack timing and damage are unchanged.
+`presentation/bossLook.ts` registers six dedicated Warden frames (idle, two walk steps, anticipation, strike and recovery) from `assets/game/characters/boss/`. `PhaserRoomView` retains its existing character animation cadence but resolves Boss textures separately: retreat/pre-attack uses anticipation, volley/dash uses strike, and recovery uses the recovery pose. Death always retains the Warden idle silhouette, including during overload flashes. Normal Boss rendering no longer applies a red tint; the dark iron, brass and burgundy palette is baked into the artwork and reflected in its shatter particles. Display size, horizontal mirroring, collision geometry, attack timing and damage are unchanged. The Level Editor draws a Boss with the Warden idle frame (`BOSS_TEXTURE_KEY` in its `KIND_TEXTURES`), loaded with the other `WORLD_OBJECT_TEXTURE_URLS`.
 
 ### Room visual themes
 

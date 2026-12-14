@@ -361,6 +361,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
         weaponAttackDurationMs: obj.attackDurationMs ?? GAME_WEAPON_CONFIG.attackDurationMs,
         holdOffsetX: obj.holdOffsetX ?? GAME_WEAPON_CONFIG.holdOffsetX,
         holdOffsetY: obj.holdOffsetY ?? GAME_WEAPON_CONFIG.holdOffsetY,
+        ...(obj.strikeDamage !== undefined ? { weaponStrikeDamage: obj.strikeDamage } : {}),
       },
     )
   }

@@ -72,6 +72,18 @@ describe('attack', () => {
     expect(stateOf(guard_b).health).toBe(100)
   })
 
+  it("uses the equipped Weapon's own Strike Damage instead of the default", () => {
+    const player = character('player', 'player', 0, { weaponId: DAGGER.id })
+    const sword = new BasicWorldObject('sword', 'room', { role: 'weapon' }, [], {
+      equippedBy: 'player',
+      weaponStrikeDamage: 100,
+    } as never)
+    const guard = character('guard', 'enemy', SIZE + 5, { health: 500, maxHealth: 500 })
+
+    expect(combat.attack(worldOf(player, sword, guard), 'player')).toMatchObject({ status: 'hit', damage: 100 })
+    expect(stateOf(guard).health).toBe(400)
+  })
+
   it("uses an attacker's own Strike Damage instead of its weapon's damage", () => {
     const guard = character('guard', 'enemy', 0, { weaponId: 'guard-strike', strikeDamage: 40 })
     const player = character('player', 'player', SIZE + 1)

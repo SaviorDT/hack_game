@@ -95,11 +95,16 @@ describe('arena', () => {
     expect(isExitOpen(world, room, room.exits[0])).toBe(true)
   })
 
-  it('holds a Boss with 300 Health, and a pool of Blades that is neither listed nor drawn', () => {
+  it('gives only Excalibur its own melee Strike Damage', () => {
+    const excalibur = ARENA_DEFINITION.objects.find((object) => object.name === 'excalibur')
+    expect(excalibur?.strikeDamage).toBe(400)
+  })
+
+  it('holds a Boss with 4000 Health, and a pool of Blades that is neither listed nor drawn', () => {
     const session = arenaSession()
     const boss = objectOf(session, ARENA_IDS.boss)
     expect(boss.metadata).toMatchObject({ kind: 'boss', role: 'enemy' })
-    expect(body(session, ARENA_IDS.boss)).toMatchObject({ health: 300, maxHealth: 300, alive: true })
+    expect(body(session, ARENA_IDS.boss)).toMatchObject({ health: 4000, maxHealth: 4000, alive: true })
     const blades = session.getWorldState().worldObjects.filter((worldObject) => worldObject.metadata.kind === 'blade')
     expect(blades).toHaveLength(BLADES_PER_BOSS)
     expect(blades.every((blade) => (blade.state as unknown as Body).alive === false)).toBe(true)
@@ -205,7 +210,7 @@ describe('boss volley', () => {
     const session = arenaSession()
     startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 3 * BOSS_CONFIG.waveIntervalMs)
-    expect(body(session, ARENA_IDS.boss).health).toBe(300)
+    expect(body(session, ARENA_IDS.boss).health).toBe(4000)
     runFor(session, 6000)
     expect(liveBlades(session)).toHaveLength(0)
     const world = session.getWorldState()
@@ -260,7 +265,7 @@ describe('boss volley', () => {
       expect((blade.state as unknown as { immuneId: string }).immuneId).toBe('player')
     }
     runFor(session, 3000)
-    expect(body(session, ARENA_IDS.boss).health).toBeLessThan(300)
+    expect(body(session, ARENA_IDS.boss).health).toBeLessThan(4000)
   })
 })
 

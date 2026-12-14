@@ -927,7 +927,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
-        "holdOffsetY": 26
+        "holdOffsetY": 26,
+        "strikeDamage": 400
       },
       {
         "id": "warden",
@@ -942,7 +943,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 200,
-        "maxHealth": 300,
+        "maxHealth": 4000,
         "colliderWidth": 165,
         "colliderHeight": 240,
         "mass": 1000

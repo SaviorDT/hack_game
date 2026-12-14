@@ -37,7 +37,7 @@ export const ARENA_DEFINITION: RoomDefinition = {
   id: ARENA_IDS.room,
   goal: 'Defeat the warden, then walk into the exit.',
   objects: [
-    dagger('arenaexcalibur', 360, 600, { name: 'excalibur' }),
+    dagger('arenaexcalibur', 360, 600, { name: 'excalibur', strikeDamage: 400 }),
     boss(ARENA_IDS.boss, 1500, 365, { maxHealth: BOSS_CONFIG.maxHealth }),
     ...ARENA_PLATES.map(({ name, x, y }) => plate(`arena${name}`, x, y, name)),
   ],

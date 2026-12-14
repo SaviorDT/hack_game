@@ -24,6 +24,7 @@ export interface AttackOptions {
 type EquippedWeaponState = MutableWorldObjectState & {
   equippedBy?: string | null
   weaponAttackDistance?: number
+  weaponStrikeDamage?: number
 }
 
 function characterState(worldObject: WorldObject): CharacterCombatState {
@@ -59,11 +60,10 @@ export class CombatService {
           getMutableWorldObjectState<EquippedWeaponState>(worldObject).equippedBy === attackerId,
         )
       : undefined
-    const attackReach = weapon.reach + (
-      equippedWeapon
-        ? getMutableWorldObjectState<EquippedWeaponState>(equippedWeapon).weaponAttackDistance ?? 0
-        : 0
-    )
+    const equippedState = equippedWeapon
+      ? getMutableWorldObjectState<EquippedWeaponState>(equippedWeapon)
+      : undefined
+    const attackReach = weapon.reach + (equippedState?.weaponAttackDistance ?? 0)
     const attackerIsHostile = isHostileRole(attacker.metadata.role)
     const candidates = state.worldObjects
       .filter(
@@ -96,7 +96,7 @@ export class CombatService {
     }
 
     const targetState = characterState(target.worldObject)
-    const damage = attackerState.strikeDamage ?? weapon.damage
+    const damage = attackerState.strikeDamage ?? equippedState?.weaponStrikeDamage ?? weapon.damage
     applyDamage(target.worldObject, damage, { fromX: attackerState.x, fromY: attackerState.y })
     targetState.discovered = true
     attackerState.attackCooldownMs = weapon.cooldownMs

@@ -104,7 +104,7 @@ The game time that must pass after a target takes Impact Damage from a World Obj
 _Avoid_: Attack Cooldown (that is the attacker's wait between its own attacks)
 
 **Strike Damage**:
-The Health a Guard's melee hit takes from its target. Each Guard can have its own; without one it uses the default of the Guard's weapon. It is distinct from Impact Damage.
+The Health a melee hit takes from its target. A Character or a Weapon can have its own, the Character's coming first; without one it is the default of the kind of Weapon used. It is distinct from Impact Damage.
 
 **Attack Cooldown**:
 The time a Character must wait after an attack before attacking again.

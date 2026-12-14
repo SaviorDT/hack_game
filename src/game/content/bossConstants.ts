@@ -2,7 +2,7 @@ import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 
 /** Tuning for the Boss and its Blades. Times are game time, so Command Mode slows them too. */
 export const BOSS_CONFIG = {
-  maxHealth: 300,
+  maxHealth: 4000,
   /**
    * How long the Boss stands still once it comes into play: when its Boss Intro ends, and when the arena is entered
    * again or restarted (a Room Reset or a game-over retry). Tunable.

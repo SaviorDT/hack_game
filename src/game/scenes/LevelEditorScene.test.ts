@@ -163,7 +163,7 @@ describe('LevelEditorScene & Room Registry', () => {
 
       const moved = objects.map((o) => (o.kind === 'boss' ? { ...o, x: 900 } : o))
       setRoomObjectConfigs(ARENA_IDS.room, moved)
-      expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')).toMatchObject({ x: 900, maxHealth: 300, strikeDamage: 40 })
+      expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')).toMatchObject({ x: 900, maxHealth: 4000, strikeDamage: 40 })
 
       resetAllRooms()
       expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')?.x).not.toBe(900)

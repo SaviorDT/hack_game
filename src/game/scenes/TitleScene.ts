@@ -94,10 +94,6 @@ export class TitleScene extends Phaser.Scene {
     super({ key: 'title' })
   }
 
-  preload(): void {
-    gameMusic.preload(this)
-  }
-
   create(): void {
     this.selectedIndex = 0
     this.hasSavedGame = this.hasValidSave()

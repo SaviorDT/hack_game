@@ -16,7 +16,7 @@ async function startGame(parent: HTMLDivElement): Promise<void> {
     console.error('Could not load the Press Start 2P font.', error)
   }
 
-  createGame(parent)
+  createGame(parent).events.once('ready', () => document.querySelector('#boot-loading')?.remove())
 }
 
 void startGame(app)

@@ -50,6 +50,7 @@ type ThemeTable<T> = Record<MusicTheme, Record<Layer, T>>
 
 const THEMES: readonly MusicTheme[] = ['main', 'arena']
 const LAYERS: readonly Layer[] = ['full', 'melody']
+const LOAD_ORDER: readonly Layer[] = ['melody', 'full']
 const MELODY_LOOP_MARKER = 'synced-loop'
 const LAYER_KEYS: ThemeTable<string> = {
   main: { full: BGM_KEY, melody: BGM_MELODY_KEY },
@@ -141,30 +142,41 @@ export class BackgroundMusicView {
     this.settings = settings
   }
 
+  /** Queues every layer not cached yet: the current theme first, each theme's melody (the title's mix) leading. */
   preload(scene: Phaser.Scene): void {
-    for (const theme of THEMES) {
-      for (const layer of LAYERS) {
+    for (const theme of [this.theme, ...THEMES.filter((other) => other !== this.theme)]) {
+      for (const layer of LOAD_ORDER) {
         const key = LAYER_KEYS[theme][layer]
         if (!scene.cache?.audio?.exists?.(key)) scene.load?.audio?.(key, LAYER_URLS[theme][layer])
       }
     }
   }
 
-  /** Creates every layer and starts the current theme's pair, silent until a mix is chosen. Runs only once. */
+  /**
+   * Creates the layers of every theme whose two files have both arrived, starting the current theme's pair in the
+   * current mix. Safe to call again as more files load: each theme is created only once.
+   */
   mount(scene: Phaser.Scene): void {
-    if (this.sounds.main) return
+    for (const theme of THEMES) this.mountTheme(scene, theme)
+  }
+
+  private mountTheme(scene: Phaser.Scene, theme: MusicTheme): void {
     const sound = scene.sound
-    const keys = THEMES.flatMap((theme) => LAYERS.map((layer) => LAYER_KEYS[theme][layer]))
-    if (!sound?.add || !keys.every((key) => scene.cache?.audio?.exists?.(key))) return
-    for (const theme of THEMES) {
-      const full = sound.add(LAYER_KEYS[theme].full, { loop: true, volume: 0 }) as Sound
-      const melody = sound.add(LAYER_KEYS[theme].melody, { loop: true, volume: 0 }) as Sound
-      // The melody loops over exactly the full track's length, so a few samples of decoder padding can never drift it.
-      melody.addMarker?.({ name: MELODY_LOOP_MARKER, start: 0, duration: full.totalDuration, config: { loop: true, volume: 0 } })
-      this.sounds[theme] = { full, melody }
-    }
-    this.routeThroughCrusher(sound as unknown as WebAudioManager)
-    this.startTheme()
+    const loaded = LAYERS.every((layer) => scene.cache?.audio?.exists?.(LAYER_KEYS[theme][layer]))
+    if (this.sounds[theme] || !sound?.add || !loaded) return
+    const full = sound.add(LAYER_KEYS[theme].full, { loop: true, volume: 0 }) as Sound
+    const melody = sound.add(LAYER_KEYS[theme].melody, { loop: true, volume: 0 }) as Sound
+    // The melody loops over exactly the full track's length, so a few samples of decoder padding can never drift it.
+    melody.addMarker?.({ name: MELODY_LOOP_MARKER, start: 0, duration: full.totalDuration, config: { loop: true, volume: 0 } })
+    this.sounds[theme] = { full, melody }
+    this.routeThroughCrusher(sound as unknown as WebAudioManager, { full, melody })
+    if (theme === this.theme) this.startTheme()
+    else this.applyVolumes()
+    this.listenForSteps(scene)
+  }
+
+  private listenForSteps(scene: Phaser.Scene): void {
+    if (this.stepEvents) return
     this.stepEvents = scene.game?.events as StepEvents | undefined
     this.stepEvents?.on('step', this.handleStep)
   }
@@ -246,18 +258,15 @@ export class BackgroundMusicView {
     this.tick()
   }
 
-  /** Web Audio only: sends every layer through one sample-rate crusher on its way to the manager's destination. */
-  private routeThroughCrusher(manager: WebAudioManager): void {
+  /** Web Audio only: sends a theme's layers through the one sample-rate crusher to the manager's destination. */
+  private routeThroughCrusher(manager: WebAudioManager, pair: LayerSounds): void {
     if (!manager.context || !manager.destination) return
-    this.crusher = new SampleRateCrusher(manager.context, manager.destination)
-    for (const theme of THEMES) {
-      for (const layer of LAYERS) {
-        const sound = this.sounds[theme]?.[layer]
-        const output = sound?.pannerNode ?? sound?.volumeNode
-        if (!output) continue
-        output.disconnect()
-        output.connect(this.crusher.input)
-      }
+    this.crusher ??= new SampleRateCrusher(manager.context, manager.destination)
+    for (const layer of LAYERS) {
+      const output = pair[layer].pannerNode ?? pair[layer].volumeNode
+      if (!output) continue
+      output.disconnect()
+      output.connect(this.crusher.input)
     }
   }
 

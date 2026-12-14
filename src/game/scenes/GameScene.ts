@@ -142,7 +142,6 @@ export class GameScene extends Phaser.Scene {
         for (const [textureKey, imageUrl] of Object.entries(WORLD_OBJECT_TEXTURE_URLS)) {
             this.load.image(textureKey, imageUrl)
         }
-        gameMusic.preload(this)
     }
 
     create(): void {

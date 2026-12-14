@@ -5,6 +5,7 @@ import { GameScene } from './scenes/GameScene.ts'
 import { LevelEditorScene } from './scenes/LevelEditorScene.ts'
 import { SpeedEditorScene } from './scenes/SpeedEditorScene.ts'
 import { BehaviorTreeEditorScene } from './scenes/BehaviorTreeEditorScene.ts'
+import { MusicLoaderScene } from './scenes/MusicLoaderScene.ts'
 import { SceneManager } from './scenes/SceneManager.ts'
 
 const SCENE_WIDTH = 1920
@@ -23,7 +24,9 @@ export function createGame(parent: HTMLElement): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [TitleScene, GameScene, PauseScene, LevelEditorScene, SpeedEditorScene, BehaviorTreeEditorScene],
+    scene: [TitleScene, GameScene, PauseScene, LevelEditorScene, SpeedEditorScene, BehaviorTreeEditorScene,
+      // Last, so it never counts as the active scene ahead of a visible one.
+      MusicLoaderScene],
   })
 
   new SceneManager(game)

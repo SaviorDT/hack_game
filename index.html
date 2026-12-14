@@ -10,6 +10,11 @@
 
 <body>
   <div id="app"></div>
+  <!-- Shown while the script downloads and boots; removed by main.ts once the game is ready. -->
+  <div id="boot-loading"
+    style="position: fixed; inset: 0; display: grid; place-items: center; color: #9f9f9f; font: 24px monospace; pointer-events: none">
+    LOADING...
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 

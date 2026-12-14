@@ -45,7 +45,7 @@ function fakeScene(cached = true) {
   const scene = {
     load: { audio: vi.fn() },
     sound: { add: vi.fn((key: string) => sounds[key]) },
-    cache: { audio: { exists: vi.fn(() => cached) } },
+    cache: { audio: { exists: vi.fn((_key: string) => cached) } },
     game: { events: { on: vi.fn(), off: vi.fn() } },
   }
   return {
@@ -103,13 +103,35 @@ describe('musicSwitchCue', () => {
 })
 
 describe('BackgroundMusicView', () => {
-  it('preloads every layer of both themes only when they are not cached yet', () => {
+  it('queues every layer not cached yet, the current theme first and each melody before its full mix', () => {
     const fresh = fakeScene(false)
-    new BackgroundMusicView(settings()).preload(fresh.scene)
-    for (const key of ALL_KEYS) expect(fresh.raw.load.audio).toHaveBeenCalledWith(key, expect.any(String))
+    const view = new BackgroundMusicView(settings())
+    view.preload(fresh.scene)
+    expect(fresh.raw.load.audio.mock.calls.map(([key]) => key)).toEqual([BGM_MELODY_KEY, BGM_KEY, ARENA_BGM_MELODY_KEY, ARENA_BGM_KEY])
+    fresh.raw.load.audio.mockClear()
+    view.setTheme('arena')
+    view.preload(fresh.scene)
+    expect(fresh.raw.load.audio.mock.calls.map(([key]) => key)).toEqual([ARENA_BGM_MELODY_KEY, ARENA_BGM_KEY, BGM_MELODY_KEY, BGM_KEY])
     const cached = fakeScene(true)
-    new BackgroundMusicView(settings()).preload(cached.scene)
+    view.preload(cached.scene)
     expect(cached.raw.load.audio).not.toHaveBeenCalled()
+  })
+
+  it('starts each theme as soon as both its layers are loaded', () => {
+    const { scene, raw, playOrder } = fakeScene()
+    const loaded = new Set<string>([BGM_MELODY_KEY])
+    raw.cache.audio.exists.mockImplementation(((key: string) => loaded.has(key)) as never)
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    expect(raw.sound.add).not.toHaveBeenCalled()
+    loaded.add(BGM_KEY)
+    view.mount(scene)
+    expect(playOrder).toEqual([BGM_KEY, BGM_MELODY_KEY])
+    view.setTheme('arena')
+    loaded.add(ARENA_BGM_KEY).add(ARENA_BGM_MELODY_KEY)
+    view.mount(scene)
+    expect(playOrder).toEqual([BGM_KEY, BGM_MELODY_KEY, ARENA_BGM_KEY, ARENA_BGM_MELODY_KEY])
+    expect(raw.game.events.on).toHaveBeenCalledTimes(1)
   })
 
   it('starts the main theme looping layers together, once, the melody looping over the full track length', () => {

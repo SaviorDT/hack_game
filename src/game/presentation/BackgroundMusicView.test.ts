@@ -30,6 +30,12 @@ function fakeSound() {
   }
 }
 
+/** The `seek` passed to the `call`-th play of a fake sound (a restart passes its config as the last argument). */
+function playSeek(sound: ReturnType<typeof fakeSound>, call: number): number | undefined {
+  const args = sound.play.mock.calls[call] as unknown[] | undefined
+  return (args?.at(-1) as { seek?: number } | undefined)?.seek
+}
+
 function fakeScene(cached = true) {
   const sounds: Record<string, ReturnType<typeof fakeSound>> = Object.fromEntries(ALL_KEYS.map((key) => [key, fakeSound()]))
   const playOrder: string[] = []
@@ -61,6 +67,11 @@ describe('gameSceneMix', () => {
     expect(gameSceneMix(null, false)).toBe('silent')
     expect(gameSceneMix('tutorial1', true)).toBe('melody')
     expect(gameSceneMix(ARENA_IDS.room, true)).toBe('melody')
+  })
+
+  it('is silent once the game is over, even under the pause menu', () => {
+    expect(gameSceneMix('tutorial1', false, true)).toBe('silent')
+    expect(gameSceneMix(ARENA_IDS.room, true, true)).toBe('silent')
   })
 })
 
@@ -142,6 +153,37 @@ describe('BackgroundMusicView', () => {
     expect(playOrder).toEqual([ARENA_BGM_KEY, ARENA_BGM_MELODY_KEY])
     view.setTheme('main')
     expect(arenaFull.stop).toHaveBeenCalled()
+    expect(full.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('restarts the current theme from its restart point, both layers in step, in the current mix', () => {
+    const { scene, full, melody, arenaFull, playOrder } = fakeScene()
+    const view = new BackgroundMusicView(settings(false, 0.5))
+    view.setMix('melody')
+    view.mount(scene)
+    view.restart()
+    expect(full.stop).toHaveBeenCalled()
+    expect(melody.stop).toHaveBeenCalled()
+    expect(playOrder).toEqual([BGM_KEY, BGM_MELODY_KEY, BGM_KEY, BGM_MELODY_KEY])
+    const fullSeek = playSeek(full, 1)
+    expect(fullSeek).toBeGreaterThan(0)
+    expect(fullSeek).toBeLessThan(full.totalDuration)
+    expect(melody.play).toHaveBeenLastCalledWith(melody.addMarker.mock.calls[0][0].name, { seek: fullSeek })
+    expect(lastVolume(melody)).toBeCloseTo(0.5 * BGM_MELODY_VOLUME_SCALE)
+    expect(arenaFull.play).not.toHaveBeenCalled()
+  })
+
+  it('restarts the arena theme from its own restart point', () => {
+    const { scene, full, arenaFull, arenaMelody } = fakeScene()
+    const view = new BackgroundMusicView(settings())
+    view.mount(scene)
+    view.setTheme('arena')
+    view.restart()
+    expect(arenaFull.play).toHaveBeenCalledTimes(2)
+    expect(arenaFull.play.mock.calls[0]).toEqual([])
+    const arenaSeek = playSeek(arenaFull, 1)
+    expect(arenaSeek).toBeGreaterThan(0)
+    expect(arenaMelody.play).toHaveBeenLastCalledWith(arenaMelody.addMarker.mock.calls[0][0].name, { seek: arenaSeek })
     expect(full.play).toHaveBeenCalledTimes(1)
   })
 

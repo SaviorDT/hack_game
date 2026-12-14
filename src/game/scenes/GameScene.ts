@@ -160,6 +160,8 @@ export class GameScene extends Phaser.Scene {
         this.outcomePanel = new PhaserGameOutcomePanel(
             this,
             (choice) => {
+                // Leaving the game-over screen, either way, starts the music again from the top.
+                gameMusic.restart()
                 if (choice === 'reset') {
                     this.scene.restart({
                         resumeFromSave: true,
@@ -431,14 +433,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * The music keeps time across scenes; this scene only picks the mix (melody alone under the pause menu) and turns
-     * the theme to the arena's once the arena is entered. A cut to or from the menu melody lands together with its
-     * sound effect (pause opened, game started or resumed).
+     * The music keeps time across scenes; this scene only picks the mix (silent once the game is over, melody alone
+     * under the pause menu) and turns the theme to the arena's once the arena is entered. A cut to or from the menu
+     * melody lands together with its sound effect (pause opened, game started or resumed).
      */
     private syncMusic(): void {
-        const roomId = this.session.getWorldState().currentRoomId
+        const { currentRoomId: roomId, outcome } = this.session.getWorldState()
         gameMusic.setTheme(themeAfterRoom(roomId, gameMusic.getTheme()))
-        const mix = gameSceneMix(roomId, this.isPaused)
+        const mix = gameSceneMix(roomId, this.isPaused, outcome === 'game-over')
         const cue = musicSwitchCue(gameMusic.getMix(), mix)
         gameMusic.setMix(mix)
         if (cue) gameSoundEngine.play(cue)
@@ -613,6 +615,7 @@ export class GameScene extends Phaser.Scene {
     // Room Reset: back to the Save Slot's record (written on entering the room), without
     // rewriting it. With no record yet, this is a fresh start like the RESET choice.
     private resetRoom(): void {
+        gameMusic.restart()
         if (!this.session.loadSavedState()) {
             this.scene.restart({
                 resumeFromSave: false,

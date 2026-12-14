@@ -23,6 +23,10 @@ export const BGM_MELODY_VOLUME_SCALE = 0.35
 export const ARENA_BGM_VOLUME_SCALE = 0.24
 /** Arena melody-stem loudness relative to the sound-effect master volume. Tunable. */
 export const ARENA_BGM_MELODY_VOLUME_SCALE = 0.42
+/** Seconds into the main theme where `restart` starts it: where its lead melody comes in. Tunable. */
+export const BGM_RESTART_SECONDS = 10.55
+/** Seconds into the arena theme where `restart` starts it: where its lead melody comes in after the intro. Tunable. */
+export const ARENA_BGM_RESTART_SECONDS = 17
 
 /** Which layers are audible: the full mix (play), the melody alone (menus) or neither. */
 export type MusicMix = 'full' | 'melody' | 'silent'
@@ -48,14 +52,26 @@ const LAYER_VOLUME_SCALES: ThemeTable<number> = {
   main: { full: BGM_VOLUME_SCALE, melody: BGM_MELODY_VOLUME_SCALE },
   arena: { full: ARENA_BGM_VOLUME_SCALE, melody: ARENA_BGM_MELODY_VOLUME_SCALE },
 }
+const RESTART_SECONDS: Record<MusicTheme, number> = {
+  main: BGM_RESTART_SECONDS,
+  arena: ARENA_BGM_RESTART_SECONDS,
+}
 const MIX_GAINS: Record<MusicMix, LayerGains> = {
   full: { full: 1, melody: 0 },
   melody: { full: 0, melody: 1 },
   silent: { full: 0, melody: 0 },
 }
 
-/** The mix the game scene asks for: the melody under the pause menu, else the full track while a room is on screen. */
-export function gameSceneMix(roomId: string | null | undefined, pauseMenuOpen: boolean): MusicMix {
+/**
+ * The mix the game scene asks for: silence once the game is over (the Player Character's health reached 0), the
+ * melody under the pause menu, else the full track while a room is on screen.
+ */
+export function gameSceneMix(
+  roomId: string | null | undefined,
+  pauseMenuOpen: boolean,
+  gameOver = false,
+): MusicMix {
+  if (gameOver) return 'silent'
   if (pauseMenuOpen) return 'melody'
   return roomId != null ? 'full' : 'silent'
 }
@@ -91,9 +107,9 @@ type LayerSounds = Record<Layer, Sound>
 /**
  * Game-wide background music, in two themes of two layers each: a full track and its melody-only stem, which loop
  * together, always in step. Only the current theme's pair plays; choosing another theme (`setTheme`) stops the old
- * pair and starts the new one from its beginning. Within a theme nothing is paused or restarted: scenes only choose
- * the mix (`setMix`), which cuts between the layers at once. The game's step event re-applies the sound setting and
- * master volume. It outlives scene changes.
+ * pair and starts the new one from its beginning. Within a theme nothing is paused: scenes choose the mix (`setMix`),
+ * which cuts between the layers at once, and only `restart` takes the pair back, to its theme's restart point (where
+ * the melody comes in). The game's step event re-applies the sound setting and master volume. It outlives scene changes.
  */
 export class BackgroundMusicView {
   private sounds: Partial<Record<MusicTheme, LayerSounds>> = {}
@@ -157,6 +173,18 @@ export class BackgroundMusicView {
     return this.theme
   }
 
+  /**
+   * Plays the current theme again from its restart point, where its melody comes in, in the current mix (a Room Reset,
+   * or back to the title after a game over). Both layers seek to the same point, so they stay in step; their loops
+   * still wrap to the very beginning.
+   */
+  restart(): void {
+    const pair = this.sounds[this.theme]
+    pair?.full.stop()
+    pair?.melody.stop()
+    this.startTheme(RESTART_SECONDS[this.theme])
+  }
+
   /** Re-applies the sound setting and master volume, which can change while the music plays. */
   tick(): void {
     this.applyVolumes()
@@ -180,12 +208,17 @@ export class BackgroundMusicView {
     this.tick()
   }
 
-  /** Starts the current theme's two layers in the same tick. */
-  private startTheme(): void {
+  /** Starts the current theme's two layers in the same tick, both `seek` seconds in. */
+  private startTheme(seek = 0): void {
     const pair = this.sounds[this.theme]
     if (!pair) return
-    pair.full.play()
-    pair.melody.play(MELODY_LOOP_MARKER)
+    if (seek > 0) {
+      pair.full.play({ seek })
+      pair.melody.play(MELODY_LOOP_MARKER, { seek })
+    } else {
+      pair.full.play()
+      pair.melody.play(MELODY_LOOP_MARKER)
+    }
     this.applyVolumes()
   }
 

@@ -4,7 +4,7 @@ import { getMutableWorldObjectState } from './WorldObjectState.ts'
 import { DEFAULT_DRAG, DEFAULT_FRICTION } from '../simulation/physicsConstants.ts'
 
 /** Knockback travel distance (px) during hitstun for any damaged Character. */
-export const DAMAGE_KNOCKBACK_DISTANCE = 60
+export const DAMAGE_KNOCKBACK_DISTANCE = 50
 /** Duration (ms of game time) during which walking/pursuit drives yield to knockback. */
 export const DAMAGE_KNOCKBACK_DURATION_MS = 150
 

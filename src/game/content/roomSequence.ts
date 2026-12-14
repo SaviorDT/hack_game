@@ -2,7 +2,6 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
   "gap",
-  "volley",
   "swarm",
   "nest",
   "reflect",
@@ -22,6 +21,7 @@ export const UNUSED_ROOM_IDS: readonly string[] = [
   "pierce",
   "storage",
   "lane",
+  "volley",
 ]
 
 export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
@@ -53,26 +53,23 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       },
       {
         "id": "tutorial1dagger",
-        "name": "dagger",
         "role": "weapon",
+        "name": "dagger",
         "x": 640,
         "y": 560,
         "displayWidth": 49,
         "displayHeight": 49,
         "scaleX": 0.68,
         "scaleY": 0.68,
-        "prefabId": "dagger",
-        "colliderWidth": 72,
-        "colliderHeight": 72,
-        "colliderShape": "box",
+        "attackDistance": 30,
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
       },
       {
         "id": "dummy",
-        "name": "dummy",
         "role": "object",
+        "name": "dummy",
         "kind": "dummy",
         "x": 1250,
         "y": 420,
@@ -80,11 +77,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "prefabId": "dummy",
         "maxHealth": 1.5,
         "colliderWidth": 110,
         "colliderHeight": 160,
-        "colliderShape": "box",
         "mass": 1000
       }
     ],
@@ -154,24 +149,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "goal": "Get across the gap.",
     "objects": [
       {
-        "id": "gapdagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 1621,
-        "y": 396,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
         "id": "gapguard1",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_a",
         "x": 780,
         "y": 170,
         "displayWidth": 176,
@@ -186,7 +166,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "gapguard2",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_b",
         "x": 780,
         "y": 610,
         "displayWidth": 176,
@@ -201,7 +181,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "gapguard3",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_c",
         "x": 960,
         "y": 170,
         "displayWidth": 176,
@@ -216,7 +196,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "gapguard4",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_d",
         "x": 960,
         "y": 610,
         "displayWidth": 176,
@@ -231,7 +211,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "gapguard5",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_e",
         "x": 1140,
         "y": 170,
         "displayWidth": 176,
@@ -246,7 +226,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "gapguard6",
         "role": "enemy",
-        "name": "guard",
+        "name": "guard_f",
         "x": 1140,
         "y": 610,
         "displayWidth": 176,
@@ -257,145 +237,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "maxHealth": 2.5,
         "colliderWidth": 110,
         "colliderHeight": 160
-      }
-    ],
-    "walls": [
-      {
-        "x": 650,
-        "y": 190,
-        "width": 60,
-        "height": 220
-      },
-      {
-        "x": 650,
-        "y": 565,
-        "width": 60,
-        "height": 270
-      },
-      {
-        "x": 1270,
-        "y": 190,
-        "width": 60,
-        "height": 220
-      },
-      {
-        "x": 1270,
-        "y": 565,
-        "width": 60,
-        "height": 270
-      }
-    ],
-    "exit": {
-      "targetRoomId": "volley",
-      "label": "next",
-      "endsGame": false
-    }
-  },
-  "volley": {
-    "id": "volley",
-    "goal": "Get across the gap.",
-    "objects": [
-      {
-        "id": "volleyarcher1",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 780,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      },
-      {
-        "id": "volleyarcher2",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 780,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      },
-      {
-        "id": "volleyarcher3",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 960,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      },
-      {
-        "id": "volleyarcher4",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 960,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      },
-      {
-        "id": "volleyarcher5",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1140,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      },
-      {
-        "id": "volleyarcher6",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1140,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
       }
     ],
     "walls": [
@@ -1847,6 +1688,144 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "laneplate"
         ]
       }
+    }
+  },
+  "volley": {
+    "id": "volley",
+    "goal": "Get across the gap.",
+    "objects": [
+      {
+        "id": "volleyarcher1",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 780,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher2",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 780,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher3",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 960,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher4",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 960,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher5",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1140,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      },
+      {
+        "id": "volleyarcher6",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1140,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 650,
+        "y": 190,
+        "width": 60,
+        "height": 220
+      },
+      {
+        "x": 650,
+        "y": 565,
+        "width": 60,
+        "height": 270
+      },
+      {
+        "x": 1270,
+        "y": 190,
+        "width": 60,
+        "height": 220
+      },
+      {
+        "x": 1270,
+        "y": 565,
+        "width": 60,
+        "height": 270
+      }
+    ],
+    "exit": {
+      "targetRoomId": "swarm",
+      "label": "next"
     }
   }
 }

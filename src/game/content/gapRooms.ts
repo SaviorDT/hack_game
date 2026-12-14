@@ -63,7 +63,8 @@ export const GAP_DEFINITION: RoomDefinition = {
   objects: [
     dagger(GAP_DAGGER.id, GAP_DAGGER.x, GAP_DAGGER.y),
     ...gapPlates(GAP_ROOM_IDS.guards),
-    ...GAP_GUARDS.map(({ id, x, y }) => guard(id, x, y, { speed: GAP_GUARD_SPEED })),
+    ...GAP_GUARDS.map(({ id, x, y }, index) =>
+      guard(id, x, y, { name: `guard_${'abcdef'[index]}`, speed: GAP_GUARD_SPEED })),
   ],
   exit: { targetRoomId: GAP_ROOM_IDS.archers, label: 'next' },
 }

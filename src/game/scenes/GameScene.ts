@@ -81,6 +81,8 @@ export class GameScene extends Phaser.Scene {
     private initialOpenCommandEditor = false
     private allowRecordedCommands = false
     private playResetGlitch = false
+    /** tutorial2 holds its command prompts back until the first RESET from Game Over. */
+    private commandPromptsUnlocked = false
     private commandTypingMode: CommandTypingMode = DEFAULT_COMMAND_TYPING_MODE
     private customCommandTypingMode?: CommandTypingMode
     private enteredByShift = false
@@ -129,6 +131,7 @@ export class GameScene extends Phaser.Scene {
         commandTypingMode?: CommandTypingMode
         allowRecordedCommands?: boolean
         playResetGlitch?: boolean
+        commandPromptsUnlocked?: boolean
     }): void {
         this.resumeFromSave = data?.resumeFromSave === true
         this.startingRoomId = data?.startingRoomId
@@ -136,6 +139,7 @@ export class GameScene extends Phaser.Scene {
         this.customCommandTypingMode = data?.commandTypingMode
         this.allowRecordedCommands = data?.allowRecordedCommands === true
         this.playResetGlitch = data?.playResetGlitch === true
+        this.commandPromptsUnlocked = data?.commandPromptsUnlocked === true
     }
 
     preload(): void {
@@ -192,6 +196,7 @@ export class GameScene extends Phaser.Scene {
                         resumeFromSave: true,
                         startingRoomId: this.startingRoomId,
                         playResetGlitch: true,
+                        commandPromptsUnlocked: true,
                     })
                 } else {
                     this.scene.start('title')
@@ -678,6 +683,7 @@ export class GameScene extends Phaser.Scene {
                 resumeFromSave: false,
                 startingRoomId: this.startingRoomId,
                 playResetGlitch: true,
+                commandPromptsUnlocked: this.commandPromptsUnlocked,
             })
             return
         }
@@ -743,6 +749,7 @@ export class GameScene extends Phaser.Scene {
             recordedSlot: this.tutorial3RecordedSlot,
             executedSlot: this.tutorial3ExecutedSlot,
             allowRecordedCommands: this.allowRecordedCommands,
+            commandPromptsUnlocked: this.commandPromptsUnlocked,
         }
     }
 

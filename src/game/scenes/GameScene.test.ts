@@ -341,7 +341,20 @@ describe('GameScene key handling', () => {
         resumeFromSave: false,
         startingRoomId: undefined,
         playResetGlitch: true,
+        commandPromptsUnlocked: false,
       })
+    })
+
+    it('keeps the command prompts unlocked through a restart without a saved state', () => {
+      const { scene, session } = setupScene()
+      scene.init({ commandPromptsUnlocked: true })
+      vi.spyOn(session, 'loadSavedState').mockReturnValue(false)
+      const restart = vi.fn()
+      Object.assign(scene.scene, { restart })
+
+      scene.resetRoomFromMenu()
+
+      expect(restart).toHaveBeenCalledWith(expect.objectContaining({ commandPromptsUnlocked: true }))
     })
   })
 

@@ -145,7 +145,10 @@ export class PhaserGameHud {
     }
 
     this.resetTutorialPrompt()
-    if (room?.id === 'tutorial3' && tutorialContext.allowRecordedCommands === false) {
+    if (
+      (room?.id === 'tutorial2' && tutorialContext.commandPromptsUnlocked === false) ||
+      (room?.id === 'tutorial3' && tutorialContext.allowRecordedCommands === false)
+    ) {
       this.stagedTutorialPrompts.reset()
       this.hideHintBanner()
       return

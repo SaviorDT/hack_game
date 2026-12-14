@@ -356,6 +356,22 @@ describe('PhaserGameHud', () => {
     },
   )
 
+  it('holds tutorial2 command prompts back until they are unlocked', () => {
+    const { mockScene, createdTexts, timerCallbacks } = setupMockScene()
+    const hud = new PhaserGameHud(mockScene)
+    const state = tutorial2WorldState()
+
+    hud.update(state, 'movement', 'enter-sticky', { commandPromptsUnlocked: false })
+    expect(timerCallbacks).toHaveLength(0)
+
+    hud.update(state, 'movement', 'enter-sticky', { commandPromptsUnlocked: true })
+    for (let index = 0; index < timerCallbacks.length; index++) {
+      for (let step = 0; step < 60; step++) timerCallbacks[index]()
+    }
+    expect(createdTexts[3].obj.text).toBe('<Press SHIFT / ENTER> open command')
+    hud.destroy()
+  })
+
   it('shows tutorial3 slot execution only after recording during this visit, then fades after execution', () => {
     const { mockScene, createdTexts, createdContainers, tweenConfigs, timerCallbacks } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)

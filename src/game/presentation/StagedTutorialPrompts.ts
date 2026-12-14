@@ -30,6 +30,7 @@ export interface TutorialHudContext {
   recordedSlot?: CommandSlot
   executedSlot?: CommandSlot
   allowRecordedCommands?: boolean
+  commandPromptsUnlocked?: boolean
 }
 
 type TypeText = (text: Phaser.GameObjects.Text, value: string) => void

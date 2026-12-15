@@ -7,11 +7,10 @@ import {
   FETCH_PIERCE_IDS,
   FETCH_PLATE,
   PIERCE_DUMMIES,
-  PIERCE_AMBUSH_DUMMY,
   PIERCE_DUMMY_HEALTH,
   PIERCE_GUARDS,
 } from './fetchAndPierce.ts'
-import { PIERCE_DUMMY_DELAY_MS, PIERCE_GUARD_DELAY_MS } from './ambushConstants.ts'
+import { PIERCE_GUARD_DELAY_MS } from './ambushConstants.ts'
 import { isDormant } from '../domain/Dormant.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
@@ -103,7 +102,7 @@ describe('pierce', () => {
     expect(state.rooms.find((room) => room.id === FETCH_PIERCE_IDS.pierce)?.hint).toBeUndefined()
   })
 
-  it('takes the three dummies in the row down with one dagger thrown at the player, who catches it', () => {
+  it('opens the Exit once one dagger thrown at the player, who catches it, takes the three dummies down', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     expect(session.submitCommand('acc dagger hacker').status).toBe('success')
     runFor(session, 3000)
@@ -111,21 +110,27 @@ describe('pierce', () => {
       expect(body(session, dummy.id).health).toBeLessThanOrEqual(0)
     }
     expect(body(session, 'piercedagger').equippedBy).toBe('player')
-    // The dummy that then appears behind the player still holds the Exit shut.
-    expect(exitOpen(session)).toBe(false)
+    // The guards that then appear do not hold the Exit shut.
+    for (const { id } of PIERCE_GUARDS) expect(body(session, id).health).toBeGreaterThan(0)
+    expect(exitOpen(session)).toBe(true)
   })
 
-  it('leaves the Exit shut when aimed at a dummy, which brings no fourth dummy out', () => {
-    const far = gameIn(FETCH_PIERCE_IDS.pierce)
+  it.each(['pierce', 'lame_pierce'])('opens the Exit of %s only once every dummy is defeated', (roomId) => {
+    const dummyIds = (session: GameSession) => session.getWorldState().worldObjects
+      .filter((object) => object.roomId === roomId && object.metadata.kind === 'dummy')
+      .map(({ id }) => id)
+    const far = gameIn(roomId)
+    expect(exitOpen(far)).toBe(false)
     far.submitCommand('acc dagger dummy1')
     runFor(far, 3000)
-    for (const dummy of PIERCE_DUMMIES) expect(body(far, dummy.id).health).toBeLessThanOrEqual(0)
-    expect(exitOpen(far)).toBe(false)
+    expect(dummyIds(far)).toHaveLength(PIERCE_DUMMIES.length)
+    for (const id of dummyIds(far)) expect(body(far, id).health).toBeLessThanOrEqual(0)
+    expect(exitOpen(far)).toBe(true)
 
-    const near = gameIn(FETCH_PIERCE_IDS.pierce)
+    const near = gameIn(roomId)
     near.submitCommand('acc dagger dummy3')
     runFor(near, 3000)
-    expect(body(near, 'piercedummy1').health).toBe(PIERCE_DUMMY_HEALTH)
+    expect(body(near, dummyIds(near)[0]).health).toBe(PIERCE_DUMMY_HEALTH)
     expect(exitOpen(near)).toBe(false)
   })
 
@@ -143,14 +148,14 @@ describe('pierce', () => {
   it('springs nothing when the dagger is thrown at a dummy', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     session.submitCommand('acc dagger dummy1')
-    runFor(session, PIERCE_DUMMY_DELAY_MS + PIERCE_GUARD_DELAY_MS + 3000)
-    for (const id of [PIERCE_AMBUSH_DUMMY.id, ...guardIds]) expect(dormant(session, id)).toBe(true)
+    runFor(session, PIERCE_GUARD_DELAY_MS + 3000)
+    for (const id of guardIds) expect(dormant(session, id)).toBe(true)
   })
 
   it('sends the guards after the player at once, wherever the player stands', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     catchDagger(session)
-    runFor(session, PIERCE_DUMMY_DELAY_MS + PIERCE_GUARD_DELAY_MS + 100)
+    runFor(session, PIERCE_GUARD_DELAY_MS + 100)
     const distance = (id: string) =>
       Math.hypot(body(session, id).x - body(session, 'player').x, body(session, id).y - body(session, 'player').y)
     const before = guardIds.map(distance)
@@ -161,25 +166,10 @@ describe('pierce', () => {
   it('takes all three guards down with one dagger thrown along their row', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     catchDagger(session)
-    runFor(session, PIERCE_DUMMY_DELAY_MS + PIERCE_GUARD_DELAY_MS + 100)
+    runFor(session, PIERCE_GUARD_DELAY_MS + 100)
     walkTo(session, 420, body(session, 'pierceguard2').y)
     expect(session.submitCommand('acc dagger guard_c').status).toBe('success')
     runFor(session, 3000)
     for (const id of guardIds) expect(body(session, id).health).toBeLessThanOrEqual(0)
-  })
-
-  it('opens the Exit once the dagger is thrown at the dummy behind the hacker, which a stab cannot hurt', () => {
-    const session = gameIn(FETCH_PIERCE_IDS.pierce)
-    catchDagger(session)
-    runFor(session, PIERCE_DUMMY_DELAY_MS + 100)
-    const { health } = body(session, PIERCE_AMBUSH_DUMMY.id)
-    expect(session.attack()).toEqual({ status: 'immune', targetId: PIERCE_AMBUSH_DUMMY.id })
-    runFor(session, 500)
-    expect(body(session, PIERCE_AMBUSH_DUMMY.id).health).toBe(health)
-    expect(exitOpen(session)).toBe(false)
-    expect(session.submitCommand('acc dagger dummy4').status).toBe('success')
-    runFor(session, 500)
-    expect(body(session, PIERCE_AMBUSH_DUMMY.id).health).toBeLessThanOrEqual(0)
-    expect(exitOpen(session)).toBe(true)
   })
 })

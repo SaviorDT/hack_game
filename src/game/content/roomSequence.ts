@@ -444,34 +444,12 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "holdOffsetY": 26
       },
       {
-        "id": "pierceambushdummy",
-        "role": "object",
-        "name": "dummy4",
-        "kind": "dummy",
-        "meleeImmune": true,
-        "ambush": {
-          "behindPlayer": true,
-          "afterCatch": true,
-          "order": 0,
-          "triggerId": "player"
-        },
-        "x": 160,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "maxHealth": 1,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
         "id": "pierceguard1",
         "role": "enemy",
         "name": "guard_a",
         "ambush": {
           "afterCatch": true,
-          "order": 1,
+          "order": 0,
           "triggerId": "player"
         },
         "x": 1370,
@@ -491,7 +469,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "name": "guard_b",
         "ambush": {
           "afterCatch": true,
-          "order": 1,
+          "order": 0,
           "triggerId": "player"
         },
         "x": 1527,
@@ -511,7 +489,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "name": "guard_c",
         "ambush": {
           "afterCatch": true,
-          "order": 1,
+          "order": 0,
           "triggerId": "player"
         },
         "x": 1705,
@@ -534,8 +512,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "objectIds": [
           "piercedummy1",
           "piercedummy2",
-          "piercedummy3",
-          "pierceambushdummy"
+          "piercedummy3"
         ]
       },
       "endsGame": false

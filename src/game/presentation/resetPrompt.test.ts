@@ -31,8 +31,8 @@ describe('needsResetPrompt', () => {
     expect(needsResetPrompt(play('pierce', 'acc dagger hacker').getWorldState())).toBe(false)
   })
 
-  it('stays quiet when the throw that broke the dagger also opened the Exit', () => {
-    expect(needsResetPrompt(play('lame_pierce', 'acc dagger dummy1').getWorldState())).toBe(false)
+  it.each(['lame_pierce', 'pierce'])('stays quiet in %s when the throw that broke the dagger also opened the Exit', (roomId) => {
+    expect(needsResetPrompt(play(roomId, 'acc dagger dummy1').getWorldState())).toBe(false)
   })
 
   it('stays quiet in other rooms', () => {

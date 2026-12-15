@@ -369,6 +369,27 @@ describe('GameScene key handling', () => {
     expect(result).toBe(false)
   })
 
+  it('floats "immune" and plays the error sound only when the attack hits an immune target', () => {
+    const { scene, session, handleKeyDown } = setupScene()
+    const internals = scene as unknown as {
+      playerPosition: { x: number; y: number }
+      errorFloatView: { spawn: (message: string, x: number, y: number) => void }
+      audioView: { playCommandResult: (ok: boolean) => void }
+    }
+    internals.playerPosition = { x: 10, y: 20 }
+    const spawn = vi.spyOn(internals.errorFloatView, 'spawn').mockImplementation(() => undefined)
+    const sound = vi.spyOn(internals.audioView, 'playCommandResult').mockImplementation(() => undefined)
+    const attack = vi.spyOn(session, 'attack').mockReturnValue({ status: 'no-target' })
+    const pressJ = () => handleKeyDown({ key: 'j', repeat: false, preventDefault: vi.fn() } as unknown as KeyboardEvent)
+    pressJ()
+    expect(spawn).not.toHaveBeenCalled()
+
+    attack.mockReturnValue({ status: 'immune', targetId: 'piercedummy1' })
+    pressJ()
+    expect(spawn).toHaveBeenCalledExactlyOnceWith('immune', 10, 20)
+    expect(sound).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
   it('does not attack with J in command mode and allows typing j', () => {
     const { session, handleKeyDown } = setupScene()
     const attackSpy = vi.spyOn(session, 'attack').mockImplementation(() => ({} as any))

@@ -23,7 +23,7 @@ import { MacroIndicatorView } from '../presentation/MacroIndicatorView.ts'
 import { CommandLog } from '../commands/CommandLog.ts'
 import type { CommandResult } from '../commands/CommandResult.ts'
 import { PhaserCommandLogView } from '../presentation/PhaserCommandLogView.ts'
-import { PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
+import { IMMUNE_MESSAGE, PhaserErrorFloatView } from '../presentation/PhaserErrorFloatView.ts'
 import { WORLD_VIEW_OFFSET_Y, screenToRoomY } from '../presentation/worldViewLayout.ts'
 import { beginRoomScroll, type RoomScrollTransition } from '../presentation/RoomScrollTransition.ts'
 import { BossIntroSequence } from './bossIntroSequence.ts'
@@ -615,7 +615,7 @@ export class GameScene extends Phaser.Scene {
             if (INPUT_BINDINGS.attack.keys.includes(key)) {
                 event.preventDefault()
                 if (!event.repeat) {
-                    this.session.attack()
+                    this.attackAndShow()
                 }
                 return false
             }
@@ -748,6 +748,13 @@ export class GameScene extends Phaser.Scene {
             this.errorFloatView.spawn(result.feedback.text, this.playerPosition.x, this.playerPosition.y)
         }
         return result
+    }
+
+    /** Attacks; a target that held weapons cannot hurt answers like a rejected command. */
+    private attackAndShow(): void {
+        if (this.session.attack()?.status !== 'immune' || !this.playerPosition) return
+        this.errorFloatView.spawn(IMMUNE_MESSAGE, this.playerPosition.x, this.playerPosition.y)
+        this.audioView.playCommandResult(false)
     }
 
     private getTutorialHudContext(): TutorialHudContext {

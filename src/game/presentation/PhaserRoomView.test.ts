@@ -26,6 +26,7 @@ import { DAMAGE_KNOCKBACK_DURATION_MS, applyDamage } from '../domain/Damage.ts'
 import { BasicWorldObject } from '../domain/BasicWorldObject.ts'
 import { applyPlayerDefeat } from '../domain/PlayerDefeat.ts'
 import { CombatService } from '../domain/CombatService.ts'
+import { MELEE_IMMUNE_TINT } from './enemyLook.ts'
 import { NAME_TAG_FULL_HEALTH_COLOR, NAME_TAG_LOW_HEALTH_COLOR, TEXT_COLOR, nameTagColorForHealth } from './uiTheme.ts'
 import { createInitialWorldState } from '../content/roomWorldState.ts'
 import { EXECUTE_POSE_DURATION_MS } from './ExecutePose.ts'
@@ -266,6 +267,20 @@ describe('PhaserRoomView', () => {
     ;(ratObject.state as { dazedRemainingMs?: number }).dazedRemainingMs = 500
     view.update(state)
     expect(ratImg.texture.key).toBe('rat-dazed')
+  })
+
+  it('tints only a Target Dummy that held weapons cannot hurt', () => {
+    const view = new PhaserRoomView()
+    const { mockScene, images } = createMockScene()
+    const dummy = { role: 'object', kind: 'dummy', y: 420, displayWidth: 176, displayHeight: 176 } as const
+    const state = createInitialWorldState([
+      { ...dummy, id: 'plain', x: 600 },
+      { ...dummy, id: 'immune', x: 1000, meleeImmune: true },
+    ])
+    view.mount(mockScene, state)
+    const tintOf = (id: string) => images[state.worldObjects.findIndex((o) => o.id === id)].tint
+    expect(tintOf('immune')).toBe(MELEE_IMMUNE_TINT)
+    expect(tintOf('plain')).toBeUndefined()
   })
 
   it('shows pre-attack sprites for guard, boss, and archer when preAttacking is true', () => {

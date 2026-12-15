@@ -7,6 +7,9 @@ export const DUMMY_TEXTURE_KEY = 'dummy'
 /** A guard whose single strike kills the player is drawn with the guard sprite, tinted violet. */
 export const ONE_HIT_GUARD_TINT = 0xc090ff
 
+/** A Target Dummy that held weapons cannot hurt is drawn tinted steel blue. */
+export const MELEE_IMMUNE_TINT = 0x7fb0ff
+
 function stateOf(worldObject: WorldObject | undefined): Record<string, unknown> {
   const state = worldObject?.state
   return typeof state === 'object' && state !== null && !Array.isArray(state) ? (state as Record<string, unknown>) : {}
@@ -24,6 +27,11 @@ export function isPassiveGuard(worldObject: WorldObject): boolean {
 /** Target Dummies and passive guards both draw with the dummy sprite. */
 export function looksLikeDummy(worldObject: WorldObject): boolean {
   return worldObject.metadata.kind === 'dummy' || isPassiveGuard(worldObject)
+}
+
+/** Whether held-weapon attacks do nothing to it. */
+export function isMeleeImmune(worldObject: WorldObject): boolean {
+  return stateOf(worldObject).meleeImmune === true
 }
 
 /** A plain, non-passive guard whose strike takes at least the player's full Health. */

@@ -7,7 +7,7 @@ import type { SaveSnapshot } from '../persistence/SaveSnapshot.ts'
 import type { WorldStateCodec } from '../persistence/WorldStateCodec.ts'
 import type { SimulationClock } from '../simulation/SimulationClock.ts'
 import type { RenderPosition, SimulationEngine } from '../simulation/SimulationEngine.ts'
-import type { CombatService } from '../domain/CombatService.ts'
+import type { AttackResult, CombatService } from '../domain/CombatService.ts'
 import type { PickUpService } from '../domain/PickUpService.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
@@ -103,13 +103,14 @@ export class GameSession {
     }
   }
 
-  attack(): void {
-    if (this.canAct()) {
-      const result = this.dependencies.combat.attack(this.dependencies.worldState, this.dependencies.playerId)
-      if (result.status !== 'cooling-down') {
-        this.triggerEquippedDaggerAttack(this.dependencies.playerId)
-      }
+  /** The player's attack; undefined when the player cannot act now. */
+  attack(): AttackResult | undefined {
+    if (!this.canAct()) return undefined
+    const result = this.dependencies.combat.attack(this.dependencies.worldState, this.dependencies.playerId)
+    if (result.status !== 'cooling-down') {
+      this.triggerEquippedDaggerAttack(this.dependencies.playerId)
     }
+    return result
   }
 
   private triggerEquippedDaggerAttack(attackerId: string): void {

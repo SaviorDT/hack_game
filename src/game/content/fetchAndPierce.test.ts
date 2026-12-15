@@ -90,6 +90,14 @@ describe('fetch', () => {
 })
 
 describe('pierce', () => {
+  it.each(['pierce', 'lame_pierce'])('makes every dummy in %s immune to held weapons', (roomId) => {
+    const dummies = createGameWorldState(ROOM_OBJECTS, roomId).worldObjects.filter(
+      (object) => object.roomId === roomId && object.metadata.kind === 'dummy',
+    )
+    expect(dummies.length).toBeGreaterThanOrEqual(PIERCE_DUMMIES.length)
+    for (const dummy of dummies) expect(dummy.state).toMatchObject({ meleeImmune: true })
+  })
+
   it('has no hint: its layout teaches it', () => {
     const state = createGameWorldState(ROOM_OBJECTS, FETCH_PIERCE_IDS.pierce)
     expect(state.rooms.find((room) => room.id === FETCH_PIERCE_IDS.pierce)?.hint).toBeUndefined()
@@ -160,11 +168,16 @@ describe('pierce', () => {
     for (const id of guardIds) expect(body(session, id).health).toBeLessThanOrEqual(0)
   })
 
-  it('opens the Exit once the dummy behind the hacker is stabbed', () => {
+  it('opens the Exit once the dagger is thrown at the dummy behind the hacker, which a stab cannot hurt', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     catchDagger(session)
     runFor(session, PIERCE_DUMMY_DELAY_MS + 100)
-    session.attack()
+    const { health } = body(session, PIERCE_AMBUSH_DUMMY.id)
+    expect(session.attack()).toEqual({ status: 'immune', targetId: PIERCE_AMBUSH_DUMMY.id })
+    runFor(session, 500)
+    expect(body(session, PIERCE_AMBUSH_DUMMY.id).health).toBe(health)
+    expect(exitOpen(session)).toBe(false)
+    expect(session.submitCommand('acc dagger dummy4').status).toBe('success')
     runFor(session, 500)
     expect(body(session, PIERCE_AMBUSH_DUMMY.id).health).toBeLessThanOrEqual(0)
     expect(exitOpen(session)).toBe(true)

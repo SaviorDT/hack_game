@@ -52,6 +52,8 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   mvLimit?: number
   /** Health a guard's melee hit takes from its target; defaults to the guard-strike weapon's damage. */
   strikeDamage?: number
+  /** A Target Dummy that held-weapon attacks cannot hurt; a Weapon in flight still does. */
+  meleeImmune?: boolean
   /** A plain guard chases once the player's x reaches this; defaults to `ROOM_LAYOUT.guardChaseStartX`. */
   chaseStartX?: number
   /** A special object: a pushable `crate`, a pressure `plate`, an `archer` or `rat` enemy, a Target `dummy`, or a `boss`. */

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import type Phaser from 'phaser'
+import { describe, expect, it, vi } from 'vitest'
 import {
   computeErrorFloat,
   ERROR_FLOAT_DURATION_MS,
   ERROR_FLOAT_RISE_PX,
+  PhaserErrorFloatView,
 } from './PhaserErrorFloatView.ts'
 import { roomToScreenY, screenToRoomY, WORLD_VIEW_OFFSET_Y } from './worldViewLayout.ts'
 
@@ -20,6 +22,33 @@ describe('computeErrorFloat', () => {
       alpha: 0,
       done: true,
     })
+  })
+})
+
+describe('PhaserErrorFloatView', () => {
+  it('replaces a repeated message that has not risen clear, and leaves others alone', () => {
+    const texts: { text: string; destroy: ReturnType<typeof vi.fn> }[] = []
+    const container = { setDepth: () => container, add: () => undefined, destroy: () => undefined }
+    const scene = {
+      add: {
+        container: () => container,
+        text: (_x: number, _y: number, message: string) => {
+          const text = { text: message, setOrigin: () => text, setY: () => text, setAlpha: () => text, destroy: vi.fn() }
+          texts.push(text)
+          return text
+        },
+      },
+    } as unknown as Phaser.Scene
+    const view = new PhaserErrorFloatView()
+    view.mount(scene)
+    view.spawn('immune', 0, 0)
+    view.spawn('other', 0, 0)
+    view.spawn('immune', 0, 0)
+    expect(texts.map(({ destroy }) => destroy.mock.calls.length)).toEqual([1, 0, 0])
+
+    view.update(ERROR_FLOAT_DURATION_MS / 2)
+    view.spawn('immune', 0, 0)
+    expect(texts[2].destroy).not.toHaveBeenCalled()
   })
 })
 

@@ -26,6 +26,8 @@ export function isHostileRole(role: unknown): boolean {
 export type CharacterCombatState = CharacterState & {
   /** Overrides the equipped weapon's damage for this Character's attacks (Strike Damage). */
   strikeDamage?: number
+  /** Held-weapon attacks do no damage to it; Impact Damage still does. */
+  meleeImmune?: boolean
   attackSequence?: number
   damageSequence?: number
   lastDamageFromX?: number

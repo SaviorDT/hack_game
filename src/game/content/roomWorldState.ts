@@ -249,6 +249,7 @@ function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
       ...ambushState(obj),
+      ...(obj.meleeImmune ? { meleeImmune: true } : {}),
       health: maxHealth,
       maxHealth,
       alive: true,

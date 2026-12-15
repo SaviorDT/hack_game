@@ -7,6 +7,8 @@ const DEPTH = 22
 /** Real time over which an error rises and fades out. */
 export const ERROR_FLOAT_DURATION_MS = 3000
 export const ERROR_FLOAT_RISE_PX = 60
+/** Shown when a held weapon strikes a target it cannot hurt. */
+export const IMMUNE_MESSAGE = 'immune'
 /** Distance from the player's centre to the bottom of the error text, clearing the name label. */
 export const ERROR_FLOAT_HEAD_OFFSET_PX = 112
 
@@ -44,9 +46,13 @@ export class PhaserErrorFloatView {
     return this.container
   }
 
-  /** Starts an error above a player standing at the given Room coordinates. */
+  /**
+   * Starts an error above a player standing at the given Room coordinates. It replaces the same message if that has
+   * not yet risen clear of it, so repeated attacks do not pile up unreadable text.
+   */
   spawn(message: string, playerRoomX: number, playerRoomY: number): void {
     if (!this.scene || !this.container) return
+    this.removeFloats((float) => float.text.text === message && computeErrorFloat(float.ageMs).rise < FONT_SIZE)
     const baseY = roomToScreenY(playerRoomY) - ERROR_FLOAT_HEAD_OFFSET_PX
     const text = this.scene.add
       .text(playerRoomX, baseY, message, {
@@ -69,9 +75,13 @@ export class PhaserErrorFloatView {
       const state = computeErrorFloat(float.ageMs)
       float.text.setY(float.baseY - state.rise).setAlpha(state.alpha)
     }
-    const finished = this.floats.filter((float) => computeErrorFloat(float.ageMs).done)
-    for (const float of finished) float.text.destroy()
-    this.floats = this.floats.filter((float) => !finished.includes(float))
+    this.removeFloats((float) => computeErrorFloat(float.ageMs).done)
+  }
+
+  private removeFloats(shouldRemove: (float: FloatingError) => boolean): void {
+    const removed = this.floats.filter(shouldRemove)
+    for (const float of removed) float.text.destroy()
+    this.floats = this.floats.filter((float) => !removed.includes(float))
   }
 
   destroy(): void {

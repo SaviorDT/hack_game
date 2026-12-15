@@ -12,6 +12,8 @@ import type { WorldState } from './WorldState.ts'
 
 export type AttackResult =
   | { readonly status: 'hit'; readonly targetId: string; readonly damage: number }
+  /** The swing reached only a target that held weapons cannot hurt. */
+  | { readonly status: 'immune'; readonly targetId: string }
   | { readonly status: 'missed' }
   | { readonly status: 'no-target' }
   | { readonly status: 'cooling-down' }
@@ -85,7 +87,11 @@ export class CombatService {
       )
       .map((worldObject) => ({ worldObject, box: boxOf(worldObject) }))
 
-    const target = this.collision.nearestWithin(boxOf(attacker), candidates, attackReach)
+    // An immune target never shields one in reach that can be hurt.
+    const hurtable = candidates.filter(({ worldObject }) => !characterState(worldObject).meleeImmune)
+    const target =
+      this.collision.nearestWithin(boxOf(attacker), hurtable, attackReach) ??
+      this.collision.nearestWithin(boxOf(attacker), candidates, attackReach)
     if (!target) {
       if (!options?.commitOnMiss) {
         return { status: 'no-target' }
@@ -103,12 +109,15 @@ export class CombatService {
     }
 
     const targetState = characterState(target.worldObject)
-    const damage = attackerState.strikeDamage ?? equippedState?.weaponStrikeDamage ?? weapon.damage
-    applyDamage(target.worldObject, damage, { fromX: attackerState.x, fromY: attackerState.y })
     targetState.discovered = true
     attackerState.attackCooldownMs = weapon.cooldownMs
     attackerState.attackSequence = (attackerState.attackSequence ?? 0) + 1
     attackerState.facing = targetState.x < attackerState.x ? 'left' : 'right'
+    if (targetState.meleeImmune) {
+      return { status: 'immune', targetId: target.worldObject.id }
+    }
+    const damage = attackerState.strikeDamage ?? equippedState?.weaponStrikeDamage ?? weapon.damage
+    applyDamage(target.worldObject, damage, { fromX: attackerState.x, fromY: attackerState.y })
     return { status: 'hit', targetId: target.worldObject.id, damage }
   }
 

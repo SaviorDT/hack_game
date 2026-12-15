@@ -184,6 +184,21 @@ describe('LevelEditorScene & Room Registry', () => {
       resetAllRooms()
     })
 
+    it('keeps pierce\'s dummies melee-immune when the editor writes its objects back', () => {
+      const roomId = 'pierce'
+      const immuneIds = () => getRoomObjectConfigs(roomId).filter((o) => o.meleeImmune).map((o) => o.id)
+      const before = immuneIds()
+      const scene = Object.assign(Object.create(LevelEditorScene.prototype), {
+        currentRoomId: roomId,
+        editorObjects: getRoomObjectConfigs(roomId).map((object) => ({ ...object, meleeImmune: undefined })),
+        savedWeaponPositions: new Map(),
+      }) as LevelEditorScene
+      scene.syncCurrentRoomObjects()
+      expect(before.length).toBeGreaterThan(0)
+      expect(immuneIds()).toEqual(before)
+      resetAllRooms()
+    })
+
     it('serves wheel from its definition: a dagger and a Target Dummy, and an Exit on the right wall', () => {
       const objects = getRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround)
       expect(objects.map((o) => o.kind ?? o.role).sort()).toEqual(['dummy', 'weapon'])

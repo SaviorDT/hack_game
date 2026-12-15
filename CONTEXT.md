@@ -29,7 +29,7 @@ A light World Object that can be pushed by walking into it or thrown with `acc`,
 _Avoid_: Box
 
 **Target Dummy**:
-A World Object that Collides like a Character and is knocked back when hit, that loses Health when a Weapon in flight touches it or the Player Character attacks it, and that is defeated at 0 Health. Its label is `dummy`. It is not a Character.
+A World Object that Collides like a Character and is knocked back when hit, that loses Health when a Weapon in flight touches it or the Player Character attacks it, and that is defeated at 0 Health. Some Target Dummies are immune to held Weapons, so only a Weapon in flight hurts them. Its label is `dummy`. It is not a Character.
 _Avoid_: Scarecrow
 
 **Pressure Plate**:

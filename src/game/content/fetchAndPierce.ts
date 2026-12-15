@@ -35,7 +35,7 @@ export const PIERCE_DUMMY_HEALTH = 2
 
 /** The dummy that appears behind the player on `acc dagger hacker`; `x`/`y` only place it in the Level Editor. */
 export const PIERCE_AMBUSH_DUMMY = { id: 'pierceambushdummy', name: 'dummy4', x: 160, y: 420 } as const
-/** One stab of the held dagger defeats it. */
+/** One Throw of the caught dagger defeats it. */
 export const PIERCE_AMBUSH_DUMMY_HEALTH = 1
 
 /** The guards that then come out of the top wall, in a row that one Throw along it can cut through. */
@@ -50,6 +50,8 @@ export const PIERCE_GUARDS = [
  * stand in a row between the player and the dagger; one throw aimed past them (at the player, or the last dummy)
  * takes all three down, while aiming at the first one spends the dagger on it.
  *
+ * All four dummies are `meleeImmune`: only a Throw hurts them, so stabbing cannot skip the lesson.
+ *
  * Throwing a Weapon at the player also springs an ambush: `PIERCE_DUMMY_DELAY_MS` after they catch it a dummy appears
  * behind them, then (after `PIERCE_GUARD_DELAY_MS`) three guards at the top wall. The Exit waits for that dummy, not the guards.
  */
@@ -57,11 +59,12 @@ export const PIERCE_DEFINITION: RoomDefinition = {
   id: FETCH_PIERCE_IDS.pierce,
   goal: 'Defeat all the dummies.',
   objects: [
-    ...PIERCE_DUMMIES.map(({ id, name, x, y }) => targetDummy(id, x, y, { name, maxHealth: PIERCE_DUMMY_HEALTH })),
+    ...PIERCE_DUMMIES.map(({ id, name, x, y }) => targetDummy(id, x, y, { name, maxHealth: PIERCE_DUMMY_HEALTH, meleeImmune: true })),
     dagger('piercedagger', 1600, 420),
     targetDummy(PIERCE_AMBUSH_DUMMY.id, PIERCE_AMBUSH_DUMMY.x, PIERCE_AMBUSH_DUMMY.y, {
       name: PIERCE_AMBUSH_DUMMY.name,
       maxHealth: PIERCE_AMBUSH_DUMMY_HEALTH,
+      meleeImmune: true,
       ambush: { behindPlayer: true, afterCatch: true, order: 0, triggerId: WORLD_OBJECT_IDS.player },
     }),
     ...PIERCE_GUARDS.map(({ id, name, x, y }) =>

@@ -55,7 +55,15 @@ import daggerImageUrl from '../../assets/game/items/weapons/dagger-horizontal.pn
 import spearImageUrl from '../../assets/game/items/weapons/spear-horizontal.png'
 import boulderImageUrl from '../../assets/game/objects/boulder-retro.png'
 import dummyImageUrl from '../../assets/game/objects/dummy.png'
-import { DUMMY_TEXTURE_KEY, ONE_HIT_GUARD_TINT, isOneHitGuard, isPassiveGuard, looksLikeDummy } from './enemyLook.ts'
+import {
+  DUMMY_TEXTURE_KEY,
+  MELEE_IMMUNE_TINT,
+  ONE_HIT_GUARD_TINT,
+  isMeleeImmune,
+  isOneHitGuard,
+  isPassiveGuard,
+  looksLikeDummy,
+} from './enemyLook.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import type { WorldState } from '../domain/WorldState.ts'
 import type { InputMode } from '../application/InputModeController.ts'
@@ -437,6 +445,8 @@ export class PhaserRoomView {
         spriteExt.setTint?.(DAMAGE_TINT)
       } else if (isOneHitGuard(worldObject, state)) {
         spriteExt.setTint?.(ONE_HIT_GUARD_TINT)
+      } else if (isMeleeImmune(worldObject)) {
+        spriteExt.setTint?.(MELEE_IMMUNE_TINT)
       } else {
         spriteExt.clearTint?.()
       }

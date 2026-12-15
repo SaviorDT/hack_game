@@ -63,6 +63,20 @@ describe('attack', () => {
     expect(stateOf(dummy).health).toBe(100 - HELD_WEAPON_STRIKE_DAMAGE)
   })
 
+  it('swings at a melee-immune target without hurting it, and prefers one it can hurt', () => {
+    const immune = character('immune', 'object', SIZE + 2, { meleeImmune: true })
+    Object.assign(immune.metadata, { kind: 'dummy' })
+    const player = character('player', 'player', 0, { weaponId: 'dagger' })
+    expect(combat.attack(worldOf(player, immune), 'player')).toEqual({ status: 'immune', targetId: 'immune' })
+    expect(stateOf(immune)).toMatchObject({ health: 100 })
+    expect(stateOf(immune).damageSequence).toBeUndefined()
+    expect(stateOf(player).attackCooldownMs).toBeGreaterThan(0)
+
+    stateOf(player).attackCooldownMs = 0
+    const guard = character('guard', 'enemy', SIZE + 5)
+    expect(combat.attack(worldOf(player, immune, guard), 'player')).toMatchObject({ status: 'hit', targetId: 'guard' })
+  })
+
   it('never lets a hostile character attack another hostile character', () => {
     const guard_a = character('guard_a', 'enemy', 0, { weaponId: 'guard-strike' })
     const guard_b = character('guard_b', 'guard', SIZE + 5)

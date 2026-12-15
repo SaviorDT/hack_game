@@ -33,6 +33,7 @@ export type SoundId =
   | 'bossType'
   | 'bossGlitchSmall'
   | 'bossGlitchBig'
+  | 'bossDashCrash'
 
 export interface ToneStep {
   readonly wave: OscillatorType
@@ -303,5 +304,18 @@ export const SOUND_RECIPES: Readonly<Record<SoundId, SoundRecipe>> = {
       { startHz: 4200, endHz: 300, holdHz: 2600, offsetSec: 0, durationSec: 0.32, gain: 0.38 },
       { startHz: 900, endHz: 3800, holdHz: 1900, offsetSec: 0.08, durationSec: 0.22, gain: 0.26 },
     ],
+  },
+  /** The Boss's dash crashes into a wall: a sub-bass slam under a noise burst and a crushed crunch, then falling rubble. */
+  bossDashCrash: {
+    tones: [
+      { wave: 'triangle', startHz: 120, endHz: 32, offsetSec: 0, durationSec: 0.34, gain: 0.85 },
+      { wave: 'sawtooth', startHz: 85, endHz: 35, offsetSec: 0, durationSec: 0.2, gain: 0.5 },
+    ],
+    noises: [
+      { offsetSec: 0, durationSec: 0.16, gain: 0.6 },
+      { offsetSec: 0.15, durationSec: 0.07, gain: 0.2 },
+      { offsetSec: 0.25, durationSec: 0.06, gain: 0.12 },
+    ],
+    crushes: [{ startHz: 700, endHz: 90, holdHz: 1400, offsetSec: 0, durationSec: 0.16, gain: 0.3 }],
   },
 }

@@ -11,6 +11,7 @@ import {
 import { DEFAULT_DRAG, DEFAULT_FRICTION } from '../simulation/physicsConstants.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 import {
+  BOSS_DASH_CRASH_SHAKE,
   DEATH_CAMERA_SHAKE_CONFIG,
   HIT_CAMERA_SHAKE_CONFIG,
   ENEMY_DEATH_PARTICLE_CONFIG,
@@ -169,7 +170,7 @@ export class CombatFeedback {
   readonly shatterParticles: DeathParticle[] = []
   private readonly cameraShakes: CameraShakeRequest[] = []
   private readonly enemyDeaths = new Map<string, EnemyDeathState>()
-  private readonly seen = new Map<string, { attack: number; damage: number; alive: boolean }>()
+  private readonly seen = new Map<string, { attack: number; damage: number; alive: boolean; dashCrash?: number }>()
   private previousTick: number | undefined
   private playerDeath: KnockbackBody | undefined
 
@@ -261,6 +262,7 @@ export class CombatFeedback {
       const data = object.state as unknown as CharacterCombatState
       const attack = data.attackSequence ?? 0
       const damage = data.damageSequence ?? 0
+      const dashCrash = (object.state as { dashCrashSequence?: number }).dashCrashSequence ?? 0
       const alive = data.alive !== false
       const last = this.seen.get(object.id)
 
@@ -276,10 +278,13 @@ export class CombatFeedback {
           this.cameraShakes.push({ ...HIT_CAMERA_SHAKE_CONFIG.playerHit, roomId: object.roomId })
         }
       }
+      if (last && dashCrash > (last.dashCrash ?? 0) && object.roomId === state.currentRoomId) {
+        this.cameraShakes.push({ ...BOSS_DASH_CRASH_SHAKE, roomId: object.roomId })
+      }
       if (last && last.alive && !alive && object.roomId === state.currentRoomId) {
         this.startEnemyDeath(object, data)
       }
-      this.seen.set(object.id, { attack, damage, alive })
+      this.seen.set(object.id, { attack, damage, alive, dashCrash })
     }
   }
 

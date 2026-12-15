@@ -36,6 +36,9 @@ export const HIT_CAMERA_SHAKE_CONFIG = {
   playerHit: { durationMs: 110, intensity: 0.004 },
 } as const
 
+/** World-camera shake when the Boss's dash crashes into a wall (UI camera stays unshaken). Tunable. */
+export const BOSS_DASH_CRASH_SHAKE: CameraShakePreset = { durationMs: 160, intensity: 0.005 }
+
 /** World-camera shake presets triggered on enemy defeat (UI camera stays unshaken). */
 export const DEATH_CAMERA_SHAKE_CONFIG = {
   standardKill: { durationMs: 90, intensity: 0.003 },

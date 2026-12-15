@@ -110,6 +110,23 @@ describe('GameAudioView', () => {
     expect(played).toEqual(['pickup', 'throwLaunch', 'roomEnter', 'victory'])
   })
 
+  it('plays bossDashCrash once per dash crash, and not for crashes from before a reset', () => {
+    const played: SoundId[] = []
+    const view = new GameAudioView({ play: (id) => played.push(id) })
+    const state = createWorldState()
+    const bossState = state.worldObjects[1].state as Record<string, unknown>
+
+    bossState.dashCrashSequence = 1
+    view.reset(state, 'movement')
+    view.update(state, 'movement')
+    expect(played).toEqual([])
+
+    bossState.dashCrashSequence = 2
+    view.update(state, 'movement')
+    view.update(state, 'movement')
+    expect(played).toEqual(['bossDashCrash'])
+  })
+
   it('exposes explicit commandResult and reset helpers', () => {
     const played: SoundId[] = []
     const view = new GameAudioView({ play: (id) => played.push(id) })

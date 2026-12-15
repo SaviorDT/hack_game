@@ -47,6 +47,8 @@ type BossState = CharacterCombatState & {
   volleyRules: string[]
   dashDirX: number
   dashDirY: number
+  /** How many dashes have crashed into a wall; the view shakes the camera when it goes up (saves may lack it). */
+  dashCrashSequence?: number
   vx: number
   vy: number
   /** The physics step's cap on driven speed, raised for the dash. */
@@ -317,6 +319,7 @@ export class BossProcess implements WorldObjectProcess {
       // or the Boss would slide on along the wall.
       boss.vx = 0
       boss.vy = 0
+      boss.dashCrashSequence = (boss.dashCrashSequence ?? 0) + 1
       this.enter(boss, 'recover')
       return
     }

@@ -14,6 +14,7 @@ interface ObjectAudioSnapshot {
   readonly weaponId: string | null
   readonly preAttacking: boolean
   readonly platePressed: boolean
+  readonly dashCrash: number
 }
 
 function readObjectSnapshot(state: WorldState, object: WorldObject): ObjectAudioSnapshot {
@@ -21,6 +22,7 @@ function readObjectSnapshot(state: WorldState, object: WorldObject): ObjectAudio
     thrown?: unknown
     weaponId?: string | null
     preAttacking?: unknown
+    dashCrashSequence?: unknown
   }
   return {
     attack: typeof objState.attackSequence === 'number' ? objState.attackSequence : 0,
@@ -30,6 +32,7 @@ function readObjectSnapshot(state: WorldState, object: WorldObject): ObjectAudio
     weaponId: typeof objState.weaponId === 'string' && objState.weaponId.length > 0 ? objState.weaponId : null,
     preAttacking: objState.preAttacking === true,
     platePressed: object.metadata.kind === 'plate' ? isPlatePressed(state, object) : false,
+    dashCrash: typeof objState.dashCrashSequence === 'number' ? objState.dashCrashSequence : 0,
   }
 }
 
@@ -184,6 +187,10 @@ export class GameAudioView {
       if (current.attack > previous.attack && !playedAttack) {
         this.sound.play('attack')
         playedAttack = true
+      }
+
+      if (current.dashCrash > previous.dashCrash) {
+        this.sound.play('bossDashCrash')
       }
 
       if (previous.alive && !current.alive) {

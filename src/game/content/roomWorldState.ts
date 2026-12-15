@@ -272,6 +272,7 @@ function bossStartState(bossId: string) {
     volleyRules: [] as string[],
     dashDirX: 1,
     dashDirY: 0,
+    dashCrashSequence: 0,
     vx: 0,
     vy: 0,
   }

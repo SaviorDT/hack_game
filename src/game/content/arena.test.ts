@@ -11,6 +11,8 @@ import { applyDamage } from '../domain/Damage.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
+import { BOSS_DASH_CRASH_SHAKE } from '../presentation/deathFeedbackConstants.ts'
+import { CombatFeedback } from '../presentation/CombatFeedback.ts'
 import { pickNextAttack } from '../simulation/room/BossProcesses.ts'
 
 const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], right: ['arrowright'] }
@@ -346,6 +348,26 @@ describe('boss retreat and dash', () => {
     runFor(session, BOSS_CONFIG.recoverMs / 2)
     expect(boss.x).toBeCloseTo(stoppedAt.x)
     expect(boss.y).toBeCloseTo(stoppedAt.y)
+  })
+
+  it.each([false, true])('shakes the camera once when its dash crashes into a wall, not when a hit ends it (hit: %s)', (hit) => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    Object.assign(boss, { x: 1500, y: 300, bossMode: 'dash', dashDirX: -1, dashDirY: 0 })
+    Object.assign(body(session, 'player'), { x: 960, y: 690 })
+    const feedback = new CombatFeedback()
+    feedback.update(session.getWorldState())
+
+    runFor(session, 200)
+    if (hit) applyDamage(objectOf(session, ARENA_IDS.boss), 1, { fromX: 0, fromY: 300 })
+    const shakes = []
+    for (let tick = 0; tick < 100; tick += 1) {
+      runFor(session, SIMULATION_TICK_MS)
+      feedback.update(session.getWorldState())
+      shakes.push(...feedback.consumeCameraShakes())
+    }
+    expect(shakes).toEqual(hit ? [] : [{ ...BOSS_DASH_CRASH_SHAKE, roomId: ARENA_IDS.room }])
   })
 
   it.each([200, 330])('still reaches a player hugging the wall (Boss starting at y %i)', (bossY) => {

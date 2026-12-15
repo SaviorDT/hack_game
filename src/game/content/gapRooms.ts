@@ -14,8 +14,12 @@ export const GAP_ROOM_IDS = {
 /** The two walls that close off the gap, each with a doorway in the middle (y 300 to 430). */
 export const GAP_LAYOUT = { left: 620, right: 1300, doorTop: 300, doorBottom: 430, wallWidth: 60 } as const
 
-/** Where the gap's enemies stand: three along the top and three along the bottom of the gap. */
-const GAP_POSTS = [780, 960, 1140].flatMap((x) => [{ x, y: 170 }, { x, y: 610 }])
+/**
+ * Where the gap's enemies stand: three along the top and three along the bottom of the gap, as far from the doorway
+ * line (y 365) as the room allows (a guard is 160 px tall; the room runs from y 80 to 700).
+ */
+export const GAP_POST_Y = { top: 160, bottom: 620 } as const
+const GAP_POSTS = [780, 960, 1140].flatMap((x) => [{ x, y: GAP_POST_Y.top }, { x, y: GAP_POST_Y.bottom }])
 
 const gapPostIds = (prefix: string) => GAP_POSTS.map(({ x, y }, index) => ({ id: `${prefix}${index + 1}`, x, y }))
 
@@ -32,10 +36,10 @@ export const VOLLEY_ARCHERS = gapPostIds(`${GAP_ROOM_IDS.archers}archer`)
 export const GAP_GUARDS = gapPostIds(`${GAP_ROOM_IDS.guards}guard`)
 
 /**
- * gap's guard speed, tutorial2's guard's. At 300 the guards beside the doorway line reach a self-throw
- * mid-flight and stop it; at this speed the Throw outruns them, and they still catch a walker.
+ * gap's guard speed. At 210 the guards still reach a self-throw mid-flight and stop it, even from the room's edge;
+ * at 180 the Throw (at the ordinary `mv_speed`) outruns them, and they still catch a walker.
  */
-export const GAP_GUARD_SPEED = 210
+export const GAP_GUARD_SPEED = 180
 
 /** gap's dagger, close to the entry: a second way through (throw it at a guard) when a self-throw goes wrong. */
 export const GAP_DAGGER = { id: `${GAP_ROOM_IDS.guards}dagger`, x: 420, y: 600 } as const

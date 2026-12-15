@@ -10,7 +10,7 @@ export const AMBUSH_PLAYER_CLEARANCE = 50
 export const AMBUSH_BEHIND_GAP = 10
 
 /** pierce: game time between the player catching the dagger and the three guards appearing (ms). Tune this. */
-export const PIERCE_GUARD_DELAY_MS = 1800
+export const PIERCE_GUARD_DELAY_MS = 700
 
 /**
  * Rooms that set their own time for each turn (`order`) instead of `order × AMBUSH_SPAWN_GAP_MS`, by room id: the ms

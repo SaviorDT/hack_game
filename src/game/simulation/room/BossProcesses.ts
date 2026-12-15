@@ -3,11 +3,12 @@ import { isDormant } from '../../domain/Dormant.ts'
 import { ENEMY_PRE_ATTACK_CONFIG, resolvePreAttackMs } from '../../content/enemyAttackConstants.ts'
 import { PROCESS_IDS, WORLD_OBJECT_IDS } from '../../content/roomConstants.ts'
 import type { CharacterCombatState } from '../../domain/CharacterState.ts'
-import { ShapeCollisionWorld, boxFromState } from '../../domain/CollisionWorld.ts'
+import { ShapeCollisionWorld, boxFromState, contactOf } from '../../domain/CollisionWorld.ts'
 import { CombatService } from '../../domain/CombatService.ts'
 import { applyDamage } from '../../domain/Damage.ts'
 import { destroyWorldObject } from '../../domain/MvLimit.ts'
 import { applyPlayerDefeat } from '../../domain/PlayerDefeat.ts'
+import type { Room } from '../../domain/Room.ts'
 import { reachOf } from '../../domain/WeaponDefinition.ts'
 import type { WorldObject } from '../../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../../domain/WorldObjectState.ts'
@@ -22,6 +23,10 @@ const combat = new CombatService(collision)
 const BLADE_TARGET_DISTANCE = 100_000
 /** A Blade this far outside the room's bounds is gone. */
 const BLADE_ROOM_MARGIN = 200
+/** How far ahead (px) a dash looks for a wall it is pressed against. */
+const DASH_WALL_PROBE = 1
+/** Running into a wall by less than this (px) is rounding error: the dash runs parallel to it. */
+const DASH_WALL_EPSILON = 1e-6
 
 export type BossMode = 'chase' | 'volley' | 'retreat' | 'dash' | 'recover'
 
@@ -67,6 +72,10 @@ function stateOf<T>(worldObject: WorldObject): T {
 
 function findObject(context: ProcessTickContext, id: string): WorldObject | undefined {
   return context.state.worldObjects.find((worldObject) => worldObject.id === id)
+}
+
+function currentRoomOf(context: ProcessTickContext): Room | undefined {
+  return context.state.rooms.find((room) => room.id === context.state.currentRoomId)
 }
 
 /** `count` distinct entries of the Blade naming rules, in random order. */
@@ -280,8 +289,11 @@ export class BossProcess implements WorldObjectProcess {
       BOSS_CONFIG.retreatSpeed,
     )
     if (boss.bossModeElapsedMs >= retreatMs) {
-      // The dash goes where the player is now, in a straight line.
-      const towards = unitVector(player.x - boss.x, player.y - boss.y)
+      // The dash goes in a straight line to where the player is now, or as near as the Boss's body fits in the room:
+      // aimed at the centre of a player hugging a wall, the far bigger Boss would hit that wall before reaching them.
+      const bounds = currentRoomOf(context)?.bounds
+      const aim = bounds ? collision.clampToBounds({ ...boxFromState(boss), x: player.x, y: player.y }, bounds) : player
+      const towards = unitVector(aim.x - boss.x, aim.y - boss.y)
       boss.dashDirX = towards.x
       boss.dashDirY = towards.y
       boss.attackSequence = (boss.attackSequence ?? 0) + 1
@@ -300,6 +312,14 @@ export class BossProcess implements WorldObjectProcess {
       this.enter(boss, 'recover')
       return
     }
+    if (this.dashMeetsWall(context, boss)) {
+      // The wall only took the speed into it, and braking does not act above walking speed: stop the rest here,
+      // or the Boss would slide on along the wall.
+      boss.vx = 0
+      boss.vy = 0
+      this.enter(boss, 'recover')
+      return
+    }
     const speed = Math.hypot(boss.vx, boss.vy)
     if (
       boss.bossModeElapsedMs > BOSS_CONFIG.dashGraceMs &&
@@ -314,6 +334,21 @@ export class BossProcess implements WorldObjectProcess {
       boss.dashDirY * BOSS_CONFIG.dashSpeed,
       BOSS_CONFIG.dashAcceleration,
       context.tickDurationMs,
+    )
+  }
+
+  /** Whether the Boss is up against a wall or the room's edge that its dash direction leads into, at any angle. */
+  private dashMeetsWall(context: ProcessTickContext, boss: BossState): boolean {
+    const room = currentRoomOf(context)
+    const ahead = {
+      ...boxFromState(boss),
+      x: boss.x + boss.dashDirX * DASH_WALL_PROBE,
+      y: boss.y + boss.dashDirY * DASH_WALL_PROBE,
+    }
+    const inside = room?.bounds ? collision.clampToBounds(ahead, room.bounds) : ahead
+    return (
+      Math.hypot(inside.x - ahead.x, inside.y - ahead.y) > DASH_WALL_EPSILON ||
+      (room?.walls ?? []).some((wall) => contactOf(ahead, wall).distance < -DASH_WALL_EPSILON)
     )
   }
 
@@ -347,8 +382,7 @@ export class BladeProcess implements WorldObjectProcess {
     if (!blade.alive) {
       return
     }
-    const room = context.state.rooms.find((candidate) => candidate.id === context.state.currentRoomId)
-    const bounds = room?.bounds
+    const bounds = currentRoomOf(context)?.bounds
     const outside =
       bounds !== undefined &&
       (blade.x < bounds.left - BLADE_ROOM_MARGIN ||

@@ -324,6 +324,45 @@ describe('boss retreat and dash', () => {
     else expect(gapToWall).toBeCloseTo(0, 0)
   })
 
+  it.each([
+    { wall: 'the room edge', inner: false },
+    { wall: 'a wall inside the room', inner: true },
+  ])('stops where its dash meets $wall at an angle, without sliding along it', ({ inner }) => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    if (inner) {
+      const world = session.getWorldState()
+      const room = world.rooms.find((candidate) => candidate.id === ARENA_IDS.room)!
+      Object.assign(room, { walls: [{ x: 960, y: 100, width: 1728, height: 40 }] })
+    }
+    Object.assign(boss, { x: 1500, y: 350, bossMode: 'dash', dashDirX: -0.96, dashDirY: -0.28 })
+    Object.assign(body(session, 'player'), { x: 200, y: 650 })
+
+    for (let tick = 0; tick < 300 && boss.bossMode === 'dash'; tick += 1) runFor(session, SIMULATION_TICK_MS)
+    expect(boss.bossMode).toBe('recover')
+    expect(boss.x).toBeGreaterThan(800)
+    const stoppedAt = { x: boss.x, y: boss.y }
+    runFor(session, BOSS_CONFIG.recoverMs / 2)
+    expect(boss.x).toBeCloseTo(stoppedAt.x)
+    expect(boss.y).toBeCloseTo(stoppedAt.y)
+  })
+
+  it.each([200, 330])('still reaches a player hugging the wall (Boss starting at y %i)', (bossY) => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    const player = body(session, 'player')
+    player.health = player.maxHealth = 100
+    Object.assign(boss, { x: 1400, y: bossY, bossMode: 'retreat', bossModeElapsedMs: BOSS_CONFIG.retreatMs })
+    Object.assign(player, { x: 500, y: ROOM_LAYOUT.top })
+
+    runFor(session, SIMULATION_TICK_MS)
+    expect(boss.bossMode).toBe('dash')
+    for (let tick = 0; tick < 300 && boss.bossMode === 'dash'; tick += 1) runFor(session, SIMULATION_TICK_MS)
+    expect(player.health).toBe(100 - BOSS_CONFIG.dashDamage)
+  })
+
   it('is stunned after its dash hits the player, then chases again', () => {
     vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
     const session = arenaSession()

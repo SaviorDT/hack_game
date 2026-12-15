@@ -33,6 +33,8 @@ const HINT_TEXT_X = BANNER_LEFT + BANNER_PADDING_X
 const TUTORIAL_MOVE_PROMPT = '<W A S D> Move'
 const TUTORIAL_ATTACK_PROMPT = '<J> Attack'
 const HELP_POPUP_TEXT = 'try <space> for more info'
+/** A Room hint of the form `try: <command>` closes once that command has been run in the Room. */
+const TRY_HINT_PREFIX = 'try:'
 
 type TutorialPromptStage = 'move' | 'attack' | 'complete' | null
 type HintBanner = TutorialPromptBanner
@@ -79,6 +81,8 @@ export class PhaserGameHud {
   private readonly stagedTutorialPrompts: StagedTutorialPrompts
   private shownHintRoomId: string | null | undefined
   private shownHintText: string | undefined
+  /** Command history length on entering the Room, so only commands run there close its hint. */
+  private hintHistoryStart = 0
   private tutorialPromptStage: TutorialPromptStage | undefined
   private typingTimer?: Phaser.Time.TimerEvent
   private scrollTween?: Phaser.Tweens.Tween
@@ -176,11 +180,12 @@ export class PhaserGameHud {
     }
 
     this.stagedTutorialPrompts.reset()
-    this.updateRoomHint(room)
+    this.updateRoomHint(room, state)
   }
 
-  private updateRoomHint(room: WorldState['rooms'][number] | undefined): void {
-    const hint = room?.hint
+  private updateRoomHint(room: WorldState['rooms'][number] | undefined, state: WorldState): void {
+    if (room?.id !== this.shownHintRoomId) this.hintHistoryStart = state.commandHistory?.length ?? 0
+    const hint = this.isTryCommandRun(room?.hint, state) ? undefined : room?.hint
     if (room?.id === this.shownHintRoomId && hint === this.shownHintText) return
     this.shownHintRoomId = room?.id
     this.shownHintText = hint
@@ -199,6 +204,12 @@ export class PhaserGameHud {
       this.hintBanner.panel.setVisible(false)
       this.hintBanner.text.setVisible(false)
     }
+  }
+
+  private isTryCommandRun(hint: string | undefined, state: WorldState): boolean {
+    if (!hint?.startsWith(TRY_HINT_PREFIX)) return false
+    const command = hint.slice(TRY_HINT_PREFIX.length).trim()
+    return state.commandHistory.slice(this.hintHistoryStart).some((entry) => entry.trim() === command)
   }
 
   private hideHintBanner(): void {

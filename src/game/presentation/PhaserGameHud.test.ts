@@ -234,6 +234,24 @@ describe('PhaserGameHud', () => {
     } as unknown as WorldState
   }
 
+  it('closes a try: hint once its command is run in the room', () => {
+    const { mockScene } = setupMockScene()
+    const hud = new PhaserGameHud(mockScene)
+    const { hintBanner } = hud as unknown as { hintBanner: { container: { setVisible: unknown } } }
+    const setVisible = vi.fn()
+    hintBanner.container.setVisible = setVisible
+    const swarm = (commandHistory: string[]) =>
+      ({ ...mockWorldState('swarm', 'try: acc dagger* hacker'), commandHistory }) as unknown as WorldState
+    const earlier = ['acc dagger* hacker']
+
+    hud.update(swarm(earlier))
+    hud.update(swarm([...earlier, 'acc dagger1 hacker']))
+    expect(setVisible).toHaveBeenLastCalledWith(true)
+
+    hud.update(swarm([...earlier, 'acc dagger1 hacker', 'acc dagger* hacker']))
+    expect(setVisible).toHaveBeenLastCalledWith(false)
+  })
+
   it('shows the help pop-up in place of the other banners', () => {
     const { mockScene } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)

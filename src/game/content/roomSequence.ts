@@ -385,7 +385,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "swarm": {
     "id": "swarm",
-    "hint": "* matches any part of a name. Pull every knife to you at once: acc knife* hacker",
+    "hint": "try: acc dagger* hacker",
     "goal": "Defeat all three dummies.",
     "objects": [
       {
@@ -406,7 +406,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "swarmknife1",
         "role": "weapon",
-        "name": "knife1",
+        "name": "dagger1",
         "x": 1620,
         "y": 320,
         "displayWidth": 49,
@@ -436,7 +436,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "swarmknife2",
         "role": "weapon",
-        "name": "knife2",
+        "name": "dagger2",
         "x": 1620,
         "y": 460,
         "displayWidth": 49,
@@ -466,7 +466,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "id": "swarmknife3",
         "role": "weapon",
-        "name": "knife3",
+        "name": "dagger3",
         "x": 1620,
         "y": 600,
         "displayWidth": 49,

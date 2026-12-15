@@ -77,7 +77,7 @@ describe('swarm', () => {
     const room = session.getWorldState().rooms.find((candidate) => candidate.id === WILDCARD_ROOM_IDS.swarm)!
     expect(room.hint).toBe(SWARM_HINT)
     SWARM_ROWS.forEach((y, index) => {
-      expect(session.getWorldState().worldObjects.find((o) => o.id === swarmKnifeId(index))!.metadata.name).toBe(`knife${index + 1}`)
+      expect(session.getWorldState().worldObjects.find((o) => o.id === swarmKnifeId(index))!.metadata.name).toBe(`dagger${index + 1}`)
       expect(body(session, swarmDummyId(index))).toMatchObject({ y, health: SWARM_DUMMY_HEALTH })
       expect(body(session, swarmDummyId(index)).x).toBeLessThan(body(session, swarmKnifeId(index)).x)
     })
@@ -86,7 +86,7 @@ describe('swarm', () => {
 
   it('opens once one Wildcard throw has pulled every knife through its dummy', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.swarm)
-    const result = session.submitCommand('acc knife* hacker')
+    const result = session.submitCommand('acc dagger* hacker')
     expect(result.status).toBe('success')
     runFor(session, 3000)
     SWARM_ROWS.forEach((_, index) => expect(body(session, swarmDummyId(index)).alive).toBe(false))
@@ -96,7 +96,7 @@ describe('swarm', () => {
 
   it('takes one command per knife without the Wildcard', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.swarm)
-    expect(session.submitCommand('acc knife1 hacker').status).toBe('success')
+    expect(session.submitCommand('acc dagger1 hacker').status).toBe('success')
     runFor(session, 3000)
     expect(body(session, swarmDummyId(0)).alive).toBe(false)
     expect(SWARM_ROWS.filter((_, index) => body(session, swarmDummyId(index)).alive !== false).length).toBeGreaterThan(0)

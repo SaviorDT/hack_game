@@ -17,11 +17,11 @@ export const SWARM_DUMMY_X = 1440
 export const SWARM_DUMMY_HEALTH = 2
 export const swarmKnifeId = (index: number): string => `swarmknife${index + 1}`
 export const swarmDummyId = (index: number): string => `swarmdummy${index + 1}`
-export const SWARM_HINT = '* matches any part of a name. Pull every knife to you at once: acc knife* hacker'
+export const SWARM_HINT = 'try: acc dagger* hacker'
 
 /**
- * swarm: teaches the Wildcard. Three knives (`knife1` to `knife3`) lie on the far side, each just behind a dummy.
- * `acc knife* hacker` throws all three at once, and each cuts through the dummy in front of it on the way.
+ * swarm: teaches the Wildcard. Three knives (`dagger1` to `dagger3`) lie on the far side, each just behind a dummy.
+ * `acc dagger* hacker` throws all three at once, and each cuts through the dummy in front of it on the way.
  */
 export const SWARM_DEFINITION: RoomDefinition = {
   id: WILDCARD_ROOM_IDS.swarm,
@@ -29,7 +29,7 @@ export const SWARM_DEFINITION: RoomDefinition = {
   goal: 'Defeat all three dummies.',
   objects: SWARM_ROWS.flatMap((y, index) => [
     targetDummy(swarmDummyId(index), SWARM_DUMMY_X, y, { name: `dummy${index + 1}`, maxHealth: SWARM_DUMMY_HEALTH }),
-    dagger(swarmKnifeId(index), SWARM_KNIFE_X, y, { name: `knife${index + 1}` }),
+    dagger(swarmKnifeId(index), SWARM_KNIFE_X, y, { name: `dagger${index + 1}` }),
   ]),
   exit: {
     targetRoomId: WILDCARD_ROOM_IDS.nest,

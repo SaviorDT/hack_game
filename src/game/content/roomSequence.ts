@@ -1,6 +1,7 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
+  "lame_pierce",
   "pierce",
   "gap",
   "fetch",
@@ -134,12 +135,112 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "pierce",
+      "targetRoomId": "lame_pierce",
       "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
           "sentry"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "lame_pierce": {
+    "id": "lame_pierce",
+    "goal": "Defeat all three dummies.",
+    "objects": [
+      {
+        "id": "player",
+        "role": "player",
+        "name": "hacker",
+        "x": 250,
+        "y": 420,
+        "displayWidth": 94,
+        "displayHeight": 94,
+        "scaleX": 0.53,
+        "scaleY": 0.53,
+        "speed": {
+          "acceleration": 40000,
+          "frictionAcceleration": 6000,
+          "turnaroundAcceleration": 6000,
+          "maxSpeed": 500,
+          "movementMode": "acceleration"
+        },
+        "maxHealth": 5,
+        "colliderWidth": 50,
+        "colliderHeight": 71
+      },
+      {
+        "id": "lamepiercedummy1",
+        "role": "object",
+        "name": "dummy1",
+        "kind": "dummy",
+        "x": 820,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "lamepiercedummy2",
+        "role": "object",
+        "name": "dummy2",
+        "kind": "dummy",
+        "x": 1060,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "lamepiercedummy3",
+        "role": "object",
+        "name": "dummy3",
+        "kind": "dummy",
+        "x": 1300,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "lamepiercedagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 1600,
+        "y": 420,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      }
+    ],
+    "exit": {
+      "targetRoomId": "pierce",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "lamepiercedummy1",
+          "lamepiercedummy2",
+          "lamepiercedummy3"
         ]
       },
       "endsGame": false

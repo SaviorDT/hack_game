@@ -159,7 +159,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -174,7 +174,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -189,7 +189,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -204,7 +204,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -219,7 +219,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -234,7 +234,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       }
@@ -723,7 +723,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 190,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -738,7 +738,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 120,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -1128,7 +1128,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 380,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       }
@@ -1258,7 +1258,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -1274,7 +1274,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -1290,7 +1290,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       }

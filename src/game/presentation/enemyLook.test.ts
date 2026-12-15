@@ -16,6 +16,11 @@ describe('enemyLook', () => {
     expect(looksLikeDummy(byId('sentry'))).toBe(false)
   })
 
+  it('tints tutorial2\'s guard as a One-Hit Guard', () => {
+    const { state, byId } = setup()
+    expect(isOneHitGuard(byId('sentry'), state)).toBe(true)
+  })
+
   it('leaves the dummy and ordinary guards untinted', () => {
     const { state, byId } = setup()
     expect(isOneHitGuard(byId('dummy'), state)).toBe(false)

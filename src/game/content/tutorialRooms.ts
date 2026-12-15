@@ -76,9 +76,9 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
     goal: 'Defeat the guard. Try throwing the dagger with acc.',
     objects: [
       dagger('tutorial2dagger', 420, 600),
-      // A held stab (1) does less than an `acc` Throw (`WEAPON_IMPACT_DAMAGE`, 2.5), so the guard (2.5 Health) lives
-      // through a stab but not one Throw, and two guard strikes kill the hacker (5 Health).
-      guard('sentry', 1500, 420),
+      // A One-Hit Guard: one strike (5) kills the hacker. A held stab (1) leaves it standing (1.5 Health), one `acc`
+      // Throw (`WEAPON_IMPACT_DAMAGE`, 2.5) does not.
+      guard('sentry', 1500, 420, { maxHealth: 1.5, strikeDamage: 5 }),
     ],
     exit: {
       targetRoomId: FETCH_PIERCE_IDS.fetch,

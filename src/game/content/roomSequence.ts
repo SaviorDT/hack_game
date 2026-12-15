@@ -119,7 +119,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "sentry",
         "role": "enemy",
         "name": "guard",
-        "strikeDamage": 2.5,
+        "strikeDamage": 5,
         "x": 1500,
         "y": 420,
         "displayWidth": 176,
@@ -127,7 +127,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 210,
-        "maxHealth": 2.5,
+        "maxHealth": 1.5,
         "colliderWidth": 110,
         "colliderHeight": 160
       }

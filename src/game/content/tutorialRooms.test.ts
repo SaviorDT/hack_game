@@ -111,7 +111,7 @@ describe('tutorial rooms', () => {
       expect(guard.x).toBe(startX)
     })
 
-    it('chases the player in range and kills the hacker in exactly two strikes', () => {
+    it('chases the player in range and kills the hacker in exactly one strike', () => {
       const s = session()
       const guard = body(s, 'sentry')
       const player = body(s, 'player')
@@ -123,7 +123,7 @@ describe('tutorial rooms', () => {
         if (player.health < last) hits++
         last = player.health
       }
-      expect(hits).toBe(2)
+      expect(hits).toBe(1)
       expect(player.alive).toBe(false)
     })
   })

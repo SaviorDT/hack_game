@@ -610,6 +610,25 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
+      },
+      {
+        "id": "swarmrat",
+        "role": "enemy",
+        "name": "rat",
+        "kind": "rat",
+        "strikeDamage": 1,
+        "x": 908,
+        "y": 586,
+        "displayWidth": 48,
+        "displayHeight": 48,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 260,
+        "maxHealth": 1,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
+        "drag": 3,
+        "restitution": 0
       }
     ],
     "exit": {

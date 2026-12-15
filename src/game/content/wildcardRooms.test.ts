@@ -221,13 +221,14 @@ describe('reflect', () => {
     expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
   })
 
-  it('gives cover: behind the middle pillar, archer1\'s arrows hit the stone', () => {
+  it('gives cover: behind the near upper pillar, archer1\'s arrows hit the stone', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.reflect)
     body(session, 'reflectarcher2').passive = true
     body(session, 'reflectarcher3').passive = true
-    walkTo(session, 820, 390)
+    walkTo(session, 460, 218)
+    const health = body(session, 'player').health
     runFor(session, 4000)
-    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth)
+    expect(body(session, 'player').health).toBe(health)
   })
 
   it('opens once every archer has fallen to the arrows sent back at it', () => {

@@ -97,14 +97,13 @@ export const REFLECT_ARCHERS = [
 export const REFLECT_PILLARS = [
   { x: 540, y: 230 },
   { x: 540, y: 550 },
-  { x: 900, y: 390 },
   { x: 1240, y: 250 },
   { x: 1240, y: 530 },
 ] as const
 
 /**
  * reflect: teaches that flying arrows can be thrown, and with a Wildcard all at once, as the warden's Blades will be.
- * There is no weapon in the room; each archer falls to its own (and its neighbours') arrows. Five pillars give
+ * There is no weapon in the room; each archer falls to its own (and its neighbours') arrows. Four pillars give
  * cover: an arrow aimed at a player behind one hits the pillar, so the player steps out to draw a volley and sends it
  * back while it flies in the open.
  */

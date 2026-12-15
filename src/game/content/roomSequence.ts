@@ -971,12 +971,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "height": 80
       },
       {
-        "x": 900,
-        "y": 390,
-        "width": 80,
-        "height": 80
-      },
-      {
         "x": 1240,
         "y": 250,
         "width": 80,

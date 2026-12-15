@@ -38,7 +38,7 @@ export const DEFAULT_PREFABS: readonly PrefabDefinition[] = [
     displayHeight: 176,
     scaleX: 1,
     scaleY: 1,
-    speed: 300,
+    speed: 225,
     maxHealth: 2,
     colliderWidth: 110,
     colliderHeight: 160,

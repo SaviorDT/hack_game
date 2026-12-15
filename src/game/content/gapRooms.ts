@@ -32,7 +32,7 @@ export const VOLLEY_ARCHERS = gapPostIds(`${GAP_ROOM_IDS.archers}archer`)
 export const GAP_GUARDS = gapPostIds(`${GAP_ROOM_IDS.guards}guard`)
 
 /**
- * gap's guard speed, tutorial2's guard's. At the prefab's 300 the guards beside the doorway line reach a self-throw
+ * gap's guard speed, tutorial2's guard's. At 300 the guards beside the doorway line reach a self-throw
  * mid-flight and stop it; at this speed the Throw outruns them, and they still catch a walker.
  */
 export const GAP_GUARD_SPEED = 210

@@ -225,7 +225,12 @@ function createBlades(boss: RoomObjectConfig, roomId: string): WorldObject[] {
   )
 }
 
-/** A Target Dummy: Collides like a Character and has Health like one, but no behavior. */
+/** The rule and state an Ambusher starts with: dormant until its ambush springs. Empty for any other object. */
+const ambushRules = (obj: RoomObjectConfig) => (obj.ambush ? [alwaysActiveRule(PROCESS_IDS.ambush)] : [])
+const ambushState = (obj: RoomObjectConfig): Record<string, WorldObject['state']> =>
+  obj.ambush ? { ambush: { ...obj.ambush }, dormant: true } : {}
+
+/** A Target Dummy: Collides like a Character and has Health like one, but no behavior of its own. */
 function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
   const { scaleX, scaleY } = resolveScale(obj, CHARACTER_BASE_SIZE.width, CHARACTER_BASE_SIZE.height)
   const { width, height } = computeColliderSize('enemy', scaleX, scaleY, obj)
@@ -234,9 +239,10 @@ function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
     roomId,
     obj.id,
     { name: obj.name ?? obj.id, role: 'object', kind: 'dummy', discoverable: true, colliderTags: [{ class: 'character' }] },
-    [],
+    ambushRules(obj),
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
+      ...ambushState(obj),
       health: maxHealth,
       maxHealth,
       alive: true,
@@ -407,7 +413,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
       ...(obj.kind ? { kind: obj.kind } : {}),
       colliderTags: defaultColliderTags('enemy'),
     },
-    [...(obj.ambush ? [alwaysActiveRule(PROCESS_IDS.ambush)] : []), alwaysActiveRule(enemyProcessId(obj))],
+    [...ambushRules(obj), alwaysActiveRule(enemyProcessId(obj))],
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
       speed: typeof obj.speed === 'number' ? obj.speed : 210,
@@ -424,7 +430,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
       attacking: false,
       facing: 'right',
       ...(obj.passive ? { passive: true } : {}),
-      ...(obj.ambush ? { ambush: { ...obj.ambush }, dormant: true } : {}),
+      ...ambushState(obj),
       ...(obj.kind === 'archer' ? { arrowIds: arrowIdsFor(obj.id) } : {}),
       ...(obj.kind === 'boss' ? { ...bossStartState(obj.id) } : {}),
     },

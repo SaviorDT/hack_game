@@ -89,7 +89,7 @@ Said of a World Object that is in its Room but not yet in play: it is not shown,
 _Avoid_: Inactive, disabled, hidden (that names an object kept out of Commands for good)
 
 **Ambusher**:
-A Guard that is Dormant until the player throws a Weapon at a certain Guard, then appears at a wall of the Room near the Player Character.
+A Guard or Target Dummy that is Dormant until the player throws a Weapon at a certain target (a Guard or the Player Character), or in some Rooms until the Player Character catches that Weapon, then appears: at a wall of the Room near the Player Character, right behind the Player Character, or at its own fixed place.
 _Avoid_: Spawned guard, reinforcement
 
 **Hostile**:

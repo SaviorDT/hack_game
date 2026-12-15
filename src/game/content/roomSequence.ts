@@ -248,7 +248,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "pierce": {
     "id": "pierce",
-    "goal": "Defeat all three dummies.",
+    "goal": "Defeat all the dummies.",
     "objects": [
       {
         "id": "piercedummy1",
@@ -309,6 +309,87 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "attackDurationMs": 200,
         "holdOffsetX": 20,
         "holdOffsetY": 26
+      },
+      {
+        "id": "pierceambushdummy",
+        "role": "object",
+        "name": "dummy4",
+        "kind": "dummy",
+        "ambush": {
+          "behindPlayer": true,
+          "afterCatch": true,
+          "order": 0,
+          "triggerId": "player"
+        },
+        "x": 160,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 1,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "pierceguard1",
+        "role": "enemy",
+        "name": "guard_a",
+        "ambush": {
+          "afterCatch": true,
+          "order": 1,
+          "triggerId": "player"
+        },
+        "x": 1370,
+        "y": 177,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 225,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "pierceguard2",
+        "role": "enemy",
+        "name": "guard_b",
+        "ambush": {
+          "afterCatch": true,
+          "order": 1,
+          "triggerId": "player"
+        },
+        "x": 1527,
+        "y": 168,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 225,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "pierceguard3",
+        "role": "enemy",
+        "name": "guard_c",
+        "ambush": {
+          "afterCatch": true,
+          "order": 1,
+          "triggerId": "player"
+        },
+        "x": 1705,
+        "y": 167,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 225,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
       }
     ],
     "exit": {
@@ -319,7 +400,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "objectIds": [
           "piercedummy1",
           "piercedummy2",
-          "piercedummy3"
+          "piercedummy3",
+          "pierceambushdummy"
         ]
       },
       "endsGame": false

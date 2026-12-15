@@ -78,7 +78,7 @@ export const ROOM_OBJECTS: RoomObjectConfig[] = ([
       turnaroundAcceleration: 6000,
       maxSpeed: 500,
     },
-    maxHealth: 5,
+    maxHealth: 4.5,
     colliderWidth: 50,
     colliderHeight: 71,
     name: "hacker",

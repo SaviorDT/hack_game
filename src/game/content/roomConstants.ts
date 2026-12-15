@@ -53,7 +53,7 @@ export const CHARACTER_BASE_SIZE = { width: 176, height: 176 } as const
 export const BOULDER_SIZE = { width: 120, height: 120 } as const
 export const BOULDER_BASE_SIZE = { width: 128, height: 128 } as const
 /** Health of a Character or Target Dummy whose config gives none: the hacker's. */
-export const MAX_HEALTH = 5
+export const MAX_HEALTH = 4.5
 
 export {
   DEFAULT_DAGGER_SIZE,

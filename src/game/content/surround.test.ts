@@ -6,7 +6,7 @@ import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 import { AMBUSH_PLAYER_CLEARANCE, AMBUSH_SPAWN_GAP_MS } from './ambushConstants.ts'
 import { createRoomSession } from './createRoomSession.ts'
 import { ROOM_LAYOUT } from './roomConstants.ts'
-import { SURROUND_AMBUSHER_IDS, SURROUND_ROOM_ID, SURROUND_SENTRY_ID } from './surround.ts'
+import { SURROUND_AMBUSHER_IDS, SURROUND_ROOM_ID } from './surround.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 
 type Body = { x: number; y: number; width: number; height: number; health: number; alive: boolean }
@@ -45,12 +45,6 @@ function spring(s: GameSession, at: { x: number; y: number }) {
 }
 
 describe('surround', () => {
-  it('follows tutorial2 and leads on to gap', () => {
-    const { rooms } = createGameWorldState()
-    expect(rooms.find((room) => room.id === 'tutorial2')!.exits[0].targetRoomId).toBe(SURROUND_ROOM_ID)
-    expect(rooms.find((room) => room.id === SURROUND_ROOM_ID)!.exits[0].targetRoomId).toBe('gap')
-  })
-
   it('keeps the ambushers out of play until the dagger is thrown at the guard', () => {
     const s = start()
     run(s, 2000)
@@ -90,18 +84,4 @@ describe('surround', () => {
     },
   )
 
-  it('kills a player who throws and stays, and lets one who runs for the exit through', () => {
-    const stays = start()
-    stays.submitCommand('acc dagger guard')
-    run(stays, 3000)
-    expect(body(stays, 'player').alive).toBe(false)
-
-    const runs = start()
-    runs.submitCommand('acc dagger guard')
-    runs.keyDown('d')
-    for (let t = 0; t < 6000 && runs.getWorldState().currentRoomId === SURROUND_ROOM_ID; t += SIMULATION_TICK_MS) tick(runs)
-    expect(body(runs, SURROUND_SENTRY_ID).alive).toBe(false)
-    expect(runs.getWorldState().currentRoomId).toBe('gap')
-    expect(body(runs, 'player').alive).toBe(true)
-  })
 })

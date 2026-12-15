@@ -1,6 +1,8 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
+  "yard",
+  "gate",
   "lame_pierce",
   "gap",
   "pierce",
@@ -8,9 +10,7 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "surround",
   "swarm",
   "nest",
-  "yard",
   "reflect",
-  "gate",
   "...",
   "arena",
 ]
@@ -135,7 +135,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "lame_pierce",
+      "targetRoomId": "yard",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -143,6 +143,250 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "sentry"
         ]
       },
+      "endsGame": false
+    }
+  },
+  "yard": {
+    "id": "yard",
+    "goal": "Deal with the archer.",
+    "objects": [
+      {
+        "id": "yardspear",
+        "role": "weapon",
+        "name": "spear",
+        "kind": "spear",
+        "x": 430,
+        "y": 600,
+        "displayWidth": 98,
+        "displayHeight": 49,
+        "scaleX": 1.36,
+        "scaleY": 0.68,
+        "attackDistance": 50,
+        "attackDurationMs": 260,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "yardboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 830,
+        "y": 420,
+        "displayWidth": 108,
+        "displayHeight": 108,
+        "scaleX": 0.9,
+        "scaleY": 0.9,
+        "colliderWidth": 88,
+        "colliderHeight": 88,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "yardarcher",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1620,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 660,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 660,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      }
+    ],
+    "exit": {
+      "targetRoomId": "gate",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "yardarcher"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "gate": {
+    "id": "gate",
+    "goal": "Hold the plate down and defeat the guards.",
+    "objects": [
+      {
+        "id": "gatedagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 370,
+        "y": 600,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "gatecrate",
+        "role": "object",
+        "name": "crate",
+        "kind": "crate",
+        "x": 560,
+        "y": 420,
+        "displayWidth": 88,
+        "displayHeight": 88,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80,
+        "mass": 3,
+        "friction": 3
+      },
+      {
+        "id": "gateboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 570,
+        "y": 630,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "gateplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 1560,
+        "y": 600,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      },
+      {
+        "id": "gateguard",
+        "role": "enemy",
+        "name": "guard",
+        "x": 1450,
+        "y": 300,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 190,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gateguard_b",
+        "role": "enemy",
+        "name": "guard_b",
+        "x": 1480,
+        "y": 470,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 120,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gatearcher",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1700,
+        "y": 200,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 730,
+        "y": 270,
+        "width": 60,
+        "height": 140
+      },
+      {
+        "x": 730,
+        "y": 570,
+        "width": 60,
+        "height": 140
+      },
+      {
+        "x": 1285,
+        "y": 415,
+        "width": 110,
+        "height": 110
+      }
+    ],
+    "exit": {
+      "targetRoomId": "lame_pierce",
+      "label": "next",
+      "requires": [
+        {
+          "kind": "pressed",
+          "plateIds": [
+            "gateplate"
+          ]
+        },
+        {
+          "kind": "defeat",
+          "objectIds": [
+            "gateguard",
+            "gateguard_b"
+          ]
+        }
+      ],
       "endsGame": false
     }
   },
@@ -961,7 +1205,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "yard",
+      "targetRoomId": "reflect",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -972,97 +1216,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "nestrat4",
           "nestrat5",
           "nestrat6"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "yard": {
-    "id": "yard",
-    "goal": "Deal with the archer.",
-    "objects": [
-      {
-        "id": "yardspear",
-        "role": "weapon",
-        "name": "spear",
-        "kind": "spear",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 98,
-        "displayHeight": 49,
-        "scaleX": 1.36,
-        "scaleY": 0.68,
-        "attackDistance": 50,
-        "attackDurationMs": 260,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "yardboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 830,
-        "y": 420,
-        "displayWidth": 108,
-        "displayHeight": 108,
-        "scaleX": 0.9,
-        "scaleY": 0.9,
-        "colliderWidth": 88,
-        "colliderHeight": 88,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "yardarcher",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1620,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "walls": [
-      {
-        "x": 660,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 660,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      }
-    ],
-    "exit": {
-      "targetRoomId": "reflect",
-      "label": "next",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "yardarcher"
         ]
       },
       "endsGame": false
@@ -1151,7 +1304,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "gate",
+      "targetRoomId": "...",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -1161,159 +1314,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "reflectarcher3"
         ]
       },
-      "endsGame": false
-    }
-  },
-  "gate": {
-    "id": "gate",
-    "goal": "Hold the plate down and defeat the guards.",
-    "objects": [
-      {
-        "id": "gatedagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 370,
-        "y": 600,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "gatecrate",
-        "role": "object",
-        "name": "crate",
-        "kind": "crate",
-        "x": 560,
-        "y": 420,
-        "displayWidth": 88,
-        "displayHeight": 88,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
-      },
-      {
-        "id": "gateboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 570,
-        "y": 630,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "gateplate",
-        "role": "object",
-        "name": "plate",
-        "kind": "plate",
-        "x": 1560,
-        "y": 600,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      },
-      {
-        "id": "gateguard",
-        "role": "enemy",
-        "name": "guard",
-        "x": 1450,
-        "y": 300,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 190,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gateguard_b",
-        "role": "enemy",
-        "name": "guard_b",
-        "x": 1480,
-        "y": 470,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 120,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gatearcher",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1700,
-        "y": 200,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "walls": [
-      {
-        "x": 730,
-        "y": 270,
-        "width": 60,
-        "height": 140
-      },
-      {
-        "x": 730,
-        "y": 570,
-        "width": 60,
-        "height": 140
-      },
-      {
-        "x": 1285,
-        "y": 415,
-        "width": 110,
-        "height": 110
-      }
-    ],
-    "exit": {
-      "targetRoomId": "...",
-      "label": "next",
-      "requires": [
-        {
-          "kind": "pressed",
-          "plateIds": [
-            "gateplate"
-          ]
-        },
-        {
-          "kind": "defeat",
-          "objectIds": [
-            "gateguard",
-            "gateguard_b"
-          ]
-        }
-      ],
       "endsGame": false
     }
   },

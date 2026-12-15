@@ -82,8 +82,9 @@ export const boss = (id: string, x: number, y: number, extra: Partial<RoomObject
     strikeDamage: BOSS_CONFIG.strikeDamage,
     displayWidth: 264,
     displayHeight: 264,
+    // Melee is measured from this box plus `BOSS_CONFIG.strikeReach`, so it is kept a little shorter than the visible artwork (198 px).
     colliderWidth: 165,
-    colliderHeight: 240,
+    colliderHeight: 160,
     mass: STANDS_FIRM,
     ...extra,
   })

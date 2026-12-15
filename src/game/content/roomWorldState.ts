@@ -262,6 +262,7 @@ function createTargetDummy(obj: RoomObjectConfig, roomId: string): WorldObject {
 function bossStartState(bossId: string) {
   return {
     bladeIds: bladeIdsFor(bossId),
+    strikeReach: BOSS_CONFIG.strikeReach as number,
     bossMode: 'chase',
     bossModeElapsedMs: 0,
     /** The Boss stands still this long once it comes into play. */

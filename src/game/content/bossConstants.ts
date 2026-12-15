@@ -2,7 +2,7 @@ import { ENEMY_PRE_ATTACK_CONFIG } from './enemyAttackConstants.ts'
 
 /** Tuning for the Boss and its Blades. Times are game time, so Command Mode slows them too. */
 export const BOSS_CONFIG = {
-  maxHealth: 14,
+  maxHealth: 10,
   /**
    * How long the Boss stands still once it comes into play: when its Boss Intro ends, and when the arena is entered
    * again or restarted (a Room Reset or a game-over retry). Tunable.
@@ -14,6 +14,8 @@ export const BOSS_CONFIG = {
   chaseSpeed: 200,
   /** Health a melee hit takes from its target. */
   strikeDamage: 2,
+  /** Melee reach (px) beyond the Boss's collider, on every side; replaces the guards' reach. Tune this for its attack distance. */
+  strikeReach: 10,
   /** Melee wind-up while chasing before swinging (ms). */
   meleeWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossMeleeMs,
   /**

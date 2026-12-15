@@ -7,6 +7,7 @@ import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import { colliderTagsOf } from '../domain/ColliderTag.ts'
+import { CombatService } from '../domain/CombatService.ts'
 import { applyDamage } from '../domain/Damage.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
@@ -414,6 +415,23 @@ describe('boss retreat and dash', () => {
     runFor(session, SIMULATION_TICK_MS)
     expect(boss.preAttacking).toBeFalsy()
     expect(player.health).toBeLessThan(100)
+  })
+})
+
+describe('boss melee reach', () => {
+  it.each(['x', 'y'] as const)('strikes only within its own reach of its collider along %s', (axis) => {
+    const strikesAtGap = (gap: number) => {
+      const session = arenaSession()
+      const boss = objectOf(session, ARENA_IDS.boss).state as unknown as Body & { width: number; height: number }
+      const player = objectOf(session, 'player').state as unknown as typeof boss
+      const size = axis === 'x' ? 'width' : 'height'
+      player.x = boss.x
+      player.y = boss.y
+      player[axis] = boss[axis] + (boss[size] + player[size]) / 2 + gap
+      return new CombatService().attack(session.getWorldState(), ARENA_IDS.boss).status
+    }
+    expect(strikesAtGap(BOSS_CONFIG.strikeReach - 1)).toBe('hit')
+    expect(strikesAtGap(BOSS_CONFIG.strikeReach + 1)).toBe('no-target')
   })
 })
 

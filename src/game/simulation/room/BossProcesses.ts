@@ -202,7 +202,7 @@ export class BossProcess implements WorldObjectProcess {
       return
     }
 
-    const reach = reachOf(boss.weaponId)
+    const reach = boss.strikeReach ?? reachOf(boss.weaponId)
     const gap = collision.gap(boxFromState(boss), boxFromState(player))
     const stepResult = stepMeleePreAttack(context, combat, boss, player, {
       reach,

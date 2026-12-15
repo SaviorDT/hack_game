@@ -1383,7 +1383,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "speed": 200,
         "maxHealth": 15,
         "colliderWidth": 165,
-        "colliderHeight": 240,
+        "colliderHeight": 160,
         "mass": 1000
       },
       {

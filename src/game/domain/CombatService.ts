@@ -70,7 +70,7 @@ export class CombatService {
     const equippedState = equippedWeapon
       ? getMutableWorldObjectState<EquippedWeaponState>(equippedWeapon)
       : undefined
-    const attackReach = weapon.reach + (equippedState?.weaponAttackDistance ?? 0)
+    const attackReach = (attackerState.strikeReach ?? weapon.reach) + (equippedState?.weaponAttackDistance ?? 0)
     const attackerIsHostile = isHostileRole(attacker.metadata.role)
     const candidates = state.worldObjects
       .filter(

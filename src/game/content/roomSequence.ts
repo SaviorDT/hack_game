@@ -2,8 +2,8 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
   "lame_pierce",
-  "pierce",
   "gap",
+  "pierce",
   "fetch",
   "surround",
   "swarm",
@@ -233,7 +233,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "pierce",
+      "targetRoomId": "gap",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -243,6 +243,133 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "lamepiercedummy3"
         ]
       },
+      "endsGame": false
+    }
+  },
+  "gap": {
+    "id": "gap",
+    "goal": "Get across the gap.",
+    "objects": [
+      {
+        "id": "gapguard1",
+        "role": "enemy",
+        "name": "guard_a",
+        "x": 780,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard2",
+        "role": "enemy",
+        "name": "guard_b",
+        "x": 780,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard3",
+        "role": "enemy",
+        "name": "guard_c",
+        "x": 960,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard4",
+        "role": "enemy",
+        "name": "guard_d",
+        "x": 960,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard5",
+        "role": "enemy",
+        "name": "guard_e",
+        "x": 1140,
+        "y": 170,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "gapguard6",
+        "role": "enemy",
+        "name": "guard_f",
+        "x": 1140,
+        "y": 610,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 210,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      }
+    ],
+    "walls": [
+      {
+        "x": 650,
+        "y": 190,
+        "width": 60,
+        "height": 220
+      },
+      {
+        "x": 650,
+        "y": 565,
+        "width": 60,
+        "height": 270
+      },
+      {
+        "x": 1270,
+        "y": 190,
+        "width": 60,
+        "height": 220
+      },
+      {
+        "x": 1270,
+        "y": 565,
+        "width": 60,
+        "height": 270
+      }
+    ],
+    "exit": {
+      "targetRoomId": "pierce",
+      "label": "next",
       "endsGame": false
     }
   },
@@ -393,7 +520,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "gap",
+      "targetRoomId": "fetch",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -404,133 +531,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "pierceambushdummy"
         ]
       },
-      "endsGame": false
-    }
-  },
-  "gap": {
-    "id": "gap",
-    "goal": "Get across the gap.",
-    "objects": [
-      {
-        "id": "gapguard1",
-        "role": "enemy",
-        "name": "guard_a",
-        "x": 780,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gapguard2",
-        "role": "enemy",
-        "name": "guard_b",
-        "x": 780,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gapguard3",
-        "role": "enemy",
-        "name": "guard_c",
-        "x": 960,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gapguard4",
-        "role": "enemy",
-        "name": "guard_d",
-        "x": 960,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gapguard5",
-        "role": "enemy",
-        "name": "guard_e",
-        "x": 1140,
-        "y": 170,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "gapguard6",
-        "role": "enemy",
-        "name": "guard_f",
-        "x": 1140,
-        "y": 610,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 210,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      }
-    ],
-    "walls": [
-      {
-        "x": 650,
-        "y": 190,
-        "width": 60,
-        "height": 220
-      },
-      {
-        "x": 650,
-        "y": 565,
-        "width": 60,
-        "height": 270
-      },
-      {
-        "x": 1270,
-        "y": 190,
-        "width": 60,
-        "height": 220
-      },
-      {
-        "x": 1270,
-        "y": 565,
-        "width": 60,
-        "height": 270
-      }
-    ],
-    "exit": {
-      "targetRoomId": "fetch",
-      "label": "next",
       "endsGame": false
     }
   },

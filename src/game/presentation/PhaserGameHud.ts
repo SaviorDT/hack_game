@@ -18,6 +18,7 @@ import {
   TERMINAL_FONT,
   TYPING_SPEED_MS,
 } from './uiTheme.ts'
+import { needsResetPrompt, RESET_PROMPT } from './resetPrompt.ts'
 import { WORLD_VIEW_OFFSET_Y } from './worldViewLayout.ts'
 import { fadeOut, scrollTransition } from './uiTransitions.ts'
 
@@ -185,7 +186,8 @@ export class PhaserGameHud {
 
   private updateRoomHint(room: WorldState['rooms'][number] | undefined, state: WorldState): void {
     if (room?.id !== this.shownHintRoomId) this.hintHistoryStart = state.commandHistory?.length ?? 0
-    const hint = this.isTryCommandRun(room?.hint, state) ? undefined : room?.hint
+    const roomHint = this.isTryCommandRun(room?.hint, state) ? undefined : room?.hint
+    const hint = needsResetPrompt(state) ? RESET_PROMPT : roomHint
     if (room?.id === this.shownHintRoomId && hint === this.shownHintText) return
     this.shownHintRoomId = room?.id
     this.shownHintText = hint
@@ -317,9 +319,11 @@ export class PhaserGameHud {
     this.hideTutorialBanners()
   }
 
+  /** The reset prompt takes precedence: the player is stuck until they act on it. */
   setHelpPopupVisible(visible: boolean): void {
-    this.helpPopup.container.setVisible(visible)
-    this.promptLayer.setVisible(!visible)
+    const shown = visible && this.shownHintText !== RESET_PROMPT
+    this.helpPopup.container.setVisible(shown)
+    this.promptLayer.setVisible(!shown)
   }
 
   getRoot(): Phaser.GameObjects.Container {

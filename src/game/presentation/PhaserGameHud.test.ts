@@ -270,6 +270,34 @@ describe('PhaserGameHud', () => {
     expect(showPrompts).toHaveBeenCalledWith(false)
   })
 
+  it('shows the reset prompt, ahead of the help pop-up, once the pierce dagger breaks', () => {
+    const { mockScene } = setupMockScene()
+    const hud = new PhaserGameHud(mockScene)
+    const { hintBanner, helpPopup } = hud as unknown as Record<string, { container: { setVisible: unknown } }>
+    const showHint = vi.fn()
+    const showPopup = vi.fn()
+    hintBanner.container.setVisible = showHint
+    helpPopup.container.setVisible = showPopup
+    const pierce = (destroyed: boolean) => {
+      const state = mockWorldState('pierce')
+      return {
+        ...state,
+        rooms: [{ ...state.rooms[0], exits: [] }],
+        worldObjects: [{ id: 'piercedagger', roomId: 'pierce', metadata: { role: 'weapon' }, state: { destroyed } }],
+      } as unknown as WorldState
+    }
+
+    hud.update(pierce(false))
+    hud.setHelpPopupVisible(true)
+    expect(showHint).toHaveBeenLastCalledWith(false)
+    expect(showPopup).toHaveBeenLastCalledWith(true)
+
+    hud.update(pierce(true))
+    hud.setHelpPopupVisible(true)
+    expect(showHint).toHaveBeenLastCalledWith(true)
+    expect(showPopup).toHaveBeenLastCalledWith(false)
+  })
+
   it('creates UI elements with terminal font and color palette matching main UI', () => {
     const { mockScene, createdTexts, createdRects } = setupMockScene()
     const hud = new PhaserGameHud(mockScene)

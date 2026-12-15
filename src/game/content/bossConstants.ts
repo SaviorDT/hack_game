@@ -49,7 +49,7 @@ export const BOSS_CONFIG = {
   /** How fast the dash reaches its speed, px/s². */
   dashAcceleration: 12000,
   /** Touching the player during a dash deals this much: all of the hacker's Health. */
-  dashDamage: 5,
+  dashDamage: 4,
   /** A dash ends once the Boss is this much slower than its dash speed (an Obstacle stopped it; a wall ends it on contact). */
   dashStalledShare: 0.5,
   /** A dash is not judged stalled before it has had this long to get up to speed. */

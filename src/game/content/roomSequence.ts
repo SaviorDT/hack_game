@@ -1403,9 +1403,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "mass": 1000
       },
       {
-        "id": "arenat",
+        "id": "arena1",
         "role": "object",
-        "name": "t",
+        "name": "1",
         "kind": "plate",
         "x": 960,
         "y": 120,
@@ -1417,9 +1417,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenatr",
+        "id": "arena2",
         "role": "object",
-        "name": "tr",
+        "name": "2",
         "kind": "plate",
         "x": 1784,
         "y": 120,
@@ -1431,9 +1431,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenar",
+        "id": "arena3",
         "role": "object",
-        "name": "r",
+        "name": "3",
         "kind": "plate",
         "x": 1784,
         "y": 390,
@@ -1445,9 +1445,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenabr",
+        "id": "arena4",
         "role": "object",
-        "name": "br",
+        "name": "4",
         "kind": "plate",
         "x": 1784,
         "y": 660,
@@ -1459,9 +1459,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenab",
+        "id": "arena5",
         "role": "object",
-        "name": "b",
+        "name": "5",
         "kind": "plate",
         "x": 960,
         "y": 660,
@@ -1473,9 +1473,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenabl",
+        "id": "arena6",
         "role": "object",
-        "name": "bl",
+        "name": "6",
         "kind": "plate",
         "x": 136,
         "y": 660,
@@ -1487,9 +1487,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenal",
+        "id": "arena7",
         "role": "object",
-        "name": "l",
+        "name": "7",
         "kind": "plate",
         "x": 136,
         "y": 390,
@@ -1501,9 +1501,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "colliderHeight": 80
       },
       {
-        "id": "arenatl",
+        "id": "arena8",
         "role": "object",
-        "name": "tl",
+        "name": "8",
         "kind": "plate",
         "x": 136,
         "y": 120,

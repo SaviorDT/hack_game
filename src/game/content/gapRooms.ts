@@ -44,9 +44,15 @@ export const GAP_GUARD_SPEED = 180
 /** gap's dagger, close to the entry: a second way through (throw it at a guard) when a self-throw goes wrong. */
 export const GAP_DAGGER = { id: `${GAP_ROOM_IDS.guards}dagger`, x: 420, y: 600 } as const
 
-/** The arena's `l` and `r`, in their arena places: one on each side of the gap (`r` in front of the Exit). */
+/** What the gap rooms call the arena's left (`7`) and right (`3`) plates. */
+const GAP_PLATE_NAMES: Readonly<Record<string, string>> = { '7': 'l', '3': 'r' }
+
+/** `l` and `r`, where the arena has its `7` and `3`: one on each side of the gap (`r` in front of the Exit). */
 const gapPlates = (roomId: string) =>
-  ARENA_PLATES.filter(({ name }) => name === 'l' || name === 'r').map(({ name, x, y }) => plate(`${roomId}${name}`, x, y, name))
+  ARENA_PLATES.filter(({ name }) => name in GAP_PLATE_NAMES).map(({ name, x, y }) => {
+    const gapName = GAP_PLATE_NAMES[name]
+    return plate(`${roomId}${gapName}`, x, y, gapName)
+  })
 
 function gapWall(left: number): ReturnType<typeof wallFromEdges>[] {
   const right = left + GAP_LAYOUT.wallWidth

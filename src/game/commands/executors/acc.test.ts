@@ -189,15 +189,15 @@ describe('AccCommandExecutor', () => {
 
     it('cannot be a source but can be a target', () => {
       const state = arena()
-      expect(run(state, 'warden', 'tl').feedback).toEqual({ kind: 'popup', text: '"warden" cannot be thrown.' })
-      expect(run(state, 'warden', 'tl').status).toBe('rejected')
+      expect(run(state, 'warden', '8').feedback).toEqual({ kind: 'popup', text: '"warden" cannot be thrown.' })
+      expect(run(state, 'warden', '8').status).toBe('rejected')
       expect(run(state, 'dagger', 'warden').status).toBe('success')
     })
 
     it('is skipped by a wildcard source, which then finds nothing if only the Boss matches', () => {
       const state = arena()
-      expect(run(state, 'war*', 'tl').feedback).toEqual({ kind: 'popup', text: 'Cannot find "war*".' })
-      expect(run(state, '*', 'tl').status).toBe('success')
+      expect(run(state, 'war*', '8').feedback).toEqual({ kind: 'popup', text: 'Cannot find "war*".' })
+      expect(run(state, '*', '8').status).toBe('success')
       const boss = state.worldObjects.find((obj) => (obj.state as { bossMode?: string }).bossMode)!
       expect((boss.state as { thrown?: unknown }).thrown ?? null).toBeNull()
     })

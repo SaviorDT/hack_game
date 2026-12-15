@@ -160,7 +160,7 @@ describe('LevelEditorScene & Room Registry', () => {
     it('serves the arena from its definition, keeping the Boss and its settings through setRoomObjectConfigs', () => {
       const objects = getRoomObjectConfigs(ARENA_IDS.room)
       expect(objects.filter((o) => o.kind === 'boss')).toHaveLength(1)
-      expect(objects.filter((o) => o.kind === 'plate').map((o) => o.name).sort()).toEqual(['b', 'bl', 'br', 'l', 'r', 't', 'tl', 'tr'])
+      expect(objects.filter((o) => o.kind === 'plate').map((o) => o.name).sort()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
 
       const moved = objects.map((o) => (o.kind === 'boss' ? { ...o, x: 900 } : o))
       setRoomObjectConfigs(ARENA_IDS.room, moved)

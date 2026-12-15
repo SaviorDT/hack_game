@@ -16,16 +16,16 @@ const BOTTOM = ROOM_BOUNDS.bottom - PLATE_INSET
 const CENTER_X = (ROOM_BOUNDS.left + ROOM_BOUNDS.right) / 2
 const CENTER_Y = (ROOM_BOUNDS.top + ROOM_BOUNDS.bottom) / 2
 
-/** Eight plates in the corners and the middle of each side, named after where they are, for the player to `acc` to. */
+/** Eight plates in the corners and the middle of each side, numbered clockwise from the top middle, for the player to `acc` to. */
 export const ARENA_PLATES = [
-  { name: 't', x: CENTER_X, y: TOP },
-  { name: 'tr', x: RIGHT, y: TOP },
-  { name: 'r', x: RIGHT, y: CENTER_Y },
-  { name: 'br', x: RIGHT, y: BOTTOM },
-  { name: 'b', x: CENTER_X, y: BOTTOM },
-  { name: 'bl', x: LEFT, y: BOTTOM },
-  { name: 'l', x: LEFT, y: CENTER_Y },
-  { name: 'tl', x: LEFT, y: TOP },
+  { name: '1', x: CENTER_X, y: TOP },
+  { name: '2', x: RIGHT, y: TOP },
+  { name: '3', x: RIGHT, y: CENTER_Y },
+  { name: '4', x: RIGHT, y: BOTTOM },
+  { name: '5', x: CENTER_X, y: BOTTOM },
+  { name: '6', x: LEFT, y: BOTTOM },
+  { name: '7', x: LEFT, y: CENTER_Y },
+  { name: '8', x: LEFT, y: TOP },
 ] as const
 
 /**

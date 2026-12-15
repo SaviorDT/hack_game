@@ -7,6 +7,7 @@ import { createGameWorldState } from './tutorialRooms.ts'
 import { getRoomDirectoryEntries } from '../commands/RoomDirectory.ts'
 import type { GameSession } from '../application/GameSession.ts'
 import { colliderTagsOf } from '../domain/ColliderTag.ts'
+import { applyDamage } from '../domain/Damage.ts'
 import { isExitOpen } from '../domain/RoomTravel.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
@@ -27,6 +28,7 @@ interface Body {
   y: number
   vx: number
   vy: number
+  colliderWidth: number
   health: number
   maxHealth: number
   alive: boolean
@@ -270,6 +272,41 @@ describe('boss volley', () => {
 })
 
 describe('boss retreat and dash', () => {
+  it.each([false, true])('dashes to the wall before it is stunned, unless hit on the way (hit: %s)', (hitOnTheWay) => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    Object.assign(boss, { x: 1500, y: 300, bossMode: 'dash', dashDirX: -1, dashDirY: 0 })
+    Object.assign(body(session, 'player'), { x: 960, y: 690 })
+
+    runFor(session, 200)
+    expect(boss.bossMode).toBe('dash')
+    if (hitOnTheWay) applyDamage(objectOf(session, ARENA_IDS.boss), 1, { fromX: 0, fromY: 300 })
+    for (let tick = 0; tick < 300 && boss.bossMode === 'dash'; tick += 1) runFor(session, SIMULATION_TICK_MS)
+
+    expect(boss.bossMode).toBe('recover')
+    const gapToWall = boss.x - boss.colliderWidth / 2 - ROOM_LAYOUT.left
+    if (hitOnTheWay) expect(gapToWall).toBeGreaterThan(100)
+    else expect(gapToWall).toBeCloseTo(0, 0)
+  })
+
+  it('is stunned after its dash hits the player, then chases again', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
+    const session = arenaSession()
+    const boss = body(session, ARENA_IDS.boss)
+    const player = body(session, 'player')
+    player.health = player.maxHealth = 100
+    Object.assign(boss, { x: 1000, y: 365, bossMode: 'dash', dashDirX: -1, dashDirY: 0 })
+    Object.assign(player, { x: 890, y: 365 })
+
+    runFor(session, SIMULATION_TICK_MS)
+    expect(player.health).toBe(100 - BOSS_CONFIG.dashDamage)
+    expect(boss.bossMode).toBe('recover')
+
+    runFor(session, BOSS_CONFIG.recoverMs + SIMULATION_TICK_MS)
+    expect(boss.bossMode).toBe('chase')
+  })
+
   it('strikes the player in melee at once, with no wind-up', () => {
     vi.spyOn(Math, 'random').mockReturnValue(NO_SWITCH)
     const session = arenaSession()
@@ -295,7 +332,7 @@ describe('boss chase timer', () => {
 
     runFor(session, BOSS_CONFIG.chaseMinMs - 2 * SIMULATION_TICK_MS)
     expect(boss.bossMode).toBe('chase')
-    runFor(session, 2 * SIMULATION_TICK_MS)
+    runFor(session, 3 * SIMULATION_TICK_MS) // one spare tick for float rounding
     expect(boss.bossMode).toBe('volley')
     expect(boss.phaseDiff).toBe(-1)
 

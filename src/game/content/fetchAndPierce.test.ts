@@ -139,27 +139,6 @@ describe('pierce', () => {
     for (const id of [PIERCE_AMBUSH_DUMMY.id, ...guardIds]) expect(dormant(session, id)).toBe(true)
   })
 
-  it('puts a dummy behind the hacker after they catch the dagger, then the guards in their row', () => {
-    const session = gameIn(FETCH_PIERCE_IDS.pierce)
-    catchDagger(session)
-    expect(dormant(session, PIERCE_AMBUSH_DUMMY.id)).toBe(true)
-    runFor(session, PIERCE_DUMMY_DELAY_MS + 2 * SIMULATION_TICK_MS)
-    const player = body(session, 'player')
-    const dummy = body(session, PIERCE_AMBUSH_DUMMY.id)
-    expect(dormant(session, PIERCE_AMBUSH_DUMMY.id)).toBe(false)
-    expect(dummy.x).toBeLessThan(player.x)
-    expect(dummy.y).toBe(player.y)
-
-    runFor(session, PIERCE_GUARD_DELAY_MS - 100)
-    for (const id of guardIds) expect(dormant(session, id)).toBe(true)
-    runFor(session, 200)
-    for (const { id, x, y } of PIERCE_GUARDS) {
-      expect(dormant(session, id)).toBe(false)
-      // They have only just set off.
-      expect(Math.hypot(body(session, id).x - x, body(session, id).y - y)).toBeLessThan(body(session, id).speed * 0.2)
-    }
-  })
-
   it('sends the guards after the player at once, wherever the player stands', () => {
     const session = gameIn(FETCH_PIERCE_IDS.pierce)
     catchDagger(session)

@@ -20,8 +20,8 @@ export const BOSS_CONFIG = {
    * Each time the Boss starts chasing it waits a uniformly random time in [chaseMinMs, chaseMaxMs], counted only
    * while it could switch (not winding up a strike, not knocked back), then starts the volley or the retreat and dash.
    */
-  chaseMinMs: 5000,
-  chaseMaxMs: 15000,
+  chaseMinMs: 1000,
+  chaseMaxMs: 3000,
   /** How far apart the counts of retreat-and-dash and volley starts may get; at the limit the other one is forced. */
   maxPhaseDiff: 3,
   /** Volley: the Boss stands still this long, then fires `waves` waves `waveIntervalMs` apart. */
@@ -41,7 +41,7 @@ export const BOSS_CONFIG = {
   /** Retreat: back away from the player, then dash. */
   retreatSpeed: 80,
   retreatMs: ENEMY_PRE_ATTACK_CONFIG.bossDashMs,
-  dashSpeed: 800,
+  dashSpeed: 1200,
   /** How fast the dash reaches its speed, px/s². */
   dashAcceleration: 12000,
   /** Touching the player during a dash deals this much: all of the hacker's Health. */
@@ -52,7 +52,7 @@ export const BOSS_CONFIG = {
   dashGraceMs: 150,
   /** The gap (px) at which the Boss counts as touching the player. */
   dashTouchGap: 4,
-  /** How long the Boss is stunned after its dash hit a wall or Obstacle. */
+  /** How long the Boss is stunned after its dash hit the player, a wall or an Obstacle. */
   recoverMs: 1500,
 } as const
 

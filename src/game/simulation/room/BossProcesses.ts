@@ -44,6 +44,8 @@ type BossState = CharacterCombatState & {
   dashDirY: number
   vx: number
   vy: number
+  /** The physics step's cap on driven speed, raised for the dash. */
+  max_velocity?: number
 }
 
 interface BladeState {
@@ -92,10 +94,10 @@ export function pickNextAttack(phaseDiff: number, random: () => number, maxPhase
 }
 
 /**
- * The Boss alternates between three attacks. It chases and strikes; each chase lasts a random 5 to 15 s of game
- * time (not counting strike wind-ups), then it starts a volley (stand still, then fan out Blades) or a retreat
- * followed by a straight dash. Each ends by itself and returns it to the chase; a dash that hits a wall or Obstacle
- * leaves it stunned for a moment first.
+ * The Boss alternates between three attacks. It chases and strikes; each chase lasts a random `chaseMinMs` to
+ * `chaseMaxMs` (not counting strike wind-ups), then it starts a volley (stand still, then fan out Blades) or a retreat
+ * followed by a straight dash. Each ends by itself and returns it to the chase; a dash, which ends by hitting the
+ * player, a wall or an Obstacle, leaves it stunned for a moment first.
  */
 export class BossProcess implements WorldObjectProcess {
   readonly id = PROCESS_IDS.boss
@@ -289,11 +291,13 @@ export class BossProcess implements WorldObjectProcess {
 
   private dash(context: ProcessTickContext, boss: BossState, player: CharacterCombatState): void {
     boss.preAttacking = false
+    // Under the global `max_velocity` the dash would stay too slow and be judged stalled in the open.
+    boss.max_velocity = BOSS_CONFIG.dashSpeed
     const playerObject = findObject(context, WORLD_OBJECT_IDS.player)
     if (playerObject && collision.gap(boxFromState(boss), boxFromState(player)) <= BOSS_CONFIG.dashTouchGap) {
       applyDamage(playerObject, BOSS_CONFIG.dashDamage, { fromX: boss.x, fromY: boss.y })
       applyPlayerDefeat(context.state)
-      this.enter(boss, 'chase')
+      this.enter(boss, 'recover')
       return
     }
     const speed = Math.hypot(boss.vx, boss.vy)

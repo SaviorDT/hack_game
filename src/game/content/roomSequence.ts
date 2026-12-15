@@ -1,10 +1,13 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
+  "pierce",
   "gap",
+  "fetch",
   "surround",
   "swarm",
   "nest",
+  "yard",
   "reflect",
   "gate",
   "...",
@@ -17,9 +20,6 @@ export const UNUSED_ROOM_IDS: readonly string[] = [
   "tutorial3",
   "wheel",
   "room",
-  "yard",
-  "fetch",
-  "pierce",
   "storage",
   "lane",
   "volley",
@@ -134,12 +134,91 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "gap",
+      "targetRoomId": "pierce",
       "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
           "sentry"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "pierce": {
+    "id": "pierce",
+    "goal": "Defeat all three dummies.",
+    "objects": [
+      {
+        "id": "piercedummy1",
+        "role": "object",
+        "name": "dummy1",
+        "kind": "dummy",
+        "x": 820,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedummy2",
+        "role": "object",
+        "name": "dummy2",
+        "kind": "dummy",
+        "x": 1060,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedummy3",
+        "role": "object",
+        "name": "dummy3",
+        "kind": "dummy",
+        "x": 1300,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "maxHealth": 2,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "piercedagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 1600,
+        "y": 420,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      }
+    ],
+    "exit": {
+      "targetRoomId": "gap",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "piercedummy1",
+          "piercedummy2",
+          "piercedummy3"
         ]
       },
       "endsGame": false
@@ -267,8 +346,62 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
+      "targetRoomId": "fetch",
+      "label": "next",
+      "endsGame": false
+    }
+  },
+  "fetch": {
+    "id": "fetch",
+    "goal": "Get the boulder onto the plate.",
+    "objects": [
+      {
+        "id": "fetchboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 1450,
+        "y": 560,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "fetchplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 300,
+        "y": 300,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      }
+    ],
+    "walls": [
+      {
+        "x": 930,
+        "y": 260,
+        "width": 60,
+        "height": 360
+      }
+    ],
+    "exit": {
       "targetRoomId": "surround",
       "label": "next",
+      "requires": {
+        "kind": "pressed",
+        "plateIds": [
+          "fetchplate"
+        ]
+      },
       "endsGame": false
     }
   },
@@ -642,7 +775,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "reflect",
+      "targetRoomId": "yard",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -653,6 +786,105 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "nestrat4",
           "nestrat5",
           "nestrat6"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "yard": {
+    "id": "yard",
+    "hint": "Stuck? Press R to reset the room, or press SPACE to open the menu.",
+    "goal": "Deal with the archer.",
+    "objects": [
+      {
+        "id": "yardspear",
+        "role": "weapon",
+        "name": "spear",
+        "kind": "spear",
+        "x": 430,
+        "y": 600,
+        "displayWidth": 98,
+        "displayHeight": 49,
+        "scaleX": 1.36,
+        "scaleY": 0.68,
+        "attackDistance": 50,
+        "attackDurationMs": 260,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "yardcrate",
+        "role": "object",
+        "name": "crate",
+        "kind": "crate",
+        "x": 830,
+        "y": 420,
+        "displayWidth": 88,
+        "displayHeight": 88,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80,
+        "mass": 3,
+        "friction": 3
+      },
+      {
+        "id": "yardarcher",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1620,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 660,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 660,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1020,
+        "y": 410,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      }
+    ],
+    "exit": {
+      "targetRoomId": "reflect",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "yardarcher"
         ]
       },
       "endsGame": false
@@ -1411,236 +1643,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       "targetRoomId": "end",
       "label": "next",
       "endsGame": true
-    }
-  },
-  "yard": {
-    "id": "yard",
-    "hint": "Stuck? Press R to reset the room, or press SPACE to open the menu.",
-    "goal": "Deal with the archer.",
-    "objects": [
-      {
-        "id": "yardspear",
-        "role": "weapon",
-        "name": "spear",
-        "kind": "spear",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 98,
-        "displayHeight": 49,
-        "scaleX": 1.36,
-        "scaleY": 0.68,
-        "attackDistance": 50,
-        "attackDurationMs": 260,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "yardcrate",
-        "role": "object",
-        "name": "crate",
-        "kind": "crate",
-        "x": 830,
-        "y": 420,
-        "displayWidth": 88,
-        "displayHeight": 88,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
-      },
-      {
-        "id": "yardarcher",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1620,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "walls": [
-      {
-        "x": 660,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 660,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1020,
-        "y": 410,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      }
-    ],
-    "exit": {
-      "targetRoomId": "lane",
-      "label": "next",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "yardarcher"
-        ]
-      }
-    }
-  },
-  "fetch": {
-    "id": "fetch",
-    "hint": "Things you throw fly to their target, even a moving one. Bring the boulder to you: acc boulder hacker",
-    "goal": "Get the boulder onto the plate.",
-    "objects": [
-      {
-        "id": "fetchboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 1450,
-        "y": 560,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "fetchplate",
-        "role": "object",
-        "name": "plate",
-        "kind": "plate",
-        "x": 300,
-        "y": 300,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      }
-    ],
-    "walls": [
-      {
-        "x": 930,
-        "y": 260,
-        "width": 60,
-        "height": 360
-      }
-    ],
-    "exit": {
-      "targetRoomId": "pierce",
-      "label": "next",
-      "requires": {
-        "kind": "pressed",
-        "plateIds": [
-          "fetchplate"
-        ]
-      }
-    }
-  },
-  "pierce": {
-    "id": "pierce",
-    "goal": "Defeat all three dummies.",
-    "objects": [
-      {
-        "id": "piercedummy1",
-        "role": "object",
-        "name": "dummy1",
-        "kind": "dummy",
-        "x": 820,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "piercedummy2",
-        "role": "object",
-        "name": "dummy2",
-        "kind": "dummy",
-        "x": 1060,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "piercedummy3",
-        "role": "object",
-        "name": "dummy3",
-        "kind": "dummy",
-        "x": 1300,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "maxHealth": 2,
-        "colliderWidth": 110,
-        "colliderHeight": 160
-      },
-      {
-        "id": "piercedagger",
-        "role": "weapon",
-        "name": "dagger",
-        "x": 1600,
-        "y": 420,
-        "displayWidth": 49,
-        "displayHeight": 49,
-        "scaleX": 0.68,
-        "scaleY": 0.68,
-        "attackDistance": 30,
-        "attackDurationMs": 200,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      }
-    ],
-    "exit": {
-      "targetRoomId": "storage",
-      "label": "next",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "piercedummy1",
-          "piercedummy2",
-          "piercedummy3"
-        ]
-      }
     }
   },
   "storage": {

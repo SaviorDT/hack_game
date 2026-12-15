@@ -4,7 +4,6 @@ import { createGameWorldState } from './tutorialRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import {
   FETCH_BOULDER,
-  FETCH_HINT,
   FETCH_PIERCE_IDS,
   FETCH_PLATE,
   PIERCE_DUMMIES,
@@ -51,10 +50,9 @@ function exitOpen(session: GameSession): boolean {
 }
 
 describe('fetch', () => {
-  it('hints at throwing the boulder at yourself', () => {
+  it('shows no hint banner', () => {
     const session = gameIn(FETCH_PIERCE_IDS.fetch)
-    expect(session.getWorldState().rooms.find((room) => room.id === FETCH_PIERCE_IDS.fetch)!.hint).toBe(FETCH_HINT)
-    expect(FETCH_HINT).toContain('acc boulder hacker')
+    expect(session.getWorldState().rooms.find((room) => room.id === FETCH_PIERCE_IDS.fetch)!.hint).toBeUndefined()
   })
 
   it('does not let the player push the boulder by walking into it', () => {

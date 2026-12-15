@@ -6,7 +6,6 @@ export const FETCH_PIERCE_IDS = { fetch: 'fetch', pierce: 'pierce' } as const
 
 export const FETCH_PLATE = { id: 'fetchplate', x: 300, y: 300 } as const
 export const FETCH_BOULDER = { id: 'fetchboulder', x: 1450, y: 560 } as const
-export const FETCH_HINT = 'Things you throw fly to their target, even a moving one. Bring the boulder to you: acc boulder hacker'
 
 /**
  * fetch: teaches that a Throw follows its target, and that the player can be the target. A wall splits the room
@@ -16,7 +15,6 @@ export const FETCH_HINT = 'Things you throw fly to their target, even a moving o
  */
 export const FETCH_DEFINITION: RoomDefinition = {
   id: FETCH_PIERCE_IDS.fetch,
-  hint: FETCH_HINT,
   goal: 'Get the boulder onto the plate.',
   walls: [wallFromEdges(900, 80, 960, 440)],
   objects: [boulder(FETCH_BOULDER.id, FETCH_BOULDER.x, FETCH_BOULDER.y), plate(FETCH_PLATE.id, FETCH_PLATE.x, FETCH_PLATE.y)],

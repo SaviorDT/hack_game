@@ -53,7 +53,7 @@ A projectile shot by an Archer that stops at the first Wall, Obstacle or Charact
 _Avoid_: Bullet
 
 **Blade**:
-A projectile a Boss launches. It is named like `dagger3` or `shiv7`, so the player can list it and name it as the source of `acc`, but it cannot be picked up. It passes through Characters, hurting each one it touches by Impact Damage, except the Character that last threw it, and ends at a Wall or Obstacle. It is not a Weapon.
+A projectile a Boss launches. It is named like `knife3` or `shiv7`, so the player can list it and name it as the source of `acc`, but it cannot be picked up. It passes through Characters, hurting each one it touches by Impact Damage, except the Character that last threw it, and ends at a Wall or Obstacle. It is not a Weapon.
 _Avoid_: Dagger (that is the Weapon the player picks up), Knife, Arrow (an Archer's projectile)
 
 **Tutorial Room**:

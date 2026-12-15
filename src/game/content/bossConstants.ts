@@ -26,8 +26,8 @@ export const BOSS_CONFIG = {
   maxPhaseDiff: 3,
   /** Volley: the Boss stands still this long, then fires `waves` waves `waveIntervalMs` apart. */
   volleyWindUpMs: ENEMY_PRE_ATTACK_CONFIG.bossVolleyMs,
-  waves: 3,
-  waveIntervalMs: 500,
+  waves: 2,
+  waveIntervalMs: 300,
   /** One Blade per angle, from `-fanHalfAngleDeg` to `+fanHalfAngleDeg` around the line to the player. */
   fanHalfAngleDeg: 60,
   fanStepDeg: 10,
@@ -56,8 +56,11 @@ export const BOSS_CONFIG = {
   recoverMs: 1500,
 } as const
 
-/** The four naming rules of Blades; each wave of a volley uses a different one, numbered from 1. */
-export const BLADE_NAME_RULES = ['dagger', 'knife', 'blade', 'shiv'] as const
+/**
+ * The naming rules of Blades; each wave of a volley uses a different one, numbered from 1. None of them is `dagger`,
+ * so a Wildcard for the arena's own dagger never matches a Blade.
+ */
+export const BLADE_NAME_RULES = ['knife', 'blade', 'shiv'] as const
 
 /** Blades fired per wave: one per fan step, ends included. */
 export const BLADES_PER_WAVE = Math.round((2 * BOSS_CONFIG.fanHalfAngleDeg) / BOSS_CONFIG.fanStepDeg) + 1

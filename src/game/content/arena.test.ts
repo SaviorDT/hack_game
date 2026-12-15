@@ -16,7 +16,7 @@ import { pickNextAttack } from '../simulation/room/BossProcesses.ts'
 const bindings = { up: ['arrowup'], down: ['arrowdown'], left: ['arrowleft'], right: ['arrowright'] }
 const memoryStorage = { getItem: () => null, setItem: () => undefined } as unknown as Storage
 
-const BLADE_NAME = /^(dagger|knife|blade|shiv)\d+$/
+const BLADE_NAME = /^(knife|blade|shiv)\d+$/
 /** A roll that gives a mid-length chase (and, when picking the next attack, the retreat and dash). */
 const NO_SWITCH = 0.5
 /** Rolls that, when a chase runs out, pick the volley and the retreat and dash. */
@@ -97,9 +97,10 @@ describe('arena', () => {
     expect(isExitOpen(world, room, room.exits[0])).toBe(true)
   })
 
-  it('lets Excalibur strike like any held Weapon, with no Strike Damage of its own', () => {
-    const excalibur = ARENA_DEFINITION.objects.find((object) => object.name === 'excalibur')
-    expect(excalibur?.strikeDamage).toBeUndefined()
+  it('lets the dagger strike like any held Weapon, with no Strike Damage of its own', () => {
+    const dagger = ARENA_DEFINITION.objects.find((object) => object.name === 'dagger')
+    expect(dagger).toBeDefined()
+    expect(dagger?.strikeDamage).toBeUndefined()
   })
 
   it('holds a Boss with its full Health, and a pool of Blades that is neither listed nor drawn', () => {
@@ -131,7 +132,7 @@ describe('arena', () => {
 })
 
 describe('arena floor', () => {
-  it('has no walls and no boulder, only Excalibur, the Boss and eight named plates', () => {
+  it('has no walls and no boulder, only the dagger, the Boss and eight named plates', () => {
     const session = arenaSession()
     const room = session.getWorldState().rooms.find((candidate) => candidate.id === ARENA_IDS.room)!
     expect(room.walls ?? []).toHaveLength(0)
@@ -139,7 +140,7 @@ describe('arena floor', () => {
       .map((id) => objectOf(session, id))
       .filter((worldObject) => worldObject.metadata.kind !== 'blade' && worldObject.id !== 'player')
       .map((worldObject) => String(worldObject.metadata.name))
-    expect(names.sort()).toEqual(['b', 'bl', 'warden', 'br', 'excalibur', 'l', 'r', 't', 'tl', 'tr'].sort())
+    expect(names.sort()).toEqual(['b', 'bl', 'warden', 'br', 'dagger', 'l', 'r', 't', 'tl', 'tr'].sort())
     expect(ARENA_PLATES.map((plate) => plate.name)).toEqual(['t', 'tr', 'r', 'br', 'b', 'bl', 'l', 'tl'])
   })
 
@@ -168,7 +169,7 @@ describe('arena floor', () => {
 })
 
 describe('boss volley', () => {
-  it('stands still, then fires three waves of 13 Blades fanned around the player, one naming rule per wave', () => {
+  it('stands still, then fires its waves of 13 Blades fanned around the player, one naming rule per wave', () => {
     const session = arenaSession()
     startNext(session, START_VOLLEY)
     const boss = body(session, ARENA_IDS.boss)
@@ -206,6 +207,7 @@ describe('boss volley', () => {
         .map((blade) => String(blade.metadata.name).replace(/\d+$/, '')),
     )
     expect(rules.size).toBe(BOSS_CONFIG.waves)
+    expect(rules).not.toContain('dagger')
   })
 
   it('does not hurt the Boss with its own Blades, and ends every Blade at a wall or outside the room', () => {
@@ -428,10 +430,10 @@ describe('dormant warden (before its Boss Intro)', () => {
     const state = session.getWorldState()
     const arena = state.rooms.find((room) => room.id === ARENA_IDS.room)!
     expect(getRoomDirectoryEntries(state, arena, true).join(' ')).not.toContain(ARENA_IDS.boss)
-    expect(session.submitCommand(`acc excalibur ${ARENA_IDS.boss}`).status).not.toBe('success')
+    expect(session.submitCommand(`acc dagger ${ARENA_IDS.boss}`).status).not.toBe('success')
 
     session.setDormant(ARENA_IDS.boss, false)
-    expect(session.submitCommand(`acc excalibur ${ARENA_IDS.boss}`).status).toBe('success')
+    expect(session.submitCommand(`acc dagger ${ARENA_IDS.boss}`).status).toBe('success')
     // Woken, it first stands still for its spawn hold.
     runFor(session, BOSS_CONFIG.spawnHoldMs + 1000)
     expect({ x: warden.x, y: warden.y }).not.toEqual(start)

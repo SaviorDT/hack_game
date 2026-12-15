@@ -1370,9 +1370,9 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
     "goal": "Defeat the warden, then walk into the exit.",
     "objects": [
       {
-        "id": "arenaexcalibur",
+        "id": "arenadagger",
         "role": "weapon",
-        "name": "excalibur",
+        "name": "dagger",
         "x": 360,
         "y": 600,
         "displayWidth": 49,

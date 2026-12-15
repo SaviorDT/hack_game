@@ -191,7 +191,7 @@ describe('AccCommandExecutor', () => {
       const state = arena()
       expect(run(state, 'warden', 'tl').feedback).toEqual({ kind: 'popup', text: '"warden" cannot be thrown.' })
       expect(run(state, 'warden', 'tl').status).toBe('rejected')
-      expect(run(state, 'excalibur', 'warden').status).toBe('success')
+      expect(run(state, 'dagger', 'warden').status).toBe('success')
     })
 
     it('is skipped by a wildcard source, which then finds nothing if only the Boss matches', () => {

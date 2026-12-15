@@ -6,7 +6,7 @@ import { SIMULATION_TICK_MS } from '../simulation/TickSimulationEngine.ts'
 import { AMBUSH_PLAYER_CLEARANCE, AMBUSH_SPAWN_GAP_MS } from './ambushConstants.ts'
 import { createRoomSession } from './createRoomSession.ts'
 import { ROOM_LAYOUT } from './roomConstants.ts'
-import { SURROUND_AMBUSHER_IDS, SURROUND_ROOM_ID } from './surround.ts'
+import { SURROUND_AMBUSHER_IDS, SURROUND_ROOM_ID, SURROUND_SENTRY_ID } from './surround.ts'
 import { createGameWorldState } from './tutorialRooms.ts'
 
 type Body = { x: number; y: number; width: number; height: number; health: number; alive: boolean }
@@ -56,7 +56,7 @@ describe('surround', () => {
     expect(body(s, 'player').alive).toBe(true)
   })
 
-  it('brings One-Hit Guards out of the top, left and bottom walls level with the player, one gap apart', () => {
+  it('brings normal guards, as slow as the sentry, out of the top, left and bottom walls level with the player, one gap apart', () => {
     const s = start()
     const at = { x: 700, y: 400 }
     const seen = spring(s, at)
@@ -71,7 +71,10 @@ describe('surround', () => {
     expect(ROOM_LAYOUT.bottom - bottom.y - bottom.height / 2).toBeLessThan(5)
     for (const [i, { id, ms }] of seen.entries()) {
       expect(Math.abs(ms - i * AMBUSH_SPAWN_GAP_MS)).toBeLessThanOrEqual(2 * SIMULATION_TICK_MS)
-      expect(isOneHitGuard(object(s, id), s.getWorldState())).toBe(true)
+      const { strikeDamage, speed } = object(s, id).state as { strikeDamage?: number; speed: number }
+      expect(isOneHitGuard(object(s, id), s.getWorldState())).toBe(false)
+      expect(strikeDamage).toBeUndefined()
+      expect(speed).toBe((object(s, SURROUND_SENTRY_ID).state as { speed: number }).speed)
     }
   })
 

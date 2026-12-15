@@ -220,33 +220,17 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "holdOffsetY": 26
       },
       {
-        "id": "gatecrate",
-        "role": "object",
-        "name": "crate",
-        "kind": "crate",
-        "x": 560,
-        "y": 420,
-        "displayWidth": 88,
-        "displayHeight": 88,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
-      },
-      {
         "id": "gateboulder",
         "role": "object",
         "name": "boulder",
-        "x": 570,
-        "y": 630,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
+        "x": 524,
+        "y": 315,
+        "displayWidth": 138,
+        "displayHeight": 138,
+        "scaleX": 1.15,
+        "scaleY": 1.15,
+        "colliderWidth": 114,
+        "colliderHeight": 114,
         "colliderShape": "circle",
         "mass": 100
       },
@@ -855,7 +839,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "surroundtop",
         "role": "enemy",
         "name": "guard_a",
-        "strikeDamage": 5,
         "ambush": {
           "wall": "top",
           "order": 0,
@@ -868,7 +851,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 100,
-        "maxHealth": 1.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -876,7 +859,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "surroundleft",
         "role": "enemy",
         "name": "guard_b",
-        "strikeDamage": 5,
         "ambush": {
           "wall": "left",
           "order": 1,
@@ -889,7 +871,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 100,
-        "maxHealth": 1.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       },
@@ -897,7 +879,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "id": "surroundbottom",
         "role": "enemy",
         "name": "guard_c",
-        "strikeDamage": 5,
         "ambush": {
           "wall": "bottom",
           "order": 2,
@@ -910,7 +891,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleX": 1,
         "scaleY": 1,
         "speed": 100,
-        "maxHealth": 1.5,
+        "maxHealth": 2,
         "colliderWidth": 110,
         "colliderHeight": 160
       }

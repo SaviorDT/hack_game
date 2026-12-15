@@ -10,6 +10,9 @@ export const SURROUND_SENTRY_ID = `${SURROUND_ROOM_ID}sentry`
 /** tutorial2's guard: one strike (5) kills the hacker, one `acc` Throw defeats it. */
 const ONE_HIT_GUARD = { speed: 100, maxHealth: 1.5, strikeDamage: 5 } as const
 
+/** The Ambushers are normal Guards that walk as slowly as the sentry. */
+const AMBUSHER_SPEED = ONE_HIT_GUARD.speed
+
 /**
  * The Ambushers, in the order they appear (`AMBUSH_SPAWN_GAP_MS` apart). `x`/`y` only place them in the Level Editor:
  * in play each appears on its wall at the point nearest the player.
@@ -23,7 +26,7 @@ const AMBUSHERS: readonly { wall: Ambush['wall']; name: string; x: number; y: nu
 export const SURROUND_AMBUSHER_IDS = AMBUSHERS.map(({ wall }) => `${SURROUND_ROOM_ID}${wall}`)
 
 /**
- * surround: tutorial2 again, but `acc dagger guard` brings three more One-Hit Guards out of the top, left and bottom
+ * surround: tutorial2 again, but `acc dagger guard` brings three normal Guards out of the top, left and bottom
  * walls around the player. The dagger is spent on the first guard, so the way out is the side left open: the Exit on
  * the right, which needs only that first guard defeated.
  */
@@ -35,7 +38,7 @@ export const SURROUND_DEFINITION: RoomDefinition = {
     guard(SURROUND_SENTRY_ID, 1500, 420, ONE_HIT_GUARD),
     ...AMBUSHERS.map(({ wall, name, x, y }, order) =>
       guard(SURROUND_AMBUSHER_IDS[order], x, y, {
-        ...ONE_HIT_GUARD,
+        speed: AMBUSHER_SPEED,
         name,
         ambush: { wall, order, triggerId: SURROUND_SENTRY_ID },
       })),

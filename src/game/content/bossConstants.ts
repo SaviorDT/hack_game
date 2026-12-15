@@ -20,8 +20,8 @@ export const BOSS_CONFIG = {
    * Each time the Boss starts chasing it waits a uniformly random time in [chaseMinMs, chaseMaxMs], counted only
    * while it could switch (not winding up a strike, not knocked back), then starts the volley or the retreat and dash.
    */
-  chaseMinMs: 1000,
-  chaseMaxMs: 3000,
+  chaseMinMs: 3000,
+  chaseMaxMs: 6000,
   /** How far apart the counts of retreat-and-dash and volley starts may get; at the limit the other one is forced. */
   maxPhaseDiff: 3,
   /** Volley: the Boss stands still this long, then fires `waves` waves `waveIntervalMs` apart. */

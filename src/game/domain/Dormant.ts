@@ -5,7 +5,7 @@ import { getMutableWorldObjectState } from './WorldObjectState.ts'
 /**
  * A dormant World Object is in its Room but not yet in play: it does not act, move, Collide, touch, get attacked or
  * get named by a Command, and it is not drawn. A Boss is dormant from the moment the player walks into its Room until
- * its Boss Intro reveals it. The flag lives in the object's state; a missing flag means not dormant.
+ * its Boss Intro reveals it; an Ambusher (`Ambush.ts`) until a Weapon is thrown at its trigger. The flag lives in the object's state; a missing flag means not dormant.
  */
 export function isDormant(worldObject: WorldObject): boolean {
   const state = worldObject.state as { dormant?: unknown } | null | undefined

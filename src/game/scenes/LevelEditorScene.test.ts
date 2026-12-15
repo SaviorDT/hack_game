@@ -170,6 +170,20 @@ describe('LevelEditorScene & Room Registry', () => {
       expect(getRoomObjectConfigs(ARENA_IDS.room).find((o) => o.kind === 'boss')?.x).not.toBe(900)
     })
 
+    it('keeps surround\'s ambush settings when the editor writes its objects back', () => {
+      const before = getRoomObjectConfigs('surround')
+      const scene = Object.assign(Object.create(LevelEditorScene.prototype), {
+        currentRoomId: 'surround',
+        editorObjects: before.map((object) => ({ ...object, ambush: undefined })),
+        savedWeaponPositions: new Map(),
+      }) as LevelEditorScene
+      scene.syncCurrentRoomObjects()
+      const ambushes = (objects: typeof before) => objects.map(({ id, ambush }) => ({ id, ambush }))
+      expect(ambushes(before).filter(({ ambush }) => ambush)).toHaveLength(3)
+      expect(ambushes(getRoomObjectConfigs('surround'))).toEqual(ambushes(before))
+      resetAllRooms()
+    })
+
     it('serves wheel from its definition: a dagger and a Target Dummy, and an Exit on the right wall', () => {
       const objects = getRoomObjectConfigs(TUTORIAL_ROOM_IDS.flyAround)
       expect(objects.map((o) => o.kind ?? o.role).sort()).toEqual(['dummy', 'weapon'])

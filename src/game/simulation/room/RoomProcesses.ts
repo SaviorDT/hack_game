@@ -23,6 +23,7 @@ import { ArcherProcess, ArrowFlightProcess } from './RangedProcesses.ts'
 import { BladeProcess, BossProcess } from './BossProcesses.ts'
 import { currentRoomOf, isExitOpen, isPlayerAtExit, travelThroughExit } from '../../domain/RoomTravel.ts'
 import { CombatService } from '../../domain/CombatService.ts'
+import { isDormant } from '../../domain/Dormant.ts'
 import { PICKUP_REACH, PickUpService } from '../../domain/PickUpService.ts'
 import { reachOf } from '../../domain/WeaponDefinition.ts'
 import { getMutableWorldObjectState, type MutableWorldObjectState } from '../../domain/WorldObjectState.ts'
@@ -30,6 +31,7 @@ import { accelerateToward, brake, GUARD_ACCELERATION } from '../Drive.ts'
 import type { ProcessTickContext, WorldObjectProcess } from '../TickSimulationEngine.ts'
 import { closeIntoReach, resetMeleePreAttack, stepMeleePreAttack } from './MeleePreAttack.ts'
 import { RatProcess } from './RatProcess.ts'
+import { AmbushProcess } from './AmbushProcess.ts'
 
 interface PlayerState extends CharacterState {
   speed: number | { [key: string]: number | string }
@@ -301,7 +303,7 @@ export class GuardResponseProcess implements WorldObjectProcess {
 
     const guard = stateOf<GuardState>(context)
     const player = objectState<PlayerState>(context, WORLD_OBJECT_IDS.player)
-    if (!guard.alive || !player || !player.alive) {
+    if (!guard.alive || isDormant(context.worldObject) || !player || !player.alive) {
       resetMeleePreAttack(guard)
       return
     }
@@ -385,4 +387,5 @@ export const ROOM_PROCESSES: readonly WorldObjectProcess[] = [
   new BossProcess(),
   new RatProcess(),
   new BladeProcess(),
+  new AmbushProcess(),
 ]

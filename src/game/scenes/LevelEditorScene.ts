@@ -2740,6 +2740,8 @@ export class LevelEditorScene extends Phaser.Scene {
   }
 
   public syncCurrentRoomObjects(): RoomObjectConfig[] {
+    // The editor does not edit `ambush`, so it is carried over from the config the object came from.
+    const ambushById = new Map(getRoomObjectConfigs(this.currentRoomId).map(({ id, ambush }) => [id, ambush]))
     const objects: RoomObjectConfig[] = this.editorObjects.map((obj) => {
       let speed: number | PlayerSpeedConfig | undefined = undefined
       if (obj.role === 'player') {
@@ -2790,6 +2792,7 @@ export class LevelEditorScene extends Phaser.Scene {
         ...(obj.passive !== undefined ? { passive: obj.passive } : {}),
         ...(obj.mvLimit !== undefined ? { mvLimit: obj.mvLimit } : {}),
         ...(obj.strikeDamage !== undefined ? { strikeDamage: obj.strikeDamage } : {}),
+        ...(ambushById.get(obj.id) ? { ambush: ambushById.get(obj.id) } : {}),
         x: Math.round(posX),
         y: Math.round(posY),
         displayWidth: Math.round(obj.displayWidth),

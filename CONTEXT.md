@@ -57,7 +57,7 @@ A projectile a Boss launches. It is named like `dagger3` or `shiv7`, so the play
 _Avoid_: Dagger (that is the Weapon the player picks up), Knife, Arrow (an Archer's projectile)
 
 **Tutorial Room**:
-One of the Rooms before the arena that teaches one mechanic (tutorial1 to tutorial5, fetch, pierce, wheel, swarm, nest and reflect). Most have a Locked Exit until the player has used it.
+One of the Rooms before the arena that teaches one mechanic (tutorial1 to tutorial5, surround, fetch, pierce, wheel, swarm, nest and reflect). Most have a Locked Exit until the player has used it.
 _Avoid_: Level, demo (when referring to these rooms in the game)
 
 **World Object**:
@@ -87,6 +87,10 @@ _Avoid_: Cutscene
 **Dormant**:
 Said of a World Object that is in its Room but not yet in play: it is not shown, does not act or Collide, cannot be attacked and cannot be named in a Command. A Boss is Dormant from the moment the player walks into its Room until its Boss Intro reveals it.
 _Avoid_: Inactive, disabled, hidden (that names an object kept out of Commands for good)
+
+**Ambusher**:
+A Guard that is Dormant until the player throws a Weapon at a certain Guard, then appears at a wall of the Room near the Player Character.
+_Avoid_: Spawned guard, reinforcement
 
 **Hostile**:
 A Character that opposes the Player Character, such as a Guard, an Archer, a Rat or a Boss. A Hostile never attacks another Hostile in melee; its Arrows still hurt any Character they hit, except other Archers, which an Archer's Arrow passes through until the player throws it.

@@ -344,7 +344,7 @@ export class PhaserRoomView {
       const label = this.labelById.get(worldObject.id)
 
       const objectState = displayState(worldObject)
-      // A dormant object (a Boss before its intro) is not drawn.
+      // A dormant object (a Boss before its intro, an Ambusher before its turn) is not drawn.
       const inCurrentRoom = worldObject.roomId === state.currentRoomId && !isDormant(worldObject)
       const alive = objectState.alive !== false
       const equipped =

@@ -7,6 +7,7 @@ import { ARENA_DEFINITION } from './arena.ts'
 import { WHEEL_DEFINITION } from './wheel.ts'
 import { FETCH_DEFINITION, FETCH_PIERCE_IDS, PIERCE_DEFINITION } from './fetchAndPierce.ts'
 import { GAP_ROOMS } from './gapRooms.ts'
+import { SURROUND_DEFINITION } from './surround.ts'
 import { NEST_DEFINITION, REFLECT_DEFINITION, SWARM_DEFINITION } from './wildcardRooms.ts'
 import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { createInitialWorldState } from './roomWorldState.ts'
@@ -78,7 +79,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
       dagger('tutorial2dagger', 420, 600),
       // A One-Hit Guard: one strike (5) kills the hacker. A held stab (1) leaves it standing (1.5 Health), one `acc`
       // Throw (`WEAPON_IMPACT_DAMAGE`, 2.5) does not.
-      guard('sentry', 1500, 420, { maxHealth: 1.5, strikeDamage: 5 }),
+      guard('sentry', 1500, 420, { speed: 150, maxHealth: 1.5, strikeDamage: 5 }),
     ],
     exit: {
       targetRoomId: FETCH_PIERCE_IDS.fetch,
@@ -86,6 +87,7 @@ export const TUTORIAL_ROOMS: RoomDefinition[] = [
       requires: { kind: 'defeat', objectIds: ['sentry'] },
     },
   },
+  SURROUND_DEFINITION,
   {
     id: TUTORIAL_ROOM_IDS.slowTime,
     hint: '<Hold 8,9,0> record command',

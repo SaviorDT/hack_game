@@ -2,6 +2,7 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
   "gap",
+  "surround",
   "swarm",
   "nest",
   "reflect",
@@ -126,7 +127,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "displayHeight": 176,
         "scaleX": 1,
         "scaleY": 1,
-        "speed": 210,
+        "speed": 150,
         "maxHealth": 1.5,
         "colliderWidth": 110,
         "colliderHeight": 160
@@ -266,8 +267,119 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
+      "targetRoomId": "surround",
+      "label": "next",
+      "endsGame": false
+    }
+  },
+  "surround": {
+    "id": "surround",
+    "goal": "Defeat the guard, then get out.",
+    "objects": [
+      {
+        "id": "surrounddagger",
+        "role": "weapon",
+        "name": "dagger",
+        "x": 120,
+        "y": 618,
+        "displayWidth": 49,
+        "displayHeight": 49,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "attackDistance": 30,
+        "attackDurationMs": 200,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "surroundsentry",
+        "role": "enemy",
+        "name": "guard",
+        "strikeDamage": 5,
+        "x": 1509,
+        "y": 592,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 100,
+        "maxHealth": 1.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "surroundtop",
+        "role": "enemy",
+        "name": "guard_a",
+        "strikeDamage": 5,
+        "ambush": {
+          "wall": "top",
+          "order": 0,
+          "triggerId": "surroundsentry"
+        },
+        "x": 250,
+        "y": 160,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 100,
+        "maxHealth": 1.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "surroundleft",
+        "role": "enemy",
+        "name": "guard_b",
+        "strikeDamage": 5,
+        "ambush": {
+          "wall": "left",
+          "order": 1,
+          "triggerId": "surroundsentry"
+        },
+        "x": 151,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 100,
+        "maxHealth": 1.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      },
+      {
+        "id": "surroundbottom",
+        "role": "enemy",
+        "name": "guard_c",
+        "strikeDamage": 5,
+        "ambush": {
+          "wall": "bottom",
+          "order": 2,
+          "triggerId": "surroundsentry"
+        },
+        "x": 191,
+        "y": 622,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 100,
+        "maxHealth": 1.5,
+        "colliderWidth": 110,
+        "colliderHeight": 160
+      }
+    ],
+    "exit": {
       "targetRoomId": "swarm",
       "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "surroundsentry"
+        ]
+      },
       "endsGame": false
     }
   },

@@ -25,6 +25,7 @@ export const PROCESS_IDS = {
   boss: 'boss-attacks',
   blade: 'blade-flight',
   rat: 'rat-wander',
+  ambush: 'ambush-spawn',
 } as const
 
 /** How far left of the room's middle a plain guard's vision reaches (1/6 of the 1920px screen width). Tune this. */

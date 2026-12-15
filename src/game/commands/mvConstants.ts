@@ -4,7 +4,7 @@
  */
 
 /** How fast (px/s²) an `acc` Throw speeds an object up towards its target, whatever its mass. */
-export const DEFAULT_MV_ACCELERATION = 40000
+export const DEFAULT_MV_ACCELERATION = 10000
 
 /** The top speed (px/s) of every World Object in an `acc` Throw, whatever its mass or physics values. */
 export const DEFAULT_MV_SPEED = 1250

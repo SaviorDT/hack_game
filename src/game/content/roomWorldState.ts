@@ -407,7 +407,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
       ...(obj.kind ? { kind: obj.kind } : {}),
       colliderTags: defaultColliderTags('enemy'),
     },
-    [alwaysActiveRule(enemyProcessId(obj))],
+    [...(obj.ambush ? [alwaysActiveRule(PROCESS_IDS.ambush)] : []), alwaysActiveRule(enemyProcessId(obj))],
     {
       ...placedBodyState(obj, width, height, scaleX, scaleY),
       speed: typeof obj.speed === 'number' ? obj.speed : 210,
@@ -424,6 +424,7 @@ function createRoomObject(obj: RoomObjectConfig, roomId: string): WorldObject {
       attacking: false,
       facing: 'right',
       ...(obj.passive ? { passive: true } : {}),
+      ...(obj.ambush ? { ambush: { ...obj.ambush }, dormant: true } : {}),
       ...(obj.kind === 'archer' ? { arrowIds: arrowIdsFor(obj.id) } : {}),
       ...(obj.kind === 'boss' ? { ...bossStartState(obj.id) } : {}),
     },

@@ -56,6 +56,8 @@ export interface RoomObjectConfig extends PhysicsAttrConfig {
   chaseStartX?: number
   /** A special object: a pushable `crate`, a pressure `plate`, an `archer` or `rat` enemy, a Target `dummy`, or a `boss`. */
   kind?: 'crate' | 'plate' | 'archer' | 'dummy' | 'boss' | 'spear' | 'rat'
+  /** An Ambusher: dormant until a Weapon is thrown at `triggerId`, then appears at `wall` near the player on its turn (`order`, from 0). */
+  ambush?: { wall: 'top' | 'left' | 'bottom' | 'right'; order: number; triggerId: string }
   /** The prefab template ID this object was instantiated from. */
   prefabId?: string
 }

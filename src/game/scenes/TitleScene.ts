@@ -275,7 +275,8 @@ export class TitleScene extends Phaser.Scene {
               // A game from the beginning (START or NEW GAME) is the only way back to the main theme.
               gameMusic.setTheme('main')
               clearDeathHelp()
-              this.scene.start('game')
+              // Without data Phaser reuses the last start's, so an earlier RESUME or RESET would load the save again.
+              this.scene.start('game', { resumeFromSave: false })
             }
           },
         )

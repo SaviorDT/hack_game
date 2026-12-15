@@ -185,7 +185,7 @@ describe('TitleScene', () => {
     handleKeyDown({ key: 'ArrowLeft', preventDefault: vi.fn() } as unknown as KeyboardEvent)
     expect(scene.getConfirmChoice()).toBe('YES')
     handleKeyDown({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent)
-    expect(scene.scene.start).toHaveBeenCalledWith('game')
+    expect(scene.scene.start).toHaveBeenCalledWith('game', { resumeFromSave: false })
   })
 
   it('cancels restart by default and cycles confirmation choices', () => {
@@ -270,7 +270,7 @@ describe('TitleScene', () => {
 
     expect(enterEvent.preventDefault).toHaveBeenCalled()
     expect(consoleSpy).toHaveBeenCalledWith('[TitleScene] selected: START')
-    expect(scene.scene.start).toHaveBeenCalledWith('game')
+    expect(scene.scene.start).toHaveBeenCalledWith('game', { resumeFromSave: false })
 
       // Confirm HELP
       ; (scene.scene.start as unknown as ReturnType<typeof vi.fn>).mockClear()
@@ -553,7 +553,7 @@ describe('TitleScene', () => {
       './main',
       expect.any(Function),
     )
-    expect(startSpy).toHaveBeenCalledWith('game')
+    expect(startSpy).toHaveBeenCalledWith('game', { resumeFromSave: false })
   })
 
   it('positions all navText (mainMenu, setting menu, help menu) above bottom guest_terminal:~$ prompt', () => {

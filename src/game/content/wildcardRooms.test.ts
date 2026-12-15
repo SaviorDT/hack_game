@@ -4,7 +4,6 @@ import { createGameWorldState } from './tutorialRooms.ts'
 import { ROOM_OBJECTS } from './room.ts'
 import {
   NEST_DAGGER_POSITION,
-  NEST_HINT,
   NEST_PLATE_ID,
   NEST_RATS,
   REFLECT_ARCHERS,
@@ -124,11 +123,11 @@ describe('nest', () => {
 
   const ratsAlive = (session: GameSession) => NEST_RATS.filter(({ id }) => body(session, id).alive).length
 
-  it('hints at the combo and holds six rats, a plate named a and one dagger', () => {
+  it('has no hint and holds six rats, a plate named a and one dagger', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.nest)
     const state = session.getWorldState()
     const room = state.rooms.find((candidate) => candidate.id === WILDCARD_ROOM_IDS.nest)!
-    expect(room.hint).toBe(NEST_HINT)
+    expect(room.hint).toBeUndefined()
     const rats = state.worldObjects.filter((o) => o.roomId === room.id && o.metadata.kind === 'rat')
     expect(rats.map((o) => o.metadata.name)).toEqual(NEST_RATS.map(({ name }) => name))
     expect(state.worldObjects.find((o) => o.id === NEST_PLATE_ID)!.metadata).toMatchObject({ name: 'a', kind: 'plate' })

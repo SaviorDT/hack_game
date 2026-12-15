@@ -56,7 +56,6 @@ export const NEST_DAGGER_POSITION = { x: 420, y: 420 } as const
  */
 export const NEST_PLATE_ID = 'nestplatea'
 export const NEST_PLATE_POSITION = { x: 1720, y: 520 } as const
-export const NEST_HINT = 'Round them up, then strike once: acc rat* a, then acc dagger a'
 
 /**
  * nest: teaches combining the Wildcard with a piercing Throw. Six rats scurry about at random, too quick to chase
@@ -65,7 +64,6 @@ export const NEST_HINT = 'Round them up, then strike once: acc rat* a, then acc 
  */
 export const NEST_DEFINITION: RoomDefinition = {
   id: WILDCARD_ROOM_IDS.nest,
-  hint: NEST_HINT,
   goal: 'Defeat all six rats.',
   objects: [
     dagger(NEST_DAGGER_ID, NEST_DAGGER_POSITION.x, NEST_DAGGER_POSITION.y),

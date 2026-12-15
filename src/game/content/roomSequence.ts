@@ -383,7 +383,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "nest": {
     "id": "nest",
-    "hint": "Round them up, then strike once: acc rat* a, then acc dagger a",
     "goal": "Defeat all six rats.",
     "objects": [
       {
@@ -429,8 +428,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       },
@@ -448,8 +447,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       },
@@ -467,8 +466,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       },
@@ -486,8 +485,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       },
@@ -505,8 +504,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       },
@@ -524,8 +523,8 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "scaleY": 1,
         "speed": 260,
         "maxHealth": 1,
-        "colliderWidth": 32,
-        "colliderHeight": 22,
+        "colliderWidth": 23,
+        "colliderHeight": 16,
         "drag": 3,
         "restitution": 0
       }

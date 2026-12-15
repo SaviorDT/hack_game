@@ -13,7 +13,7 @@ export const AMBUSH_BEHIND_GAP = 10
 export const PIERCE_DUMMY_DELAY_MS = 300
 
 /** pierce: game time between that dummy appearing and the three guards appearing (ms). Tune this. */
-export const PIERCE_GUARD_DELAY_MS = 3000
+export const PIERCE_GUARD_DELAY_MS = 1500
 
 /**
  * Rooms that set their own time for each turn (`order`) instead of `order × AMBUSH_SPAWN_GAP_MS`, by room id: the ms

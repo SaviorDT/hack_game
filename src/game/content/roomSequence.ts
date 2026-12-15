@@ -2,8 +2,8 @@ export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
   "fetch",
-  "yard",
   "gate",
+  "yard",
   "lame_pierce",
   "gap",
   "pierce",
@@ -189,103 +189,12 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "yard",
+      "targetRoomId": "gate",
       "label": "next",
       "requires": {
         "kind": "pressed",
         "plateIds": [
           "fetchplate"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "yard": {
-    "id": "yard",
-    "goal": "Deal with the archer.",
-    "objects": [
-      {
-        "id": "yardspear",
-        "role": "weapon",
-        "name": "spear",
-        "kind": "spear",
-        "x": 430,
-        "y": 600,
-        "displayWidth": 98,
-        "displayHeight": 49,
-        "scaleX": 1.36,
-        "scaleY": 0.68,
-        "attackDistance": 50,
-        "attackDurationMs": 260,
-        "holdOffsetX": 20,
-        "holdOffsetY": 26
-      },
-      {
-        "id": "yardboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 830,
-        "y": 420,
-        "displayWidth": 108,
-        "displayHeight": 108,
-        "scaleX": 0.9,
-        "scaleY": 0.9,
-        "colliderWidth": 88,
-        "colliderHeight": 88,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "yardarcher",
-        "role": "enemy",
-        "name": "archer",
-        "kind": "archer",
-        "x": 1620,
-        "y": 420,
-        "displayWidth": 176,
-        "displayHeight": 176,
-        "scaleX": 1,
-        "scaleY": 1,
-        "speed": 0,
-        "maxHealth": 3,
-        "colliderWidth": 110,
-        "colliderHeight": 160,
-        "mass": 1000
-      }
-    ],
-    "walls": [
-      {
-        "x": 660,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 660,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 260,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1340,
-        "y": 560,
-        "width": 80,
-        "height": 80
-      }
-    ],
-    "exit": {
-      "targetRoomId": "gate",
-      "label": "next",
-      "requires": {
-        "kind": "defeat",
-        "objectIds": [
-          "yardarcher"
         ]
       },
       "endsGame": false
@@ -424,7 +333,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "lame_pierce",
+      "targetRoomId": "yard",
       "label": "next",
       "requires": [
         {
@@ -441,6 +350,97 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           ]
         }
       ],
+      "endsGame": false
+    }
+  },
+  "yard": {
+    "id": "yard",
+    "goal": "Deal with the archer.",
+    "objects": [
+      {
+        "id": "yardspear",
+        "role": "weapon",
+        "name": "spear",
+        "kind": "spear",
+        "x": 430,
+        "y": 600,
+        "displayWidth": 98,
+        "displayHeight": 49,
+        "scaleX": 1.36,
+        "scaleY": 0.68,
+        "attackDistance": 50,
+        "attackDurationMs": 260,
+        "holdOffsetX": 20,
+        "holdOffsetY": 26
+      },
+      {
+        "id": "yardboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 830,
+        "y": 420,
+        "displayWidth": 78,
+        "displayHeight": 78,
+        "scaleX": 0.65,
+        "scaleY": 0.65,
+        "colliderWidth": 71,
+        "colliderHeight": 71,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "yardarcher",
+        "role": "enemy",
+        "name": "archer",
+        "kind": "archer",
+        "x": 1620,
+        "y": 420,
+        "displayWidth": 176,
+        "displayHeight": 176,
+        "scaleX": 1,
+        "scaleY": 1,
+        "speed": 0,
+        "maxHealth": 3,
+        "colliderWidth": 110,
+        "colliderHeight": 160,
+        "mass": 1000
+      }
+    ],
+    "walls": [
+      {
+        "x": 660,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 660,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 260,
+        "width": 80,
+        "height": 80
+      },
+      {
+        "x": 1340,
+        "y": 560,
+        "width": 80,
+        "height": 80
+      }
+    ],
+    "exit": {
+      "targetRoomId": "lame_pierce",
+      "label": "next",
+      "requires": {
+        "kind": "defeat",
+        "objectIds": [
+          "yardarcher"
+        ]
+      },
       "endsGame": false
     }
   },

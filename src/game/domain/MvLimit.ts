@@ -44,28 +44,40 @@ export function destroyWorldObject(state: WorldState, worldObject: WorldObject):
   body.vy = 0
 }
 
+/** Whether a Throw of the object ends for good once its target is killed: a Weapon, a Boss's Blade or an Arrow. */
+export function breaksWhenTargetKilled(worldObject: WorldObject): boolean {
+  const { role, kind } = worldObject.metadata
+  return role === 'weapon' || kind === 'blade' || kind === 'arrow'
+}
+
 /**
  * Whether a thrown (`acc`'ed) Weapon should be destroyed on colliding with `other`:
- * destroys on any active non-floor object except `player` and enemies, or on the `acc` target itself.
+ * destroys on the `acc` target itself, whatever its collider, or on any other active non-floor object except
+ * `player` and enemies. A Blade is destroyed on its `acc` target only (a Boss's own launch has none); an Arrow
+ * checks its tip itself (`ArrowFlightProcess`), so that it hurts what it hits first.
  */
 export function shouldDestroyThrownWeaponOnObject(
   weapon: WorldObject,
   other: WorldObject,
   targetObjectId: string | null | undefined,
 ): boolean {
-  if (weapon.metadata.role !== 'weapon' || other.id === weapon.id) {
+  const isWeapon = weapon.metadata.role === 'weapon'
+  if ((!isWeapon && weapon.metadata.kind !== 'blade') || other.id === weapon.id) {
     return false
   }
   const otherState = other.state as { alive?: unknown; equippedBy?: unknown; thrown?: unknown }
   if (otherState.alive === false || (otherState.equippedBy && !otherState.thrown)) {
     return false
   }
+  if (targetObjectId && other.id === targetObjectId) {
+    return true
+  }
+  if (!isWeapon) {
+    return false
+  }
   const otherTags = colliderTagsOf(other)
   if (otherTags.some((tag) => tag.class === 'floor')) {
     return false
-  }
-  if (targetObjectId && other.id === targetObjectId) {
-    return true
   }
   if (!isSolidTagged(otherTags)) {
     return false

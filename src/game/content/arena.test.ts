@@ -252,6 +252,32 @@ describe('boss volley', () => {
     expect(() => runFor(session, 3000)).not.toThrow()
   })
 
+  it.each(['touched', 'killed by something else'])('is Destroyed once the target it was sent back at is %s', (how) => {
+    const session = arenaSession()
+    startNext(session, START_VOLLEY)
+    for (let t = 0; t < 5000 && liveBlades(session).length === 0; t += SIMULATION_TICK_MS) session.update(SIMULATION_TICK_MS)
+    const blade = liveBlades(session)[0]
+    const boss = body(session, ARENA_IDS.boss)
+    const state = blade.state as unknown as Body
+    // Clear of the Boss, which a Blade just launched still overlaps.
+    state.x = boss.x - 400
+    state.y = boss.y
+    expect(session.submitCommand(`acc ${blade.metadata.name} warden`).status).toBe('success')
+    session.update(SIMULATION_TICK_MS)
+    expect(state.alive).toBe(true)
+    if (how === 'touched') {
+      const health = boss.health
+      state.x = boss.x
+      state.y = boss.y - 20
+      session.update(SIMULATION_TICK_MS)
+      expect(boss.health).toBe(health - BOSS_CONFIG.bladeImpactDamage)
+    } else {
+      boss.alive = false
+      session.update(SIMULATION_TICK_MS)
+    }
+    expect(state).toMatchObject({ alive: false, destroyed: true })
+  })
+
   it('can be sent back with acc: it hurts the Boss but not the player, and a Wildcard reaches same-named Blades', () => {
     const session = arenaSession()
     startNext(session, START_VOLLEY)

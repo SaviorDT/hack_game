@@ -39,6 +39,43 @@ describe('Weapon destruction and Mv Limit in play', () => {
     expect(body(session, WORLD_OBJECT_IDS.dagger)).toMatchObject({ destroyed: true, alive: false })
   })
 
+  it('destroys a dagger on the tick it kills its target', () => {
+    const session = newSession()
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    const guard = body(session, WORLD_OBJECT_IDS.guard) as Body & { health: number }
+    guard.health = 0.1
+    dagger.x = guard.x - 200
+    dagger.y = guard.y
+    expect(session.submitCommand('acc dagger guard_a').status).toBe('success')
+
+    for (let tick = 0; tick < 200 && guard.alive !== false; tick++) runFor(session, SIMULATION_TICK_MS)
+
+    expect(guard.alive).toBe(false)
+    expect(dagger.destroyed).toBe(true)
+  })
+
+  it('destroys a dagger when it first overlaps a targeted pressure plate, short of its centre', () => {
+    const state = createInitialWorldState()
+    const room = state.rooms.find((candidate) => candidate.id === state.currentRoomId)!
+    const plate = new BasicWorldObject(
+      'plate', room.id,
+      { name: 'plate', role: 'object', kind: 'plate', colliderTags: [{ class: 'floor' }] }, [],
+      { x: 650, y: 600, width: 80, height: 80, alive: true, discovered: true },
+    )
+    state.worldObjects.push(plate)
+    state.rooms[state.rooms.indexOf(room)] = { ...room, objectIds: [...room.objectIds, 'plate'] }
+    const session = createRoomSession({ movementBindings: bindings, storage: memoryStorage, worldState: state })
+    const dagger = body(session, WORLD_OBJECT_IDS.dagger)
+    dagger.x = 400
+    dagger.y = 600
+    expect(session.submitCommand('acc dagger plate').status).toBe('success')
+
+    runFor(session, 2000)
+
+    expect(dagger.destroyed).toBe(true)
+    expect(dagger.x).toBeLessThan(650)
+  })
+
   it('destroys a dagger as soon as its Throw collides with an obstacle, short of the target', () => {
     const session = newSession()
     const dagger = body(session, WORLD_OBJECT_IDS.dagger)

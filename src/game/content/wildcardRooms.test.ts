@@ -184,6 +184,34 @@ describe('arrows and acc', () => {
     expect(body(session, 'player').health).toBe(playerHealth)
   })
 
+  it('ends a thrown arrow as soon as its target is killed by something else', () => {
+    const session = gameIn(WILDCARD_ROOM_IDS.reflect)
+    walkTo(session, 500, 390)
+    const [arrow] = untilAnArrowFlies(session)
+    expect(session.submitCommand(`acc ${arrow.metadata.name} archer1`).status).toBe('success')
+    session.update(SIMULATION_TICK_MS)
+    expect(body(session, arrow.id).alive).toBe(true)
+    body(session, 'reflectarcher1').alive = false
+    session.update(SIMULATION_TICK_MS)
+    expect(body(session, arrow.id)).toMatchObject({ alive: false, destroyed: true })
+  })
+
+  it('ends an arrow thrown at the player when it touches them, without hurting them', () => {
+    const session = gameIn(WILDCARD_ROOM_IDS.reflect)
+    for (const { id } of REFLECT_ARCHERS.slice(1)) body(session, id).passive = true
+    walkTo(session, 500, 390)
+    const [arrow] = untilAnArrowFlies(session)
+    const player = body(session, 'player')
+    const health = player.health
+    expect(session.submitCommand(`acc ${arrow.metadata.name} hacker`).status).toBe('success')
+    body(session, 'reflectarcher1').passive = true
+    for (let t = 0; t < 3000 && body(session, arrow.id).alive; t += SIMULATION_TICK_MS) session.update(SIMULATION_TICK_MS)
+    expect(body(session, arrow.id)).toMatchObject({ alive: false, destroyed: true })
+    // Short of the player's centre: it ended on touch, not on arrival.
+    expect(Math.abs(body(session, arrow.id).x - player.x)).toBeGreaterThan(10)
+    expect(player.health).toBe(health)
+  })
+
   it('stops a thrown arrow at the first Character in its way', () => {
     const session = gameIn(WILDCARD_ROOM_IDS.reflect)
     walkTo(session, 500, 390)

@@ -222,7 +222,8 @@ export class ArrowFlightProcess implements WorldObjectProcess {
     if (vx !== 0 || vy !== 0) {
       arrow.angle = (Math.atan2(vy, vx) * 180) / Math.PI
     }
-    if (this.strikes(context, arrow, vx, vy)) {
+    // `strikes` first, so that a target it can hurt is hurt; what is left is a plate or the player it spares.
+    if (this.strikes(context, arrow, vx, vy) || this.touchesTarget(context, arrow, vx, vy)) {
       this.land(context)
     }
   }
@@ -231,15 +232,31 @@ export class ArrowFlightProcess implements WorldObjectProcess {
     destroyWorldObject(context.state, context.worldObject)
   }
 
-  /** True when the tip (a small square at the front, whatever the direction) is out of the room, in a wall, or hits. */
-  private strikes(context: ProcessTickContext, arrow: ArrowState, vx: number, vy: number): boolean {
+  /** The tip: a small square at the front, whatever the direction. */
+  private tipOf(arrow: ArrowState, vx: number, vy: number): Box {
     const speed = Math.hypot(vx, vy) || 1
-    const tip: Box = {
+    return {
       x: arrow.x + (vx / speed) * (arrow.width / 2),
       y: arrow.y + (vy / speed) * (arrow.width / 2),
       width: arrow.height,
       height: arrow.height,
     }
+  }
+
+  /** True when the tip is over the object the player threw the arrow at, whatever that object's collider. */
+  private touchesTarget(context: ProcessTickContext, arrow: ArrowState, vx: number, vy: number): boolean {
+    const { targetObjectId } = arrow.thrown as { targetObjectId?: string | null }
+    const target = inRoom(context).find((other) => other.id === targetObjectId)
+    if (!target) {
+      return false
+    }
+    const targetState = stateOf<TargetState>(target)
+    return targetState.alive !== false && collision.overlaps(this.tipOf(arrow, vx, vy), boxFromState(targetState))
+  }
+
+  /** True when the tip is out of the room, in a wall, or hits. */
+  private strikes(context: ProcessTickContext, arrow: ArrowState, vx: number, vy: number): boolean {
+    const tip = this.tipOf(arrow, vx, vy)
     const room = context.state.rooms.find((candidate) => candidate.id === context.state.currentRoomId)
     const bounds = room?.bounds
     const outside =

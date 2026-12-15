@@ -376,6 +376,31 @@ describe('MvDrive and the room', () => {
     expect(dagger.x).toBeGreaterThan(ROOM_LAYOUT.right)
   })
 
+  it('destroys a Weapon in flight as soon as its target is killed', () => {
+    const { body, tick } = setup()
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    const guard = body(WORLD_OBJECT_IDS.guard)
+    throwTo(dagger, guard.x, guard.y, WORLD_OBJECT_IDS.guard)
+    tick()
+    expect(dagger.destroyed).toBeUndefined()
+    guard.alive = false
+    tick()
+    expect(dagger).toMatchObject({ destroyed: true, alive: false, thrown: null })
+  })
+
+  it('keeps a Weapon flying when its target was already defeated or someone else is killed', () => {
+    const { body, tick } = setup()
+    const dagger = body(WORLD_OBJECT_IDS.dagger)
+    const guard = body(WORLD_OBJECT_IDS.guard)
+    guard.alive = false
+    throwTo(dagger, guard.x, guard.y, WORLD_OBJECT_IDS.guard)
+    tick()
+    body('guard_b').alive = false
+    tick()
+    expect(dagger.destroyed).toBeUndefined()
+    expect(dagger.thrown).not.toBeNull()
+  })
+
   it('destroys a Weapon with no throws left once its Throw ends outside the room', () => {
     const { body, tick, state } = setup()
     const dagger = body(WORLD_OBJECT_IDS.dagger)

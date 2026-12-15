@@ -139,7 +139,7 @@ How many more times a World Object can be the source of a Throw. Each `acc` that
 _Avoid_: Durability, ammo
 
 **Destroyed**:
-Removed from its Room for good because its Mv Limit ran out. Unlike a defeated Character, a Destroyed object can no longer be named, so it is neither a source nor a target of `acc`.
+Removed from its Room for good, because its Mv Limit ran out or because it is a Weapon, Blade or Arrow the player threw that touched its target or whose target was killed. Unlike a defeated Character, a Destroyed object can no longer be named, so it is neither a source nor a target of `acc`.
 _Avoid_: Defeated (that is a Character losing all Health), deleted
 
 **Mouse Target**:

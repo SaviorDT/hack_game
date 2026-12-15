@@ -1,5 +1,5 @@
 import { GAME_MV_CONFIG, type MvConfig } from '../commands/mvConstants.ts'
-import { destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject, shouldDestroyWeaponOnArrival } from '../domain/MvLimit.ts'
+import { breaksWhenTargetKilled, destroyWorldObject, isSpent, shouldDestroyThrownWeaponOnObject, shouldDestroyWeaponOnArrival } from '../domain/MvLimit.ts'
 import type { WorldObject } from '../domain/WorldObject.ts'
 import { getMutableWorldObjectState } from '../domain/WorldObjectState.ts'
 import type { WorldState } from '../domain/WorldState.ts'
@@ -16,6 +16,8 @@ export interface ThrownState {
   speed?: number
   /** Set for the tick in which the object reached the target; `settle` then ends the Throw. */
   arrived?: boolean
+  /** Set once the target object was seen alive during this Throw, so its death in mid-flight can be told apart. */
+  targetSeenAlive?: boolean
 }
 
 interface DriveState {
@@ -118,11 +120,12 @@ export class MvDrive {
 
   /**
    * After the contacts of the tick: stops the objects that arrived and ends their Throw, then destroys every
-   * object whose Mv Limit is used up and that is no longer in flight (its Throw ended by arriving, a Collision
+   * Weapon, Blade or Arrow whose target was killed during its Throw (by itself or anything else) and every object whose Mv Limit is used up and that is no longer in flight (its Throw ended by arriving, a Collision
    * or a wall).
    */
   settle(state: WorldState): void {
     this.stopArrived(state)
+    this.breakThrowsWithKilledTarget(state)
     for (const worldObject of state.worldObjects) {
       if (worldObject.roomId !== state.currentRoomId) {
         continue
@@ -145,6 +148,18 @@ export class MvDrive {
       this.discover(state, thrown)
       const target = state.worldObjects.find((candidate) => candidate.id === thrown.targetObjectId)
       if (shouldDestroyWeaponOnArrival(worldObject, target)) {
+        body.pendingDestroy = true
+      }
+    }
+  }
+
+  private breakThrowsWithKilledTarget(state: WorldState): void {
+    for (const { worldObject, body, thrown } of this.thrownObjects(state)) {
+      if (!breaksWhenTargetKilled(worldObject) || !thrown.targetSeenAlive) {
+        continue
+      }
+      const target = state.worldObjects.find((candidate) => candidate.id === thrown.targetObjectId)
+      if (target && driveStateOf(target)?.alive === false) {
         body.pendingDestroy = true
       }
     }
@@ -204,6 +219,9 @@ export class MvDrive {
     if (targetState) {
       thrown.targetX = targetState.x
       thrown.targetY = targetState.y
+      if (targetState.alive !== false) {
+        thrown.targetSeenAlive = true
+      }
     }
   }
 }

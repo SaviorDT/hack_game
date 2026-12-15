@@ -793,7 +793,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
   },
   "yard": {
     "id": "yard",
-    "hint": "Stuck? Press R to reset the room, or press SPACE to open the menu.",
     "goal": "Deal with the archer.",
     "objects": [
       {
@@ -813,20 +812,19 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
         "holdOffsetY": 26
       },
       {
-        "id": "yardcrate",
+        "id": "yardboulder",
         "role": "object",
-        "name": "crate",
-        "kind": "crate",
+        "name": "boulder",
         "x": 830,
         "y": 420,
-        "displayWidth": 88,
-        "displayHeight": 88,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80,
-        "mass": 3,
-        "friction": 3
+        "displayWidth": 108,
+        "displayHeight": 108,
+        "scaleX": 0.9,
+        "scaleY": 0.9,
+        "colliderWidth": 88,
+        "colliderHeight": 88,
+        "colliderShape": "circle",
+        "mass": 100
       },
       {
         "id": "yardarcher",
@@ -856,12 +854,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       {
         "x": 660,
         "y": 560,
-        "width": 80,
-        "height": 80
-      },
-      {
-        "x": 1020,
-        "y": 410,
         "width": 80,
         "height": 80
       },

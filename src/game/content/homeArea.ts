@@ -3,13 +3,11 @@ import { TUTORIAL_ROOM_IDS } from './tutorialRoomIds.ts'
 import { archer, boulder, crate, dagger, guard, plate, spear, type RoomDefinition } from './roomPieces.ts'
 
 /**
- * The first area after the tutorial, played before room. The only hint banner is yard's, which names the R and Space shortcuts: each room poses one
+ * The first area after the tutorial, played before room. No room here shows a hint banner: each poses one
  * problem that its layout makes solvable, and the last combines them.
  *
  * storage → yard → lane → gate → wheel → room
  */
-export const YARD_HINT = 'Stuck? Press R to reset the room, or press SPACE to open the menu.'
-
 export const HOME_AREA_IDS = {
   storage: 'storage',
   yard: 'yard',
@@ -33,16 +31,14 @@ export const HOME_AREA_ROOMS: RoomDefinition[] = [
   {
     // An archer across a yard of stone pillars: move from cover to cover, then take it down.
     id: HOME_AREA_IDS.yard,
-    hint: YARD_HINT,
     goal: 'Deal with the archer.',
     walls: [
       wallFromEdges(620, 220, 700, 300),
       wallFromEdges(620, 520, 700, 600),
-      wallFromEdges(980, 370, 1060, 450),
       wallFromEdges(1300, 220, 1380, 300),
       wallFromEdges(1300, 520, 1380, 600),
     ],
-    objects: [spear('yardspear', 430, 600), crate('yardcrate', 830, 420), archer('yardarcher', 1620, 420)],
+    objects: [spear('yardspear', 430, 600), boulder('yardboulder', 830, 420), archer('yardarcher', 1620, 420)],
     exit: {
       targetRoomId: HOME_AREA_IDS.lane,
       label: 'next',

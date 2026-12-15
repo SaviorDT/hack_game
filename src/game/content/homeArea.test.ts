@@ -97,10 +97,10 @@ describe('home area', () => {
     expect(exitOpen(session)).toBe(true)
   })
 
-  it('yard: the archer shoots and pillars stop arrows; a crate pushed up to the archer shields a spear', () => {
+  it('yard: the archer shoots and pillars stop arrows; a thrown boulder gives cover on the way to it', () => {
     const session = gameIn(HOME_AREA_IDS.yard)
     runFor(session, 2500)
-    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth) // the entrance is behind the middle pillar
+    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth) // the entrance is behind the boulder
     walk(session, { x: 520, y: 250 }, { x: 760, y: 150 })
     // The first arrow may lead the player past where they stopped (archers aim ahead of a walker); the next one hits.
     runFor(session, 3000)
@@ -111,35 +111,34 @@ describe('home area', () => {
     walk(session, { x: 560, y: 150 }, { x: 540, y: 420 }, { x: 430, y: 560 })
     expect(body(session, 'yardspear').equippedBy).toBe('player')
 
-    // Move the crate around the middle pillar into the archer's row.
+    // Move the boulder along the archer's row.
     for (const mouse of [{ x: 830, y: 300 }, { x: 1250, y: 300 }, { x: 1250, y: 420 }]) {
-      expect(session.submitCommand('acc crate $mouse', { mouse }).status).toBe('success')
+      expect(session.submitCommand('acc boulder $mouse', { mouse }).status).toBe('success')
       runFor(session, 1500)
     }
     walk(session, { x: 560, y: 480 }, { x: 760, y: 480 }, { x: 900, y: 500 }, { x: 1150, y: 500 }, { x: 1150, y: 420 })
 
-    // Each stab knocks the archer back, so put the crate right in front of it again, step in behind and stab.
-    body(session, 'player').health = body(session, 'player').maxHealth
+    // The boulder stops arrows, but it is too wide to stab across.
+    const sheltered = body(session, 'player').health
+    runFor(session, 3000)
+    expect(body(session, 'player').health).toBe(sheltered)
+
+    // So step out from behind it and fight up close; each stab knocks the archer back. The player is kept alive here:
+    // this checks that the archer can be reached and defeated, not that the room is fair.
     for (let stab = 0; stab < 10 && body(session, 'yardarcher').alive !== false; stab++) {
       const archer = body(session, 'yardarcher')
-      const mouse = { x: archer.x - 55 - 42, y: archer.y }
-      expect(session.submitCommand('acc crate $mouse', { mouse }).status).toBe('success')
-      runFor(session, 1200)
-      const crate = body(session, 'yardcrate')
-      walk(session, { x: crate.x - 68, y: crate.y })
-      expect(body(session, 'player').x).toBeLessThan(body(session, 'yardcrate').x)
+      walk(session, { x: 1050, y: 660 }, { x: 1450, y: 660 }, { x: archer.x - 90, y: archer.y })
       session.attack()
       runFor(session, 650)
     }
     expect(body(session, 'yardarcher').alive).toBe(false)
-    expect(body(session, 'player').health).toBe(body(session, 'player').maxHealth) // the crate took every arrow
     expect(exitOpen(session)).toBe(true)
   })
 
   it('pillars stop arrows: hiding behind one keeps the player safe', () => {
     const session = gameIn(HOME_AREA_IDS.yard)
-    // Tucked behind the middle pillar, out of the archer's line.
-    walk(session, { x: 900, y: 420 })
+    // Tucked behind the upper left pillar, out of the archer's line.
+    walk(session, { x: 560, y: 243 })
     const before = body(session, 'player').health!
     runFor(session, 4000)
     expect(body(session, 'player').health).toBe(before)

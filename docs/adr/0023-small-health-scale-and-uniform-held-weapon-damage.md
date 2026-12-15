@@ -15,7 +15,7 @@ The whole system is remade on a small scale, with the numbers in the prefabs and
 | Target Dummy | 2 | — |
 | rat | 1 | 1 per bite (`RAT_CONFIG.strikeDamage`) |
 | archer | 3 | 2 per arrow (`ARCHER_CONFIG.arrowDamage`) |
-| warden (Boss) | 15 | 2 per melee strike, 1 per thrown knife (Blade), 5 per dash |
+| warden (Boss) | 15 | 2 per melee strike, 1 per thrown knife (Blade; later 0.25 for one the player sends back with `acc`), 5 per dash |
 
 - **Held Weapons.** Every held Weapon strikes for `HELD_WEAPON_STRIKE_DAMAGE` (1); dagger and spear differ only in reach and cooldown. No room sets a weapon's `strikeDamage`, so tutorial2's dagger and the arena's `excalibur` strike like any other. There is no bare-handed attack.
 - **Thrown Weapons.** `WEAPON_IMPACT_DAMAGE` is 2.5, still fixed whatever the speed (ADR 0022). One Throw defeats a guard, a rat or a dummy; a held stab does not defeat a guard, which keeps tutorial2's lesson.

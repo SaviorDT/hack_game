@@ -237,7 +237,13 @@ describe('boss volley', () => {
     startNext(session, START_VOLLEY)
     runFor(session, BOSS_CONFIG.volleyWindUpMs + 100)
     const blade = liveBlades(session)[0]
-    expect(colliderTagsOf(blade)).toEqual([{ class: 'weapon', impactDamage: BOSS_CONFIG.bladeImpactDamage }])
+    expect(colliderTagsOf(blade)).toEqual([
+      {
+        class: 'weapon',
+        impactDamage: BOSS_CONFIG.bladeImpactDamage,
+        returnedImpactDamage: BOSS_CONFIG.returnedBladeImpactDamage,
+      },
+    ])
     expect(blade.metadata.role).toBe('object')
     expect(blade.metadata.weaponId).toBeUndefined()
   })
@@ -270,7 +276,7 @@ describe('boss volley', () => {
       state.x = boss.x
       state.y = boss.y - 20
       session.update(SIMULATION_TICK_MS)
-      expect(boss.health).toBe(health - BOSS_CONFIG.bladeImpactDamage)
+      expect(boss.health).toBe(health - BOSS_CONFIG.returnedBladeImpactDamage)
     } else {
       boss.alive = false
       session.update(SIMULATION_TICK_MS)

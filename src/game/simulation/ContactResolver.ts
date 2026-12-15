@@ -1,3 +1,4 @@
+import { WORLD_OBJECT_IDS } from '../content/roomConstants.ts'
 import { ShapeCollisionWorld } from '../domain/CollisionWorld.ts'
 import { isDormant } from '../domain/Dormant.ts'
 import type { CollisionWorld } from '../domain/CollisionWorld.ts'
@@ -61,7 +62,8 @@ function applyImpactDamage(actor: WorldObject, actorTag: WeaponColliderTag, subj
   if (typeof last === 'number' && context.simulationTick - last < IMPACT_COOLDOWN_TICKS) {
     return
   }
-  const damage = actorTag.impactDamage
+  const thrownByPlayer = actorState.immuneId === WORLD_OBJECT_IDS.player
+  const damage = thrownByPlayer ? (actorTag.returnedImpactDamage ?? actorTag.impactDamage) : actorTag.impactDamage
   if (damage <= 0) {
     return
   }

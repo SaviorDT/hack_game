@@ -36,6 +36,8 @@ export const BOSS_CONFIG = {
   bladeSpawnDistance: 40,
   /** Health a Blade (a thrown knife) takes from a target it touches in flight, whatever its speed. */
   bladeImpactDamage: 1,
+  /** Health a Blade the player sent back with `acc` takes instead. Tunable. */
+  returnedBladeImpactDamage: 0.175,
   bladeSize: { width: 24, height: 24 },
   bladeDisplaySize: 56,
   /** Retreat: back away from the player, then dash. */

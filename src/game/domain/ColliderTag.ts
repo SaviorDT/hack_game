@@ -8,6 +8,8 @@ export type WeaponColliderTag = {
   readonly class: 'weapon'
   /** Health a target loses each time the weapon touches it during a Throw, whatever the weapon's speed. */
   readonly impactDamage: number
+  /** Replaces `impactDamage` while the player is the one who threw it (a Boss's Blade sent back with `acc`). */
+  readonly returnedImpactDamage?: number
 }
 
 export type CharacterColliderTag = {
@@ -57,7 +59,11 @@ function parseTag(raw: JsonValue): ColliderTag | undefined {
     return { class: 'floor' }
   }
   if (record.class === 'weapon' && typeof record.impactDamage === 'number') {
-    return { class: 'weapon', impactDamage: record.impactDamage }
+    return {
+      class: 'weapon',
+      impactDamage: record.impactDamage,
+      ...(typeof record.returnedImpactDamage === 'number' ? { returnedImpactDamage: record.returnedImpactDamage } : {}),
+    }
   }
   return undefined
 }

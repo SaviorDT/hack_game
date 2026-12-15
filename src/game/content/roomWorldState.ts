@@ -196,7 +196,13 @@ function createBlades(boss: RoomObjectConfig, roomId: string): WorldObject[] {
         role: 'object',
         kind: 'blade',
         discoverable: true,
-        colliderTags: [{ class: 'weapon', impactDamage: BOSS_CONFIG.bladeImpactDamage }],
+        colliderTags: [
+          {
+            class: 'weapon',
+            impactDamage: BOSS_CONFIG.bladeImpactDamage,
+            returnedImpactDamage: BOSS_CONFIG.returnedBladeImpactDamage,
+          },
+        ],
       },
       [alwaysActiveRule(PROCESS_IDS.blade)],
       {

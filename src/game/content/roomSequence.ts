@@ -1,12 +1,12 @@
 export const ACTIVE_ROOM_IDS: readonly string[] = [
   "tutorial1",
   "tutorial2",
+  "fetch",
   "yard",
   "gate",
   "lame_pierce",
   "gap",
   "pierce",
-  "fetch",
   "surround",
   "swarm",
   "nest",
@@ -135,12 +135,66 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "yard",
+      "targetRoomId": "fetch",
       "label": "next",
       "requires": {
         "kind": "defeat",
         "objectIds": [
           "sentry"
+        ]
+      },
+      "endsGame": false
+    }
+  },
+  "fetch": {
+    "id": "fetch",
+    "goal": "Get the boulder onto the plate.",
+    "objects": [
+      {
+        "id": "fetchboulder",
+        "role": "object",
+        "name": "boulder",
+        "x": 1450,
+        "y": 560,
+        "displayWidth": 154,
+        "displayHeight": 154,
+        "scaleX": 1.28,
+        "scaleY": 1.28,
+        "colliderWidth": 128,
+        "colliderHeight": 128,
+        "colliderShape": "circle",
+        "mass": 100
+      },
+      {
+        "id": "fetchplate",
+        "role": "object",
+        "name": "plate",
+        "kind": "plate",
+        "x": 300,
+        "y": 300,
+        "displayWidth": 96,
+        "displayHeight": 96,
+        "scaleX": 1,
+        "scaleY": 1,
+        "colliderWidth": 80,
+        "colliderHeight": 80
+      }
+    ],
+    "walls": [
+      {
+        "x": 930,
+        "y": 260,
+        "width": 60,
+        "height": 360
+      }
+    ],
+    "exit": {
+      "targetRoomId": "yard",
+      "label": "next",
+      "requires": {
+        "kind": "pressed",
+        "plateIds": [
+          "fetchplate"
         ]
       },
       "endsGame": false
@@ -749,7 +803,7 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
       }
     ],
     "exit": {
-      "targetRoomId": "fetch",
+      "targetRoomId": "surround",
       "label": "next",
       "requires": {
         "kind": "defeat",
@@ -757,60 +811,6 @@ export const ROOM_CONTENT_SNAPSHOT: Readonly<Record<string, unknown>> = {
           "piercedummy1",
           "piercedummy2",
           "piercedummy3"
-        ]
-      },
-      "endsGame": false
-    }
-  },
-  "fetch": {
-    "id": "fetch",
-    "goal": "Get the boulder onto the plate.",
-    "objects": [
-      {
-        "id": "fetchboulder",
-        "role": "object",
-        "name": "boulder",
-        "x": 1450,
-        "y": 560,
-        "displayWidth": 154,
-        "displayHeight": 154,
-        "scaleX": 1.28,
-        "scaleY": 1.28,
-        "colliderWidth": 128,
-        "colliderHeight": 128,
-        "colliderShape": "circle",
-        "mass": 100
-      },
-      {
-        "id": "fetchplate",
-        "role": "object",
-        "name": "plate",
-        "kind": "plate",
-        "x": 300,
-        "y": 300,
-        "displayWidth": 96,
-        "displayHeight": 96,
-        "scaleX": 1,
-        "scaleY": 1,
-        "colliderWidth": 80,
-        "colliderHeight": 80
-      }
-    ],
-    "walls": [
-      {
-        "x": 930,
-        "y": 260,
-        "width": 60,
-        "height": 360
-      }
-    ],
-    "exit": {
-      "targetRoomId": "surround",
-      "label": "next",
-      "requires": {
-        "kind": "pressed",
-        "plateIds": [
-          "fetchplate"
         ]
       },
       "endsGame": false
